@@ -75,7 +75,7 @@ android:screenOrientation="portrait"
 ```
 
 ### Generate Native Launcher Icons & Splash Screens
-Place a `1024×1024` icon (`app/assets/icon-only.png`, `app/assets/icon-foreground.png`, `app/assets/icon-background.png`) and `2732×2732` warm linen splash (`#efe9dd`, `app/assets/splash.png`), then run:
+The `1024×1024` Studio Ghibli gouache master icons are already pre-generated under `app/assets/` (`app/assets/icon-only.png` for iOS/store and `app/assets/icon-foreground.png` for Android Adaptive safe-zone cropping). Optionally add a `2732×2732` warm linen splash (`#efe9dd`, `app/assets/splash.png`), then run:
 
 ```powershell
 npx @capacitor/assets generate --android --iconBackgroundColor "#efe9dd" --splashBackgroundColor "#efe9dd"
