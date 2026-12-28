@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.linedry.nonogram',
+  appId: 'com.mufuks.linedry',
   appName: 'Line Dry',
   webDir: 'dist',
   backgroundColor: '#efe9dd',

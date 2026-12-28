@@ -23,12 +23,14 @@ function listFilesRecursive(dir: string, baseDir: string = dir): string[] {
 function portfolioAndOfflineSwPlugin(): Plugin {
   let outDir = path.resolve(__dirname, 'dist');
   let isProdBuild = false;
+  let isCapacitorMode = false;
 
   return {
     name: 'line-dry-portfolio-and-sw',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
       isProdBuild = config.command === 'build' && !process.env.VITEST;
+      isCapacitorMode = config.mode === 'capacitor';
     },
     configureServer(server) {
       server.middlewares.use('/portfolio', (req, res, next) => {
@@ -97,6 +99,9 @@ function portfolioAndOfflineSwPlugin(): Plugin {
         fs.mkdirSync(path.dirname(destFile), { recursive: true });
         fs.copyFileSync(srcFile, destFile);
       }
+
+      // Skip Service Worker generation in Capacitor native builds (--mode capacitor)
+      if (isCapacitorMode) return;
 
       // Emit deterministic precache Service Worker AFTER portfolio copy completes
       const allFiles = listFilesRecursive(outDir).filter((rel) => rel !== 'sw.js');

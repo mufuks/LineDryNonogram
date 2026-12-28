@@ -6,3 +6,12 @@ __pycache__/
 Thumbs.db
 app/node_modules/
 app/dist/
+app/apk-out/
+.vite/
+
+# Android release signing keys & local secrets (never commit!)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+app/android/keystore.properties

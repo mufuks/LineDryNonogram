@@ -1,8 +1,8 @@
 # Line Dry: Nonogram — Android & iOS Mobile Store Packaging Guide
 
-This guide explains how to package the Phase 2 web runtime (`app/dist/`) into native **Google Play (`.aab`)** and **App Store (`.ipa`)** builds using **Capacitor 7**.
+This guide explains how to package **Line Dry: Nonogram** (`com.mufuks.linedry`) into native **Android (`.apk` / Google Play `.aab`)** and **iOS (App Store `.ipa`)** builds using **Capacitor 7** and **GitHub Actions**.
 
-Phase 2 intentionally keeps generated `app/android/` and `app/ios/` folders out of git until you package on a machine with Android Studio / macOS Xcode (or a CI runner), keeping the repository clean and free of untracked platform boilerplate.
+`app/android/` (portrait-locked, pre-populated with Ghibli adaptive launcher icons + `#efe9dd` splash screens, and env-driven release signing) and `.github/workflows/android-apk.yml` + `.github/workflows/release-android.yml` are already wired into the repository. `app/ios/` is added on macOS (or macOS CI) when preparing the App Store build.
 
 ---
 
@@ -19,20 +19,20 @@ Phase 2 intentionally keeps generated `app/android/` and `app/ios/` folders out 
 
 ---
 
-## 2. Customize Store Bundle ID (Before First Native Init)
+## 2. Bundle ID & GitHub Actions Secrets
 
-Edit `app/capacitor.config.ts` and replace the placeholder `appId` with your registered reverse-DNS bundle identifier:
+`app/capacitor.config.ts` and `app/android/app/build.gradle` are configured with `com.mufuks.linedry` (`Line Dry`).
 
-```ts
-const config: CapacitorConfig = {
-  appId: 'com.yourdomain.linedry', // Replace placeholder 'com.linedry.nonogram'
-  appName: 'Line Dry',
-  webDir: 'dist',
-  // ...
-};
-```
+For automated signed Release APKs and Google Play `.aab` bundles via `.github/workflows/android-apk.yml` (and automatic GitHub Releases on `v*` tags via `release-android.yml`), add these 4 Repository Secrets in GitHub (**Settings → Secrets and variables → Actions**):
 
-> **Note on Service Worker vs. Native WebViews:** The production web build emits `app/dist/sw.js` for offline browser/PWA play, and `app/src/main.ts` explicitly skips Service Worker registration whenever `Capacitor.isNativePlatform()` is `true`. Native Android/iOS builds load all bundled `dist/` assets (including all 20 `portfolio/*.json` files) directly from local storage with zero Service Worker interference.
+- `ANDROID_KEYSTORE_BASE64`: Base64-encoded `.jks` / `.keystore` file
+- `ANDROID_KEYSTORE_PASSWORD`: Keystore password
+- `ANDROID_KEY_ALIAS`: Key alias
+- `ANDROID_KEY_PASSWORD`: Key password
+
+*(When these secrets are not yet configured, GitHub Actions automatically falls back to building a downloadable `LineDry-v<version>-debug.apk` artifact so you can sideload and test immediately on Android!)*
+
+> **Note on Service Worker vs. Native WebViews:** `npm run build` emits `app/dist/sw.js` for offline browser/PWA play, while `npm run build:capacitor` (`vite build --mode capacitor`) omits `dist/sw.js` completely — and `app/src/main.ts` also skips SW registration whenever `Capacitor.isNativePlatform()` is `true`.
 
 ---
 

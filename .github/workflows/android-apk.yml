@@ -1,0 +1,191 @@
+name: Build Line Dry Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish naked .apk (no zip) directly to GitHub Releases'
+        type: boolean
+        default: false
+      build_aab:
+        description: 'Also build signed Google Play .aab App Bundle'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      publish_release:
+        type: boolean
+        default: false
+      build_aab:
+        type: boolean
+        default: false
+  push:
+    branches: [master, main]
+    paths:
+      - 'app/src/**'
+      - 'app/public/**'
+      - 'app/android/**'
+      - 'app/index.html'
+      - 'app/package.json'
+      - 'app/package-lock.json'
+      - 'app/capacitor.config.ts'
+      - 'app/vite.config.ts'
+      - 'portfolio/**'
+      - 'tools/**'
+      - '.github/workflows/android-apk.yml'
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify Phase 1 Season 1 portfolio (266 tiles)
+        run: |
+          python3 tools/build_portfolio.py --verify
+          python3 -m unittest discover -s tools/tests
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'app/package-lock.json'
+
+      - name: Setup Java 21 (Temurin) & Gradle cache
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+          cache-dependency-path: 'app/android/**/*.gradle*'
+
+      - name: Ensure Android SDK 35 & Build Tools
+        run: |
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" || true
+          yes | "$SDKMGR" --licenses > /dev/null || true
+
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Run typecheck, unit tests & SW-free Capacitor build
+        working-directory: app
+        run: |
+          npm run typecheck
+          npm test
+          npm run build:capacitor
+
+      - name: Sync Capacitor Android project
+        working-directory: app
+        run: npx cap sync android
+
+      - name: Prepare Release Keystore (if GitHub Secrets configured)
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KEYSTORE_FILE="$RUNNER_TEMP/linedry-release.jks"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_FILE"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "keystore_path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set — building unsigned debug APK (updates will require uninstalling prior builds)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Signed Release APK (and optional Google Play AAB)
+        if: steps.sign.outputs.signed == 'true'
+        working-directory: app/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.sign.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_AAB: ${{ inputs.build_aab }}
+        run: |
+          chmod +x ./gradlew
+          TASKS="assembleRelease"
+          if [ "$BUILD_AAB" = "true" ]; then
+            TASKS="$TASKS bundleRelease"
+          fi
+          ./gradlew $TASKS
+
+      - name: Build Debug APK (Fallback when signing secrets absent)
+        if: steps.sign.outputs.signed != 'true'
+        working-directory: app/android
+        run: |
+          if [ "${{ inputs.build_aab }}" = "true" ]; then
+            echo "::warning::Skipping .aab bundle because release signing secrets are not configured."
+          fi
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - name: Package versioned APK & optional AAB
+        id: pkg
+        run: |
+          VERSION=$(node -p "require('./app/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          mkdir -p app/apk-out
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            echo "variant=release" >> "$GITHUB_OUTPUT"
+            cp app/android/app/build/outputs/apk/release/app-release.apk "app/apk-out/LineDry-v${VERSION}-release.apk"
+            if [ "${{ inputs.build_aab }}" = "true" ] && [ -f app/android/app/build/outputs/bundle/release/app-release.aab ]; then
+              cp app/android/app/build/outputs/bundle/release/app-release.aab "app/apk-out/LineDry-v${VERSION}-release.aab"
+              echo "has_aab=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "has_aab=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+            echo "has_aab=false" >> "$GITHUB_OUTPUT"
+            cp app/android/app/build/outputs/apk/debug/app-debug.apk "app/apk-out/LineDry-v${VERSION}-debug.apk"
+          fi
+
+      - name: Upload Line Dry APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LineDry-v${{ steps.pkg.outputs.version }}-${{ steps.pkg.outputs.variant }}-Android-APK
+          path: app/apk-out/LineDry-v${{ steps.pkg.outputs.version }}-${{ steps.pkg.outputs.variant }}.apk
+          retention-days: 30
+
+      - name: Upload Google Play AAB Artifact
+        if: steps.pkg.outputs.has_aab == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: LineDry-v${{ steps.pkg.outputs.version }}-release-GooglePlay-AAB
+          path: app/apk-out/LineDry-v${{ steps.pkg.outputs.version }}-release.aab
+          retention-days: 30
+
+      - name: Publish Direct APK to GitHub Release (No Zip)
+        if: inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.pkg.outputs.version }}"
+          VARIANT="${{ steps.pkg.outputs.variant }}"
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${VERSION}"
+          fi
+          FILES=("app/apk-out/LineDry-v${VERSION}-${VARIANT}.apk")
+          if [ "${{ steps.pkg.outputs.has_aab }}" = "true" ]; then
+            FILES+=("app/apk-out/LineDry-v${VERSION}-release.aab")
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --title "Line Dry ${TAG}" --generate-notes
+          fi

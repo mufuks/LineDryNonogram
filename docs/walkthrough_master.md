@@ -13,6 +13,9 @@
 
 ```text
 C:\MUFUKS\Code\LineDryNonogram\
+├── .github/workflows/
+│   ├── android-apk.yml                                                   # CI: Phase 1/2 verify + Capacitor Android APK/AAB + optional Release
+│   └── release-android.yml                                               # Auto-publishes naked .apk to GitHub Releases on v* tags
 ├── docs/
 │   ├── walkthrough_master.md                                             # This master reference
 │   ├── mobile_packaging.md                                               # Android (.aab) & iOS (.ipa) Capacitor packaging guide
@@ -58,6 +61,8 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/
 └── app/                                                                  # Phase 2 Mobile Game Runtime (Vite + TS + Canvas + Capacitor 7)
     ├── package.json / tsconfig.json / capacitor.config.ts / vite.config.ts
+    ├── assets/ (icon-only.png, icon-foreground.png, icon-background.png, splash.png)
+    ├── android/                                                          # Capacitor 7 Android project (com.mufuks.linedry, portrait lock, signing)
     ├── index.html / public/manifest.webmanifest / public/icons/* / public/art/*  # Ghibli gouache rooftop, workbench & 6 UI icons (~513 KB)
     └── src/
         ├── main.ts                                                       # Bootstrap, offline Fraunces+Nunito fonts, lifecycle & web-only SW
