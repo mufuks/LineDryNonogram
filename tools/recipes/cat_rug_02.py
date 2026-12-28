@@ -109,39 +109,50 @@ def build_cat_rug_02() -> PieceSpec:
                 g[r][c] = "R"
 
     # === LIVING DETAIL 1: Curled Sleeping Ginger Tabby Cat across Tiles (2,3)-(3,4) [17,18,22,23] ===
-    # Placed at (22, 30), size 16x14 -> spans cols 22..37, rows 30..43 across tiles 17, 18, 22, 23!
+    # Placed at (20, 30), size 20x14 -> spans cols 20..39, rows 30..43 across tiles 17, 18, 22, 23!
     cat_sprite = [
-        "....DD....DD....",
-        "...DCCD..DCCD...",
-        "..DCCcCDDCCcCD..",
-        "..DCCCCDDCCCCD..",
-        ".DCCCcCCCCcCCCD.",
-        ".DCCDCCCCCCDCCD.",
-        ".DCCCCWCCWCCCCD.",
-        ".DCcCCCCCCCCcCD.",
-        "..DCCCCcCCCCcD..",
-        "..DCCcCCCCcCCD..",
-        "...DCCCCCCCCD...",
-        "...DCcWWWWcCD...",
-        "....DDCCCCDD....",
-        "......DDDD......",
+        "........DDDDDD......",
+        ".D....DDCCcCCCcDD...",
+        "DPD..DDCCCcCCCCCCD..",
+        "DPDDDDPDCCcCCCCcCCD.",
+        "DCCCCCPDCCcCCCCCCCCD",
+        "DCCCCCCDDCDCCCCCCCCD",
+        "DCCCCCCCDCDCCCcCCCCD",
+        "DCDDCCDDCDCCCCcCCCCD",
+        "DCgCPCgCDCDCCCCCCCCD",
+        ".DCgggCDDWWCCCDCCCCD",
+        "..DDDDDDWWWCDDCCcCD.",
+        ".......DDDDDCCCCCcD.",
+        ".......DCcCCcCCCCD..",
+        "........DDDDDDDDD...",
     ]
-    stamp_ascii(g, 22, 30, cat_sprite)
+    stamp_ascii(g, 20, 30, cat_sprite)
 
     # === LIVING DETAIL 2: Folded Reading Glasses on Lower-Left Border Tiles (0,5)-(1,5) [25,26] ===
-    # Placed at (5, 51), size 12x5 -> spans cols 5..16, rows 51..55 across tiles 25 & 26
+    # Placed at (4, 51), size 13x5 with clean dark slate halo so frames & lenses pop off the border!
+    fill_rect(g, 3, 50, 15, 7, "B")
     glasses_sprite = [
-        ".cccc..cccc.",
-        "cWWcWDcWWcWD",
-        "cWWccccWWc.D",
-        ".cccc..cccc.",
+        "..DDD...DDD..",
+        ".DDDD...DDDD.",
+        "DWWWDDDDDWWWD",
+        "DWWwDD.DDWWwD",
+        ".DDDD...DDDD.",
     ]
-    stamp_ascii(g, 5, 51, glasses_sprite)
+    stamp_ascii(g, 4, 51, glasses_sprite)
+
+    # Mark glasses dark rims ('D') as '1' and lenses ('W'/'w') as '0' in monochrome so glasses silhouette reads cleanly!
+    overrides: dict[tuple[int, int], str] = {}
+    for dy, row in enumerate(glasses_sprite):
+        for dx, ch in enumerate(row):
+            if ch == "D":
+                overrides[(4 + dx, 51 + dy)] = "1"
+            elif ch in ("W", "w"):
+                overrides[(4 + dx, 51 + dy)] = "0"
 
     color_grid = to_strings(g)
-    # Cat coat ('C'), tabby stripes/glasses rims ('c'), and ivory highlights ('W') read cleanly in monochrome
+    # Cat coat ('C'), tabby stripes ('c'), ivory paw ('W'), wool accents ('R','G','P') read crisply
     dark_keys = {"R", "W", "G", "P", "C", "c"}
-    solve_mask = derive_solve_mask(color_grid, dark_keys)
+    solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
 
     return PieceSpec(
         id="cat-rug-02",

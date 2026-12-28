@@ -43,10 +43,10 @@
     "BBBBWBBWBB",
     "BBBWBBWBBB",
     "BBWWWWWWBB",
-    "BBBWRRWWBB",
-    "BBBRRRRWBB",
-    "BBBRRGRRBB",
-    "BBBRRRRRBB",
+    "BBWRRRRWBB",
+    "BBBWRRWBBB",
+    "BBRRGRRRBB",
+    "BBRRRRRRBB",
     "BBBWWWWBBB",
     "BGGGGGGGGB",
     "BBBBBBBBBB"
@@ -55,10 +55,10 @@
     "0000100100",
     "0001001000",
     "0011111100",
-    "0001111100",
-    "0001111100",
-    "0001111100",
-    "0001111100",
+    "0011111100",
+    "0001111000",
+    "0011111100",
+    "0011111100",
     "0001111000",
     "0111111110",
     "0000000000"
@@ -81,16 +81,16 @@
           6
         ],
         [
-          5
+          6
         ],
         [
-          5
+          4
         ],
         [
-          5
+          6
         ],
         [
-          5
+          6
         ],
         [
           4
@@ -110,7 +110,8 @@
           1
         ],
         [
-          1,
+          2,
+          2,
           1
         ],
         [
@@ -128,7 +129,8 @@
         ],
         [
           1,
-          5,
+          2,
+          2,
           1
         ],
         [
@@ -138,10 +140,10 @@
           0
         ]
       ],
-      "fillPercent": 42,
+      "fillPercent": 44,
       "solverTier": "line_logic",
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:1fe71394ab1d46b15102f60b086cc7a8c076539adaac68d76ee8cfa2315447dc"
+  "checksum": "sha256:8de1c756cc2c0aa90762821835480f0a0438f5e47c5ee1d21bd02c5efbe81ab4"
 }

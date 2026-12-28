@@ -30,7 +30,7 @@
       "tileCount": 24,
       "storyTileCount": 3,
       "file": "season-01/runner-01.json",
-      "checksum": "sha256:41b893f3db65e23cb61f8e3a583a5a5b33a18028eff859607c2a80763f21da6a"
+      "checksum": "sha256:06df7fa458875f21f8fccbfb1f7d3ad589bdf4dde4d752883eb3d44985543793"
     },
     {
       "id": "mem-01",
@@ -80,7 +80,7 @@
       "tileCount": 30,
       "storyTileCount": 6,
       "file": "season-01/cat-rug-02.json",
-      "checksum": "sha256:5287b3a892958a2212260416c4a83152ad2e46e7b025fa91b0d74e66c80e0d67"
+      "checksum": "sha256:abedb7116025e1cf5e40f9fcc4d9e436effee38e13370fb84a0785ee237c1928"
     },
     {
       "id": "mem-02",
@@ -155,7 +155,7 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-03.json",
-      "checksum": "sha256:1fe71394ab1d46b15102f60b086cc7a8c076539adaac68d76ee8cfa2315447dc"
+      "checksum": "sha256:8de1c756cc2c0aa90762821835480f0a0438f5e47c5ee1d21bd02c5efbe81ab4"
     },
     {
       "id": "folded-rug-04",
@@ -280,7 +280,7 @@
       "tileCount": 35,
       "storyTileCount": 3,
       "file": "season-01/family-carpet-06.json",
-      "checksum": "sha256:31c31c393c1bd5b3bb4bb51ad1c52dfe97d1b0eb694453647dac42e592693468"
+      "checksum": "sha256:6618985bfe46242cee429d5e355e367ad1349311c20cf328e4e10db91c14cdbb"
     },
     {
       "id": "mem-06",

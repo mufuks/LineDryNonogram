@@ -112,15 +112,14 @@ def build_runner_01() -> PieceSpec:
 
     # === LIVING DETAIL 1: Single Kicked-Off Knitted House Slipper at Top-Left Fringe (Tile 0: 0,0) ===
     slipper = [
-        "..DDDD..",
-        ".DSWSSD.",
-        "DSWDDWSD",
-        "DSDDDDDS",
-        "DSWDDWSD",
-        ".DSSSSD.",
-        "..DDDD..",
+        ".DDDD....",
+        "DWWWWDD..",
+        "DWWSSSSDD",
+        "DSSSSSSSS",
+        "DSSSSSSSD",
+        ".DDDDDDDD",
     ]
-    stamp_ascii(g, 1, 2, slipper)
+    stamp_ascii(g, 1, 3, slipper)
 
     # === LIVING DETAIL 2: Iron Burn + Striped Curtain Patch at Bottom-Right (Tiles 19 & 23: (3,4)-(3,5)) ===
     fill_rect(g, 30, 47, 9, 10, "D")

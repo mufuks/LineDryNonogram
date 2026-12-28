@@ -144,17 +144,16 @@ def build_family_carpet_06() -> PieceSpec:
         set_px(g, c, 7, "D")
 
     # === LIVING DETAIL 2: Tiles 33 & 34 (3,6)-(4,6) — Pair of House Slippers Parked Neatly Side by Side ===
-    # Placed at (36, 61), size 11x7 -> spans cols 36..46, rows 61..67 across tiles 33 & 34!
+    # Placed at (34, 61), size 15x6 -> spans cols 34..48, rows 61..66 across tiles 33 & 34!
     slippers_pair = [
-        ".DDD...DDD.",
-        "DSWSD.DSWSD",
-        "DSDSD.DSDSD",
-        "DSDSD.DSDSD",
-        "DSWSD.DSWSD",
-        "DSSSD.DSSSD",
-        ".DDD...DDD.",
+        ".DDD.....DDD...",
+        "DWWWDD..DWWWDD.",
+        "DWWSSSD.DWWSSSD",
+        "DSSSSSS.DSSSSSD",
+        "DSSSSSD.DSSSSSD",
+        ".DDDDD...DDDDD.",
     ]
-    stamp_ascii(g, 36, 61, slippers_pair)
+    stamp_ascii(g, 34, 61, slippers_pair)
 
     color_grid = to_strings(g)
     dark_keys = {"R", "W", "G", "P", "S"}

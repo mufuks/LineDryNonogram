@@ -57,12 +57,12 @@
     "XXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXXX",
     "XXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXWXXX",
     "BDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDB",
-    "BDDSWSSDRWRWRWRWRWRWRWRWRWRWRWRWRWRWRRDB",
-    "BDSWDDWSDWWWWWWWWWWWWWWWWWWWWWWWWWWWWWDB",
-    "BDSDDDDDSBBBBPBBBBBBPBBBBBBPBBBBBBPBWRDB",
-    "BDSWDDWSDBBBRRRBBBBRRRBBBBRRRBBBBRRRWWDB",
-    "BDDSSSSDWBBWRGRWBBWRGRWBBWRGRWBBWRGRWRDB",
-    "BDWDDDDRBBBBRRRBBBBRRRBBBBRRRBBBBRRRWWDB",
+    "BDDDDDRWRWRWRWRWRWRWRWRWRWRWRWRWRWRWRRDB",
+    "BDWWWWDDWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWDB",
+    "BDWWSSSSDDBBBPBBBBBBPBBBBBBPBBBBBBPBWRDB",
+    "BDSSSSSSSSBBRRRBBBBRRRBBBBRRRBBBBRRRWWDB",
+    "BDSSSSSSSDBWRGRWBBWRGRWBBWRGRWBBWRGRWRDB",
+    "BDDDDDDDDDBBRRRBBBBRRRBBBBRRRBBBBRRRWWDB",
     "BDRWBBPBBBBBBPBBBBBBPBBBBBBPBBBBBBPBWRDB",
     "BDWWBBWBBGDGGDGGDGGDGGDGGDGGDGGBBWBBWWDB",
     "BDRWBRRRBDRRRRRRRRRRRRRRRRRRRRDBRRRBWRDB",
@@ -119,12 +119,12 @@
     "0010101010101010101010101010101010101000",
     "0010101010101010101010101010101010101000",
     "0000000000000000000000000000000000000000",
-    "0001111011111111111111111111111111111100",
-    "0011001101111111111111111111111111111100",
-    "0010000010000100000010000001000000101100",
-    "0011001100001110000111000011100001111100",
-    "0001111010011111001111100111110011111100",
-    "0010000100001110000111000011100001111100",
+    "0000001111111111111111111111111111111100",
+    "0011110011111111111111111111111111111100",
+    "0011111100000100000010000001000000101100",
+    "0011111111001110000111000011100001111100",
+    "0011111110011111001111100111110011111100",
+    "0000000000001110000111000011100001111100",
     "0011001000000100000010000001000000101100",
     "0011001001011011011011011011011001001100",
     "0011011100111111111111111111110011101100",
@@ -199,29 +199,23 @@
           0
         ],
         [
+          4
+        ],
+        [
           4,
           2
         ],
         [
-          2,
-          2,
-          1
+          6
         ],
         [
-          1,
-          1
+          8
         ],
         [
-          2,
-          2
+          7
         ],
         [
-          4,
-          1
-        ],
-        [
-          1,
-          1
+          0
         ],
         [
           2,
@@ -237,45 +231,41 @@
         ],
         [
           2,
+          4,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          1,
           3,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          2,
           2
         ],
         [
           2,
-          2,
           1
-        ],
-        [
-          2,
-          1,
-          1
-        ],
-        [
-          1,
-          1
-        ],
-        [
-          2,
-          2,
-          2,
-          1
-        ],
-        [
-          1,
-          1,
-          1
-        ],
-        [
-          2,
-          1,
-          1,
-          1
-        ],
-        [
-          2
         ]
       ],
-      "fillPercent": 35,
+      "fillPercent": 42,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -2438,5 +2428,5 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:41b893f3db65e23cb61f8e3a583a5a5b33a18028eff859607c2a80763f21da6a"
+  "checksum": "sha256:06df7fa458875f21f8fccbfb1f7d3ad589bdf4dde4d752883eb3d44985543793"
 }
