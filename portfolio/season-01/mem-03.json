@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-03",
+  "season": 1,
+  "orderIndex": 6,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Tulip Tea Glass",
+    "tr": "İnce Belli Çay"
+  },
+  "subtitle": {
+    "en": "Cooled on the shop stool",
+    "tr": "Taburede soğuyan çay"
+  },
+  "hemTicket": {
+    "en": "Afternoon tea left to cool on the stool outside the shop.",
+    "tr": "Dükkânın önündeki taburede unutulup soğuyan öğlen çayı."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Shopfront Tea",
+        "tr": "Öğlen Çayı"
+      },
+      "description": {
+        "en": "Pinched-waist glass on a warm ochre saucer with two wisps of steam.",
+        "tr": "Hardal tabakta iki ince buhar çizgisiyle duran ince belli çay bardağı."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBWBBWBB",
+    "BBBWBBWBBB",
+    "BBWWWWWWBB",
+    "BBBWRRWWBB",
+    "BBBRRRRWBB",
+    "BBBRRGRRBB",
+    "BBBRRRRRBB",
+    "BBBWWWWBBB",
+    "BGGGGGGGGB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000100100",
+    "0001001000",
+    "0011111100",
+    "0001111100",
+    "0001111100",
+    "0001111100",
+    "0001111100",
+    "0001111000",
+    "0111111110",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          4
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          1,
+          5,
+          1
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 42,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:1fe71394ab1d46b15102f60b086cc7a8c076539adaac68d76ee8cfa2315447dc"
+}

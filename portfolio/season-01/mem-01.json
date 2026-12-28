@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-01",
+  "season": 1,
+  "orderIndex": 2,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Open-Air Cinema Ticket",
+    "tr": "Yazlık Sinema Bileti"
+  },
+  "subtitle": {
+    "en": "Unripped pocket stub",
+    "tr": "Cebinden çıkan bilet"
+  },
+  "hemTicket": {
+    "en": "Found in a coat pocket; two back-row seats, still unripped.",
+    "tr": "Ceket cebinden çıktı; arka sırada yan yana iki koltuk hâlâ yırtılmamış."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Pocket Stub",
+        "tr": "Cep Hatırası"
+      },
+      "description": {
+        "en": "A notched summer cinema ticket left behind in a jacket pocket.",
+        "tr": "Ceket cebinde unutulmuş yırtılmamış yazlık sinema bileti."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBBBBBBB",
+    "BRRRRRRRRB",
+    "BRWWWWWWWB",
+    "BBWWRRWWBB",
+    "BBWRGGRWBB",
+    "BBWRGGRWBB",
+    "BBWWRRWWBB",
+    "BRWWWWWWWB",
+    "BRRRRRRRRB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000000000",
+    "0111111110",
+    "0100000000",
+    "0000110000",
+    "0001111000",
+    "0001111000",
+    "0000110000",
+    "0100000000",
+    "0111111110",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 30,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:637168cb5951651f276e7a4fa5dbe674cff7794857f7969ba975e0d54463e98b"
+}

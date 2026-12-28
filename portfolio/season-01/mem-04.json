@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-04",
+  "season": 1,
+  "orderIndex": 8,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Folded Envelope",
+    "tr": "Katlanmış Mektup Zarfı"
+  },
+  "subtitle": {
+    "en": "Leave upstairs",
+    "tr": "Üst kata bırakılacak"
+  },
+  "hemTicket": {
+    "en": "No street address on the front, just 'Leave upstairs.'",
+    "tr": "Üstünde adres yok, sadece 'Üst kata bırakılacak' yazıyor."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Unaddressed Note",
+        "tr": "Adressiz Zarf"
+      },
+      "description": {
+        "en": "A sealed yellowed envelope bearing a red corner stamp.",
+        "tr": "Sağ üst köşesinde kırmızı pul duran kapalı sararmış zarf."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBBBBBBB",
+    "BDDDDDDDDB",
+    "BDggggRRDB",
+    "BDDggDRRDB",
+    "BDgDDgDgDB",
+    "BDggDDggDB",
+    "BDggggggDB",
+    "BDggggggDB",
+    "BDDDDDDDDB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000000000",
+    "0111111110",
+    "0100001110",
+    "0110011110",
+    "0101101010",
+    "0100110010",
+    "0100000010",
+    "0100000010",
+    "0111111110",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          1,
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 39,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:099ea7d530dd3685c461086e343f910ce9ebc3db55dd4697a9d31c076b63eb23"
+}

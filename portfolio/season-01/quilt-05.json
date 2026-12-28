@@ -1,0 +1,3173 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "quilt-05",
+  "season": 1,
+  "orderIndex": 9,
+  "kind": "giant_textile",
+  "category": "quilt",
+  "title": {
+    "en": "Grand Patchwork Quilt",
+    "tr": "Büyük Kırkyama Yorgan"
+  },
+  "subtitle": {
+    "en": "Child's apartment square & thread spool",
+    "tr": "Ortadaki apartman karesi ve makara"
+  },
+  "hemTicket": {
+    "en": "Thirty-five classic patchwork squares; in the middle, the youngest stitched our own apartment block.",
+    "tr": "Otuz beş kare geleneksel kırkyama; ortadaki tek kareye küçük çocuk kendi apartmanımızı diktirmiş."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Child's Apartment Square",
+        "tr": "Çocuğun Diktiği Apartman"
+      },
+      "description": {
+        "en": "Amidst thirty-five geometric blocks sits a crooked stitched facade with a rooftop TV antenna and one lit window.",
+        "tr": "Otuz beş geometrik kırkyama arasında çatısında anteni ve tek ışıklı penceresi olan apartman karesi duruyor."
+      },
+      "tiles": [
+        21
+      ]
+    },
+    {
+      "label": {
+        "en": "Thread Spool & Buttons",
+        "tr": "İplik Makarası ve Düğmeler"
+      },
+      "description": {
+        "en": "A wooden red-thread spool and two spare buttons left resting on the lower-left quilt corner.",
+        "tr": "Sol alt köşede unutulmuş ahşap kırmızı iplik makarası ve iki yedek düğme."
+      },
+      "tiles": [
+        30
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 60,
+    "height": 60,
+    "tileCols": 6,
+    "tileRows": 6,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DGGGGBBRRDDBBBRRBBBDDPPPPPPPBDDBPPPPPPPDDGBBBRBBBDDRRBBGGGGD",
+    "DGGGGBBRRDDBBRRRRBBDDPGGGGGSBDDBSGGGGGPDDGGBBRRBBDDRRBBGGGGD",
+    "DGGGBBRRWDDBRRRRRRBDDPGWWWBSBDDBSBWWWGPDDGGGBRRRBDDWRRBBGGGD",
+    "DGGBBBRRWDDRRRRRRRRDDPGWRRBSBDDBSBRRWGPDDGGGGRRRRDDWRRBBBGGD",
+    "DBBBBRRRWDDBBBGGBBBDDPGWRRBSBDDBSBRRWGPDDGGGGRRRRDDWRRRBBBBD",
+    "DBBRRRRWWDDBBGGGGBBDDPGBBBBSBDDBSBBBBGPDDGGGBRRRBDDWWRRRRBBD",
+    "DRRRRRWWWDDBGGGGGGBDDPSSSSSSBDDBSSSSSSPDDGGBBRRBBDDWWWRRRRRD",
+    "DRRWWWWWWDDGGGGGGGGDDBBBBBBBBDDBBBBBBBBDDGBBBRBBBDDWWWWWWRRD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DBBBRBBBGDDRRRRBBBGDDWGGGGGGWDDBBRWBBRWDDGBBBRRRRDDGGGGGGGGD",
+    "DBBRRBBGGDDWRRRBBGGDDRWBBBBWRDDBRWBBRWGDDGGBBRRRWDDBGGGGGGBD",
+    "DBRRRBGGGDDWWRRBGGGDDBRWBBWRBDDRWBBRWBGDDGGGBRRWWDDBBGGGGBBD",
+    "DRRRRGGGGDDWWWRGGGGDDBBRWWRBBDDWBBRWBBGDDGGGGRWWWDDBBBGGBBBD",
+    "DRRRRGGGGDDGGGGRWWWDDWBBRRBBWDDWBBRWBBGDDWWWRGGGGDDRRRRRRRRD",
+    "DBRRRBGGGDDGGGBRRWWDDRWBBBBWRDDRWBBRWBGDDWWRRBGGGDDBRRRRRRBD",
+    "DBBRRBBGGDDGGBBRRRWDDBRWBBWRBDDBRWBBRWGDDWRRRBBGGDDBBRRRRBBD",
+    "DBBBRBBBGDDGBBBRRRRDDBBRWWRBBDDBBRWBBRWDDRRRRBBBGDDBBBRRBBBD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DRRRRRRRRDDBBBRRBBBDDRBWWWWBRDDRRRBBBRBDDRRRRBBRRDDRRRRRRRRD",
+    "DRBBBBBBBDDBBRRRRBBDDBRWWWWRBDDRGRBBRRBDDRRRRBBRRDDBBBBBBBRD",
+    "DRBBWWBBBDDBRWWWWRBDDWWWWWWWWDDRRRWRRRBDDBBWWWWRRDDBBBWWBBRD",
+    "DRBGWWGGGDDRRWGGWRRDDWWWGGWWWDDBBWWWRBBDDBBWGGWRRDDGGGWWGBRD",
+    "DRBGWWGGGDDRRWGGWRRDDWWWGGWWWDDBBRWWWBBDDRRWGGWBBDDGGGWWGBRD",
+    "DRBBWWBBBDDBRWWWWRBDDWWWWWWWWDDBRRRWRRRDDRRWWWWBBDDBBBWWBBRD",
+    "DRBBWWBBBDDBBRRRRBBDDBRWWWWRBDDBRRBBRGRDDRRBBRRRRDDBBBWWBBRD",
+    "DRBBWWBBBDDBBBRRBBBDDRBWWWWBRDDBRBBBRRRDDRRBBRRRRDDBBBWWBBRD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDGGGGGGGGGGDDDDDDDDDDDDDDDDDDDD",
+    "DRBBWWBBBDDWWWBBWWWDDGGGBBGGGDGBBBWWWBBGDBBGGGGBBDDBBBWWBBRD",
+    "DRBBWWBBBDDWWBBBBWWDDGGBRRBGGDGBBRBWBBBGDBRRRRRRBDDBBBWWBBRD",
+    "DRBBWWBBBDDWBRRRRBWDDGBRRRRBGDGBRRRRRRBGDBRBBBBRBDDBBBWWBBRD",
+    "DRBGWWGGGDDBBRRRRBBDDBRRWWRRBDGBWWWWWWBGDBRBWWBRBDDGGGWWGBRD",
+    "DRBGWWGGGDDBBRRRRBBDDBRRWWRRBDGBWGWWDWBGDBRBWWBRBDDGGGWWGBRD",
+    "DRBBWWBBBDDGBRRRRBGDDGBRRRRBGDGBWWWWWWBGDBRBBBBRBDDBBBWWBBRD",
+    "DRBBBBBBBDDGGBBBBGGDDGGBRRBGGDGBWDWDWWBGDBRRRRRRBDDBBBBBBBRD",
+    "DRRRRRRRRDDGGGBBGGGDDGGGBBGGGDGBWWWDWWBGDBBGGGGBBDDRRRRRRRRD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDGGGGGGGGGGDDDDDDDDDDDDDDDDDDDD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DRRRRRRRBDDRSGSGSGSDDRRRRRRWWDDRRRBBRRRDDRRRRRRRRDDBRRRRRRRD",
+    "DRRRRRRBGDDRRSGSGSRDDRRBBBBWWDDRWRBBRWRDDWRRRRRRSDDGBRRRRRRD",
+    "DRRRRRBGBDDRRRSGSRRDDRBBBBBBRDDRRRBBRRRDDBWRRRRSGDDBGBRRRRRD",
+    "DRRRRBGBBDDRRRRSRRRDDRBBGGBBRDDBBBRRBBBDDWBWRRSGSDDBBGBRRRRD",
+    "DRRRBGBBBDDRRRRWRRRDDRBBGGBBRDDBBBRRBBBDDBWBWSGSGDDBBBGBRRRD",
+    "DRRBGBBBBDDRRRWBWRRDDRBBBBBBRDDRRRBBRRRDDWBWRRSGSDDBBBBGBRRD",
+    "DRBGBBBBBDDRRWBWBWRDDWWBBBBRRDDRWRBBRWRDDBWRRRRSGDDBBBBBGBRD",
+    "DBGBBBBBBDDRWBWBWBWDDWWRRRRRRDDRRRBBRRRDDWRRRRRRSDDBBBBBBGBD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "DBCCCCCBBDDRRBBGGBBDDGBBWRGBBDDBBGRWBBGDDRRBWWBRGDDWWWWWWRRD",
+    "DBBRRRBBBDDRRBBGGBBDDBBWRGBBWDDWBBGRWBBDDRRBWWBRRDDWWWRRRRRD",
+    "DBBRRRBBBDDRRWWGGBBDDBWRGBBWRDDRWBBGRWBDDBBBWWBBBDDWWRRRRBBD",
+    "DBBRRRBGPDDRRWWGGWWDDWRGBBWRGDDGRWBBGRWDDWWWWWWWWDDWRRRBBBBD",
+    "DBCCCCBGPDDRRWWGGWWDDRGBBWRGBDDBGRWBBGRDDWWWWWWWWDDWRRBBBGGD",
+    "DBBBGGBBBDDRRWWRRWWDDGBBWRGBBDDBBGRWBBGDDBBBWWBBBDDWRRBBGGGD",
+    "DBBGWGBBBDDBBWWRRWWDDBBWRGBBWDDWBBGRWBBDDRRBWWBRRDDRRBBGGGGD",
+    "DBBBGGBBBDDBBWWRRWWDDBWRGBBWRDDRWBBGRWBDDRRBWWBRRDDRRBBGGGGD",
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+  ],
+  "solveMask": [
+    "000000000000000000000000000000000000000000000000000000000000",
+    "011110011000001100000111111100001111111001000100000110011110",
+    "011110011000011110000111111000000111111001100110000110011110",
+    "011100111000111111000111110000000011111001110111000111001110",
+    "011000111001111111100111110000000011111001111111100111000110",
+    "000001111000001100000111110000000011111001111111100111100000",
+    "000111111000011110000110000000000000011001110111000111111000",
+    "011111111000111111000100000000000000001001100110000111111110",
+    "011111111001111111100000000000000000000001000100000111111110",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "000010001001111000100111111110000110011001000111100111111110",
+    "000110011001111001100110000110001100111001100111100011111100",
+    "001110111001111011100011001100011001101001110111100001111000",
+    "011111111001111111100001111000010011001001111111100000110000",
+    "011111111001111111100100110010010011001001111111100111111110",
+    "001110111001110111100110000110011001101001111011100011111100",
+    "000110011001100111100011001100001100111001111001100001111000",
+    "000010001001000111100001111000000110011001111000100000110000",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "011111111000001100000101111010011100010001111001100111111110",
+    "010000000000011110000011111100011100110001111001100000000010",
+    "010011000000111111000111111110011111110000011111100000110010",
+    "010111111001111111100111111110000111100000011111100111111010",
+    "010111111001111111100111111110000111100001111110000111111010",
+    "010011000000111111000111111110001111111001111110000000110010",
+    "010011000000011110000011111100001100111001100111100000110010",
+    "010011000000001100000101111010001000111001100111100000110010",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "000000000000000000000000000000111111111100000000000000000000",
+    "010011000001110011100111001110100011100100011110000000110010",
+    "010011000001100001100110110110100101000100111111000000110010",
+    "010011000001011110100101111010101111110100100001000000110010",
+    "010111111000011110000011111100101111110100101101000111111010",
+    "010111111000011110000011111100101111010100101101000111111010",
+    "010011000001011110100101111010101111110100100001000000110010",
+    "010000000001100001100110110110101010110100111111000000000010",
+    "011111111001110011100111001110101110110100011110000111111110",
+    "000000000000000000000000000000111111111100000000000000000000",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "011111110001010101000111111110011100111001111111100011111110",
+    "011111101001101010100110000110011100111001111111000101111110",
+    "011111010001110101100100000010011100111000111110100010111110",
+    "011110100001111011100100110010000011000001011101000001011110",
+    "011101000001111111100100110010000011000000101010100000101110",
+    "011010000001111011100100000010011100111001011101000000010110",
+    "010100000001110101100110000110011100111000111110100000001010",
+    "001000000001101010100111111110011100111001111111000000000100",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "000000000000000000000000000000000000000000000000000000000000",
+    "001111100001100110000100111000000111001001101101100111111110",
+    "000111000001100110000001110010010011100001101101100111111110",
+    "000111000001111110000011100110011001110000001100000111111000",
+    "000111011001111111100111001110011100111001111111100111100000",
+    "001111011001111111100110011100001110011001111111100111000110",
+    "000011000001111111100100111000000111001000001100000111001110",
+    "000111000000011111100001110010010011100001101101100110011110",
+    "000011000000011111100011100110011001110001101101100110011110",
+    "000000000000000000000000000000000000000000000000000000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 49,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 1,
+      "tx": 1,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 2,
+      "tx": 2,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          7
+        ],
+        [
+          6
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          2
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          7
+        ],
+        [
+          6
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          2
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 31,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 3,
+      "tx": 3,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          7
+        ],
+        [
+          6
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          2
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 31,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 4,
+      "tx": 4,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 5,
+      "tx": 5,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 49,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 6,
+      "tx": 0,
+      "ty": 1,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 7,
+      "tx": 1,
+      "ty": 1,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          7
+        ],
+        [
+          6
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 52,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 8,
+      "tx": 2,
+      "ty": 1,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 36,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 9,
+      "tx": 3,
+      "ty": 1,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 36,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 10,
+      "tx": 4,
+      "ty": 1,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          7
+        ],
+        [
+          6
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 52,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 11,
+      "tx": 5,
+      "ty": 1,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 12,
+      "tx": 0,
+      "ty": 2,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 35,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 13,
+      "tx": 1,
+      "ty": 2,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 14,
+      "tx": 2,
+      "ty": 2,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 56,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 15,
+      "tx": 3,
+      "ty": 2,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          7
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          7
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          7
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          7
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 16,
+      "tx": 4,
+      "ty": 2,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 48,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 17,
+      "tx": 5,
+      "ty": 2,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 35,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 18,
+      "tx": 0,
+      "ty": 3,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 35,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 19,
+      "tx": 1,
+      "ty": 3,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          4
+        ],
+        [
+          4
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 20,
+      "tx": 2,
+      "ty": 3,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 48,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 21,
+      "tx": 3,
+      "ty": 3,
+      "rowClues": [
+        [
+          10
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          6,
+          1
+        ],
+        [
+          1,
+          6,
+          1
+        ],
+        [
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          1,
+          6,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          3,
+          2,
+          1
+        ],
+        [
+          10
+        ]
+      ],
+      "colClues": [
+        [
+          10
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          5,
+          2
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          2,
+          2,
+          4
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          10
+        ]
+      ],
+      "fillPercent": 73,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    },
+    {
+      "index": 22,
+      "tx": 4,
+      "ty": 3,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          6
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          6
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 32,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 23,
+      "tx": 5,
+      "ty": 3,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 35,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 24,
+      "tx": 0,
+      "ty": 4,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          7
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          7
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 35,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 25,
+      "tx": 1,
+      "ty": 4,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          7
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          7
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 48,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 26,
+      "tx": 2,
+      "ty": 4,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 36,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 27,
+      "tx": 3,
+      "ty": 4,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 40,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 28,
+      "tx": 4,
+      "ty": 4,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          7
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          3,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          7
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          3,
+          1,
+          2
+        ],
+        [
+          2,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 48,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 29,
+      "tx": 5,
+      "ty": 4,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          7
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 35,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 30,
+      "tx": 0,
+      "ty": 5,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          5
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 29,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    },
+    {
+      "index": 31,
+      "tx": 1,
+      "ty": 5,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 50,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 32,
+      "tx": 2,
+      "ty": 5,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 37,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 33,
+      "tx": 3,
+      "ty": 5,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 37,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 34,
+      "tx": 4,
+      "ty": 5,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 44,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    },
+    {
+      "index": 35,
+      "tx": 5,
+      "ty": 5,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 49,
+      "solverTier": "line_logic",
+      "isStoryTile": false
+    }
+  ],
+  "checksum": "sha256:70b4bb4ab7a1f77704b506346c109832f60519df0d25c85c297dcb4cfe054fd2"
+}

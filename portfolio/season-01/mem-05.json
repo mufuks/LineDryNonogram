@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-05",
+  "season": 1,
+  "orderIndex": 10,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Striped Mitten",
+    "tr": "Çizgili Çocuk Eldiveni"
+  },
+  "subtitle": {
+    "en": "Missing its match",
+    "tr": "Tek teki kaldı"
+  },
+  "hemTicket": {
+    "en": "One mitten fell out of the quilt cover; its match has been missing for years.",
+    "tr": "Tek teki yorganın kılıfından düştü; diğer eşi yıllardır kayıp."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Single Mitten",
+        "tr": "Tek Eldiven"
+      },
+      "description": {
+        "en": "A small striped wool mitten found folded inside the guest quilt.",
+        "tr": "Misafir yorganının içinden çıkan tek çizgili yün eldiven."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBBBBBBB",
+    "BBBWWWWBBB",
+    "BBRRRRRRBB",
+    "BBRRWWWRBB",
+    "BBRRRRRRBB",
+    "BWWWRRRWBB",
+    "BWWWRRRRBB",
+    "BBBRRRRRBB",
+    "BBBGGGGGBB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000000000",
+    "0001111000",
+    "0011111100",
+    "0011111100",
+    "0011111100",
+    "0111111100",
+    "0111111100",
+    "0001111100",
+    "0001111100",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          7
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          5
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          7
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 46,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:82f87cc348848b2891868651425f5a8f5fe8f122906caf463de6c5b74b1bbdb6"
+}

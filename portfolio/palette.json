@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "classic-wool",
+  "name": {
+    "en": "Classic Wool",
+    "tr": "Klasik Yün"
+  },
+  "colors": {
+    "B": {
+      "name": "Deep Slate Indigo",
+      "hex": "#283d4f",
+      "role": "Primary carpet field and dark table ground under lace"
+    },
+    "D": {
+      "name": "Charcoal Wool",
+      "hex": "#1e242b",
+      "role": "Selvedge edges, seams, iron scorch rim, dark outlines"
+    },
+    "R": {
+      "name": "Madder Brick Red",
+      "hex": "#a83c2c",
+      "role": "Primary border and medallion wool"
+    },
+    "P": {
+      "name": "Faded Terracotta Rose",
+      "hex": "#d98a73",
+      "role": "Secondary floral accents and faded yarn shift"
+    },
+    "W": {
+      "name": "Natural Ivory Wool",
+      "hex": "#f4ede0",
+      "role": "Unbleached wool highlights, lace threads, tacking stitches"
+    },
+    "w": {
+      "name": "Soft Cream Shade",
+      "hex": "#dcd3c1",
+      "role": "Secondary lace shading and folded carpet underside"
+    },
+    "G": {
+      "name": "Aged Wool Ochre",
+      "hex": "#d49e46",
+      "role": "Medallion centers, overlock binding, warm window light"
+    },
+    "g": {
+      "name": "Pale Cotton Scrap",
+      "hex": "#ebcfa0",
+      "role": "Patched curtain cloth, yellowed envelope, folded underside"
+    },
+    "S": {
+      "name": "Muted Sage Wool",
+      "hex": "#566d64",
+      "role": "Kilim chevron bands and quilt weave contrast"
+    },
+    "C": {
+      "name": "Ginger Cat Ochre",
+      "hex": "#c9783e",
+      "role": "Sleeping tabby cat coat"
+    },
+    "c": {
+      "name": "Tabby Stripe Umber",
+      "hex": "#7a4424",
+      "role": "Cat stripes, tucked paws, reading glasses rims"
+    },
+    "F": {
+      "name": "Warm Wood Floorboard",
+      "hex": "#9e7b56",
+      "role": "Floor planks exposed beneath dog-eared folded corner"
+    },
+    "f": {
+      "name": "Floorboard Seam",
+      "hex": "#6e5238",
+      "role": "Plank joints beneath folded corner"
+    },
+    "X": {
+      "name": "Bare Ground / Cutout",
+      "hex": "#d2c7b3",
+      "role": "Outer fringe margin and concrete-pillar corner cutout"
+    }
+  },
+  "monochromeSurface": {
+    "filled": "#232629",
+    "empty": "#e3dccd",
+    "ground": "#f5f0e6",
+    "cutout": "#d2c7b3"
+  }
+}

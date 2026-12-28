@@ -1,0 +1,311 @@
+{
+  "schemaVersion": "1.0.0",
+  "appTitle": "Line Dry: Nonogram",
+  "shortTitle": "Line Dry",
+  "season": 1,
+  "totalPieces": 12,
+  "totalTiles": 180,
+  "paletteFile": "palette.json",
+  "pieces": [
+    {
+      "id": "runner-01",
+      "orderIndex": 1,
+      "kind": "giant_textile",
+      "category": "runner",
+      "title": {
+        "en": "Hallway Runner",
+        "tr": "Koridor Yolluğu"
+      },
+      "subtitle": {
+        "en": "Iron-burn patch & kicked slipper",
+        "tr": "Ütü yanığı yaması ve tek terlik"
+      },
+      "dimensions": {
+        "width": 40,
+        "height": 60,
+        "tileCols": 4,
+        "tileRows": 6,
+        "tileSize": 10
+      },
+      "tileCount": 24,
+      "storyTileCount": 3,
+      "file": "season-01/runner-01.json",
+      "checksum": "sha256:41b893f3db65e23cb61f8e3a583a5a5b33a18028eff859607c2a80763f21da6a"
+    },
+    {
+      "id": "mem-01",
+      "orderIndex": 2,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Open-Air Cinema Ticket",
+        "tr": "Yazlık Sinema Bileti"
+      },
+      "subtitle": {
+        "en": "Unripped pocket stub",
+        "tr": "Cebinden çıkan bilet"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-01.json",
+      "checksum": "sha256:637168cb5951651f276e7a4fa5dbe674cff7794857f7969ba975e0d54463e98b"
+    },
+    {
+      "id": "cat-rug-02",
+      "orderIndex": 3,
+      "kind": "giant_textile",
+      "category": "carpet",
+      "title": {
+        "en": "Afternoon Cat Carpet",
+        "tr": "Kedi Uyuyan Salon Halısı"
+      },
+      "subtitle": {
+        "en": "Sleeping ginger cat & glasses",
+        "tr": "Uyuyan sarman ve gözlük"
+      },
+      "dimensions": {
+        "width": 50,
+        "height": 60,
+        "tileCols": 5,
+        "tileRows": 6,
+        "tileSize": 10
+      },
+      "tileCount": 30,
+      "storyTileCount": 6,
+      "file": "season-01/cat-rug-02.json",
+      "checksum": "sha256:5287b3a892958a2212260416c4a83152ad2e46e7b025fa91b0d74e66c80e0d67"
+    },
+    {
+      "id": "mem-02",
+      "orderIndex": 4,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Rooftop Antenna & Bird",
+        "tr": "Çatı Anteni ve Kuş"
+      },
+      "subtitle": {
+        "en": "Sunday morning nudge",
+        "tr": "Pazar sabahı çatı"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-02.json",
+      "checksum": "sha256:264e6f45129e38edd87a93ddb129e0449355415838926d27a18dd97867db4c5c"
+    },
+    {
+      "id": "lace-03",
+      "orderIndex": 5,
+      "kind": "giant_textile",
+      "category": "lace",
+      "title": {
+        "en": "Parlor Lace Cover",
+        "tr": "Büyük Salon Dantel Örtüsü"
+      },
+      "subtitle": {
+        "en": "Faded rose yarn shift & tabletop props",
+        "tr": "İpin bittiği sıra ve masa kenarı eşyaları"
+      },
+      "dimensions": {
+        "width": 50,
+        "height": 50,
+        "tileCols": 5,
+        "tileRows": 5,
+        "tileSize": 10
+      },
+      "tileCount": 25,
+      "storyTileCount": 7,
+      "file": "season-01/lace-03.json",
+      "checksum": "sha256:9339bc2946fd1318cf9ce245c0bdcb2acc8dede47380eb1a49de08df6ea7c9f1"
+    },
+    {
+      "id": "mem-03",
+      "orderIndex": 6,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Tulip Tea Glass",
+        "tr": "İnce Belli Çay"
+      },
+      "subtitle": {
+        "en": "Cooled on the shop stool",
+        "tr": "Taburede soğuyan çay"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-03.json",
+      "checksum": "sha256:1fe71394ab1d46b15102f60b086cc7a8c076539adaac68d76ee8cfa2315447dc"
+    },
+    {
+      "id": "folded-rug-04",
+      "orderIndex": 7,
+      "kind": "giant_textile",
+      "category": "kilim",
+      "title": {
+        "en": "Turned-Corner Kilim",
+        "tr": "Kıvrık Köşeli Kilim"
+      },
+      "subtitle": {
+        "en": "Folded corner revealing key & envelope",
+        "tr": "Kıvrık köşenin altından çıkan anahtar ve zarf"
+      },
+      "dimensions": {
+        "width": 40,
+        "height": 60,
+        "tileCols": 4,
+        "tileRows": 6,
+        "tileSize": 10
+      },
+      "tileCount": 24,
+      "storyTileCount": 4,
+      "file": "season-01/folded-rug-04.json",
+      "checksum": "sha256:c10075880310accfe9d5aee0220a8d874cce4d48fc09609655ad5883c914400f"
+    },
+    {
+      "id": "mem-04",
+      "orderIndex": 8,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Folded Envelope",
+        "tr": "Katlanmış Mektup Zarfı"
+      },
+      "subtitle": {
+        "en": "Leave upstairs",
+        "tr": "Üst kata bırakılacak"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-04.json",
+      "checksum": "sha256:099ea7d530dd3685c461086e343f910ce9ebc3db55dd4697a9d31c076b63eb23"
+    },
+    {
+      "id": "quilt-05",
+      "orderIndex": 9,
+      "kind": "giant_textile",
+      "category": "quilt",
+      "title": {
+        "en": "Grand Patchwork Quilt",
+        "tr": "Büyük Kırkyama Yorgan"
+      },
+      "subtitle": {
+        "en": "Child's apartment square & thread spool",
+        "tr": "Ortadaki apartman karesi ve makara"
+      },
+      "dimensions": {
+        "width": 60,
+        "height": 60,
+        "tileCols": 6,
+        "tileRows": 6,
+        "tileSize": 10
+      },
+      "tileCount": 36,
+      "storyTileCount": 2,
+      "file": "season-01/quilt-05.json",
+      "checksum": "sha256:70b4bb4ab7a1f77704b506346c109832f60519df0d25c85c297dcb4cfe054fd2"
+    },
+    {
+      "id": "mem-05",
+      "orderIndex": 10,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Striped Mitten",
+        "tr": "Çizgili Çocuk Eldiveni"
+      },
+      "subtitle": {
+        "en": "Missing its match",
+        "tr": "Tek teki kaldı"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-05.json",
+      "checksum": "sha256:82f87cc348848b2891868651425f5a8f5fe8f122906caf463de6c5b74b1bbdb6"
+    },
+    {
+      "id": "family-carpet-06",
+      "orderIndex": 11,
+      "kind": "giant_textile",
+      "category": "carpet",
+      "title": {
+        "en": "Upstairs Parlor Carpet",
+        "tr": "Üst Katın Salon Halısı"
+      },
+      "subtitle": {
+        "en": "Pillar corner cutout & parked slippers",
+        "tr": "Kolon kesimi ve yan yana terlikler"
+      },
+      "dimensions": {
+        "width": 50,
+        "height": 70,
+        "tileCols": 5,
+        "tileRows": 7,
+        "tileSize": 10
+      },
+      "tileCount": 35,
+      "storyTileCount": 3,
+      "file": "season-01/family-carpet-06.json",
+      "checksum": "sha256:31c31c393c1bd5b3bb4bb51ad1c52dfe97d1b0eb694453647dac42e592693468"
+    },
+    {
+      "id": "mem-06",
+      "orderIndex": 12,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Shop Shutter & Key",
+        "tr": "Kepenk ve Anahtar"
+      },
+      "subtitle": {
+        "en": "Ready to close",
+        "tr": "Son gün"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-06.json",
+      "checksum": "sha256:297acacdd89cf4a82c347179ca2f0d51f97f33e7be3d174ce03734b57a9ad22f"
+    }
+  ]
+}
