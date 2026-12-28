@@ -1220,6 +1220,7 @@ button {
 
 .seg-pill {
   display: inline-flex;
+  flex-shrink: 0;
   background: var(--well);
   border: 1px solid var(--seam);
   border-radius: 10px;

@@ -18,7 +18,7 @@ import { Capacitor } from '@capacitor/core';
 import { ProceduralAudioEngine } from './audio/proceduralAudio';
 import { PortfolioLoader } from './data/portfolioLoader';
 import { getActivePieceId } from './engine/progression';
-import { detectInitialLanguage, t } from './i18n/strings';
+import { detectDeviceLanguage, resolveLanguage, t } from './i18n/strings';
 import { createHapticsService } from './platform/haptics';
 import { hideNativeSplash, initPlatformLifecycle } from './platform/lifecycle';
 import { GameStore } from './state/gameStore';
@@ -63,7 +63,7 @@ async function bootstrap(): Promise<void> {
   mountRoot.innerHTML = '';
   mountRoot.appendChild(frame);
 
-  const initialLang = detectInitialLanguage();
+  const initialLang = detectDeviceLanguage();
   screenHost.innerHTML = `<div class="loading-state">${t(initialLang, 'appName')}…</div>`;
 
   try {
@@ -72,7 +72,7 @@ async function bootstrap(): Promise<void> {
     const [palette, manifest, initialSave] = await Promise.all([
       loader.loadPalette(),
       loader.loadManifest(),
-      loadSaveState(storage, initialLang),
+      loadSaveState(storage, 'auto'),
     ]);
 
     const store = new GameStore(manifest, initialSave, storage);
@@ -82,10 +82,12 @@ async function bootstrap(): Promise<void> {
     });
     const haptics = createHapticsService(initialSave.settings.hapticsEnabled);
 
-    // Sync HTML lang attribute with active language setting
-    document.documentElement.lang = initialSave.settings.language;
+    // Sync HTML lang attribute with active resolved language setting
+    let activeResolvedLang = resolveLanguage(initialSave.settings.language);
+    document.documentElement.lang = activeResolvedLang;
     store.subscribe((state) => {
-      document.documentElement.lang = state.settings.language;
+      activeResolvedLang = resolveLanguage(state.settings.language);
+      document.documentElement.lang = activeResolvedLang;
     });
 
     const router = new AppRouter(screenHost, (route, ctx) => {
@@ -130,6 +132,12 @@ async function bootstrap(): Promise<void> {
       },
       onForeground: () => {
         audio.setPaused(false);
+        const nextResolved = resolveLanguage(store.getState().settings.language);
+        if (nextResolved !== activeResolvedLang) {
+          activeResolvedLang = nextResolved;
+          document.documentElement.lang = nextResolved;
+          store.notifyLocaleChange();
+        }
       },
     }).catch(() => {
       // Native lifecycle listeners are best-effort and must never block gameplay

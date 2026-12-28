@@ -1,4 +1,5 @@
 import type { Language } from '../types/portfolio';
+import type { LanguagePreference } from '../types/save';
 
 const STRINGS = {
   en: {
@@ -49,6 +50,8 @@ const STRINGS = {
     seasonCompleteBody: 'Every unclaimed bundle from the back rack is clean and swaying in the wind. Revisit any textile or replay any square whenever you like.',
     settingsTitle: 'Calm Preferences',
     settingLanguage: 'Language',
+    langAuto: 'Auto',
+    settingLanguageAutoHint: 'Following phone language (English)',
     settingSound: 'Wool & Water Sounds',
     settingBreeze: 'Gentle Rooftop Breeze',
     settingBreezeHint: 'Quiet ambient wind sound drifting across the rooftop.',
@@ -120,6 +123,8 @@ const STRINGS = {
     seasonCompleteBody: 'Arka askıdaki sahipsiz bohçaların hepsi yıkandı ve çatı rüzgârında sallanıyor. Dilediğin tekstili inceleyebilir ya da istediğin kareyi tekrar çözebilirsin.',
     settingsTitle: 'Sakin Ayarlar',
     settingLanguage: 'Dil / Language',
+    langAuto: 'Oto',
+    settingLanguageAutoHint: 'Telefon dili kullanılıyor (Türkçe)',
     settingSound: 'Yün ve Su Sesleri',
     settingBreeze: 'Hafif Çatı Rüzgârı',
     settingBreezeHint: 'Arka planda yumuşak çatı rüzgârı ambiyans sesi.',
@@ -147,12 +152,51 @@ const STRINGS = {
 
 export type StringKey = keyof typeof STRINGS.en;
 
+export function detectDeviceLanguage(overrideLocale?: string): Language {
+  if (overrideLocale !== undefined) {
+    return overrideLocale.trim().toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  }
+
+  // 1. Native Android bridge (authoritative system / per-app locale on Capacitor Android)
+  try {
+    const nativeBridge = (
+      globalThis as { LineDryNative?: { getLocale?: () => string } }
+    ).LineDryNative;
+    const nativeTag = nativeBridge?.getLocale?.();
+    if (nativeTag && nativeTag.trim()) {
+      return nativeTag.trim().toLowerCase().startsWith('tr') ? 'tr' : 'en';
+    }
+  } catch {
+    // Fall through to Web APIs
+  }
+
+  // 2. Browser / WebView primary language
+  if (typeof navigator !== 'undefined') {
+    const primary = (navigator.language || navigator.languages?.[0] || '').trim().toLowerCase();
+    if (primary.startsWith('tr')) return 'tr';
+  }
+
+  // 3. Intl locale fallback (catches Android WebViews that report generic en-US for navigator.language)
+  try {
+    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale.trim().toLowerCase();
+    if (intlLocale.startsWith('tr')) return 'tr';
+  } catch {
+    // Ignore environments without Intl
+  }
+
+  return 'en';
+}
+
 export function detectInitialLanguage(navLang?: string): Language {
-  const raw =
-    navLang ??
-    (typeof navigator !== 'undefined' ? navigator.language || navigator.languages?.[0] : undefined) ??
-    'en';
-  return raw.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  return detectDeviceLanguage(navLang);
+}
+
+export function resolveLanguage(
+  pref: LanguagePreference,
+  overrideLocale?: string,
+): Language {
+  if (pref === 'tr' || pref === 'en') return pref;
+  return detectDeviceLanguage(overrideLocale);
 }
 
 export function t(

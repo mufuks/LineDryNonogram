@@ -5,7 +5,7 @@ import {
   getDisplayMetadata,
   getPieceAccessState,
 } from '../engine/progression';
-import { t } from '../i18n/strings';
+import { resolveLanguage, t } from '../i18n/strings';
 import { RooftopScene } from '../render/rooftopScene';
 import type { ManifestPieceEntry } from '../types/portfolio';
 import { escapeHtml } from './html';
@@ -153,7 +153,7 @@ export class HomeScreen implements ScreenView {
   private renderChrome(): void {
     if (!this.root) return;
     const save = this.ctx.store.getState();
-    const lang = save.settings.language;
+    const lang = resolveLanguage(save.settings.language);
     const summary = computeSeasonSummary(this.ctx.manifest, save);
     const ordered = [...this.ctx.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
 

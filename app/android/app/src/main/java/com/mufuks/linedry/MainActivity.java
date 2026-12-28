@@ -1,5 +1,44 @@
 package com.mufuks.linedry;
 
+import android.content.Context;
+import android.os.Build;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import java.util.Locale;
 
-public class MainActivity extends BridgeActivity {}
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void load() {
+        WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
+        if (webView != null) {
+            webView.addJavascriptInterface(
+                new NativeLocaleBridge(getApplicationContext()),
+                "LineDryNative"
+            );
+        }
+        super.load();
+    }
+
+    private static final class NativeLocaleBridge {
+        private final Context appContext;
+
+        NativeLocaleBridge(Context appContext) {
+            this.appContext = appContext;
+        }
+
+        @JavascriptInterface
+        public String getLocale() {
+            Locale locale = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                if (!appContext.getResources().getConfiguration().getLocales().isEmpty()) {
+                    locale = appContext.getResources().getConfiguration().getLocales().get(0);
+                }
+            }
+            if (locale == null) {
+                locale = Locale.getDefault();
+            }
+            return locale != null ? locale.toLanguageTag() : "";
+        }
+    }
+}

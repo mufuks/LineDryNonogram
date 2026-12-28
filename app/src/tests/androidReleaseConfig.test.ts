@@ -51,4 +51,35 @@ describe('Android release build & splash screen invariants', () => {
     expect(lock.version).toBe(pkg.version);
     expect(lock.packages[''].version).toBe(pkg.version);
   });
+
+  it('declares Turkish/English locales and exposes native Android locale bridge safely', () => {
+    const manifest = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/AndroidManifest.xml'),
+      'utf-8',
+    );
+    const localesConfig = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/xml/locales_config.xml'),
+      'utf-8',
+    );
+    const trStrings = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/values-tr/strings.xml'),
+      'utf-8',
+    );
+    const mainActivity = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/java/com/mufuks/linedry/MainActivity.java'),
+      'utf-8',
+    );
+
+    expect(manifest).toContain('android:localeConfig="@xml/locales_config"');
+    expect(localesConfig).toContain('android:name="tr"');
+    expect(localesConfig).toContain('android:name="en"');
+    expect(trStrings).toContain('Line Dry');
+    expect(mainActivity).toContain('LineDryNative');
+    expect(mainActivity).toContain('@JavascriptInterface');
+    // Must attach JS bridge inside load() BEFORE super.load() so index.html sees it on first page load
+    expect(mainActivity.indexOf('addJavascriptInterface')).toBeGreaterThan(-1);
+    expect(mainActivity.indexOf('addJavascriptInterface')).toBeLessThan(
+      mainActivity.indexOf('super.load()'),
+    );
+  });
 });

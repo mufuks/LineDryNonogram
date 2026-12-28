@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { detectDeviceLanguage, resolveLanguage } from '../i18n/strings';
 import type { PieceData } from '../types/portfolio';
 import {
   SAVE_STORAGE_KEY,
@@ -163,5 +164,34 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(loaded.settings.language).toBe('tr');
     expect(Object.keys(loaded.pieces['family-carpet-06']?.drafts ?? {})).toEqual([]);
     expect(Object.prototype.hasOwnProperty.call(loaded.pieces, 'constructor')).toBe(false);
+  });
+
+  afterEach(() => {
+    delete (globalThis as { LineDryNative?: unknown }).LineDryNative;
+  });
+
+  it('defaults new saves to auto language and resolves Turkish/English from native bridge or locale', async () => {
+    const fresh = await loadSaveState(createMemoryStorage());
+    expect(fresh.settings.language).toBe('auto');
+
+    expect(resolveLanguage('tr', 'en-US')).toBe('tr');
+    expect(resolveLanguage('en', 'tr-TR')).toBe('en');
+    expect(resolveLanguage('auto', 'tr-TR')).toBe('tr');
+    expect(resolveLanguage('auto', 'tr')).toBe('tr');
+    expect(resolveLanguage('auto', 'en-US')).toBe('en');
+    expect(resolveLanguage('auto', 'de-DE')).toBe('en');
+
+    // Native Android bridge takes authoritative precedence when present
+    (globalThis as { LineDryNative?: { getLocale: () => string } }).LineDryNative = {
+      getLocale: () => 'tr-TR',
+    };
+    expect(detectDeviceLanguage()).toBe('tr');
+    expect(resolveLanguage('auto')).toBe('tr');
+
+    (globalThis as { LineDryNative?: { getLocale: () => string } }).LineDryNative = {
+      getLocale: () => 'en-GB',
+    };
+    expect(detectDeviceLanguage()).toBe('en');
+    expect(resolveLanguage('auto')).toBe('en');
   });
 });

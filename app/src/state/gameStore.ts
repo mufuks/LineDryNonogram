@@ -241,6 +241,12 @@ export class GameStore {
     await this.enqueueImmediateSave();
   }
 
+  notifyLocaleChange(): void {
+    if (this.state.settings.language === 'auto') {
+      this.emit();
+    }
+  }
+
   async flush(): Promise<void> {
     if (this.debounceTimer !== null) {
       clearTimeout(this.debounceTimer);

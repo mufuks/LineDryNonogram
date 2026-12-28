@@ -1,7 +1,7 @@
-import { t } from '../i18n/strings';
+import { resolveLanguage, t } from '../i18n/strings';
 import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
-import type { Language, PieceData } from '../types/portfolio';
-import type { SolveMode } from '../types/save';
+import type { PieceData } from '../types/portfolio';
+import type { LanguagePreference, SolveMode } from '../types/save';
 import { escapeHtml } from './html';
 import type { AppContext, AppRouter } from './router';
 
@@ -25,7 +25,7 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
 
   const render = () => {
     const settings = ctx.store.getState().settings;
-    const lang = settings.language;
+    const lang = resolveLanguage(settings.language);
 
     backdrop.innerHTML = `
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">
@@ -38,10 +38,16 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
         <div class="setting-row">
           <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingLanguage'))}</p>
+            ${
+              settings.language === 'auto'
+                ? `<p class="setting-hint">${escapeHtml(t(lang, 'settingLanguageAutoHint'))}</p>`
+                : ''
+            }
           </div>
           <div class="seg-pill" role="group">
-            <button data-lang="tr" class="${lang === 'tr' ? 'active' : ''}">TR</button>
-            <button data-lang="en" class="${lang === 'en' ? 'active' : ''}">EN</button>
+            <button data-lang="auto" class="${settings.language === 'auto' ? 'active' : ''}">${escapeHtml(t(lang, 'langAuto'))}</button>
+            <button data-lang="tr" class="${settings.language === 'tr' ? 'active' : ''}">TR</button>
+            <button data-lang="en" class="${settings.language === 'en' ? 'active' : ''}">EN</button>
           </div>
         </div>
 
@@ -104,7 +110,7 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
 
     backdrop.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const nextLang = btn.dataset.lang as Language;
+        const nextLang = btn.dataset.lang as LanguagePreference;
         ctx.audio.unlock();
         ctx.haptics.tapLight();
         void ctx.store.updateSettings({ language: nextLang }).then(() => render());
@@ -183,7 +189,7 @@ export function openStoryDiscoverySheet(
   storyIndices: number[],
   onContinue: () => void,
 ): void {
-  const lang = ctx.store.getState().settings.language;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
   const details = storyIndices
     .map((idx) => piece.storyDetails[idx])
     .filter((d): d is NonNullable<typeof d> => d !== undefined);
@@ -250,7 +256,7 @@ export function openPieceHangModal(
   piece: PieceData,
   onHang: () => void,
 ): void {
-  const lang = ctx.store.getState().settings.language;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
   ctx.audio.playPieceHang();
   ctx.haptics.success();
 

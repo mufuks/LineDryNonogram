@@ -1,5 +1,5 @@
 import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
-import { t } from '../i18n/strings';
+import { resolveLanguage, t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
 import { extractDraftTileIndices } from '../state/persistence';
 import type { Language, PieceData } from '../types/portfolio';
@@ -73,7 +73,7 @@ export class PieceScreen implements ScreenView {
       this.syncView();
     } catch {
       if (!this.mounted || !this.root) return;
-      const lang = this.ctx.store.getState().settings.language;
+      const lang = resolveLanguage(this.ctx.store.getState().settings.language);
       this.root.innerHTML = `<div class="loading-state">${escapeHtml(t(lang, 'loadingError'))}</div>`;
     }
   }
@@ -114,7 +114,7 @@ export class PieceScreen implements ScreenView {
   private renderShell(): void {
     if (!this.root || !this.piece) return;
     const piece = this.piece;
-    const lang = this.ctx.store.getState().settings.language;
+    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
     const isMemory = piece.kind === 'memory';
     this.lastLang = lang;
     this.shellRendered = true;
@@ -256,7 +256,7 @@ export class PieceScreen implements ScreenView {
     if (!this.root || !this.piece) return;
     const piece = this.piece;
     const save = this.ctx.store.getState();
-    const lang = save.settings.language;
+    const lang = resolveLanguage(save.settings.language);
 
     // Re-render static aria labels only when active language changes
     if (!this.shellRendered || this.lastLang !== lang) {

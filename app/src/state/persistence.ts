@@ -1,9 +1,14 @@
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { deserializeGrid } from '../engine/nonogram';
-import { detectInitialLanguage } from '../i18n/strings';
-import type { Language, PieceData } from '../types/portfolio';
-import type { PieceSaveRecord, SaveStateV1, SolveMode, UserSettings } from '../types/save';
+import type { PieceData } from '../types/portfolio';
+import type {
+  LanguagePreference,
+  PieceSaveRecord,
+  SaveStateV1,
+  SolveMode,
+  UserSettings,
+} from '../types/save';
 
 export const SAVE_STORAGE_KEY = 'line_dry_save_v1';
 
@@ -75,9 +80,9 @@ export function createPlatformStorageAdapter(): StorageAdapter {
   };
 }
 
-export function createDefaultSettings(lang?: Language): UserSettings {
+export function createDefaultSettings(lang: LanguagePreference = 'auto'): UserSettings {
   return {
-    language: lang ?? detectInitialLanguage(),
+    language: lang,
     soundEnabled: true,
     breezeEnabled: true,
     hapticsEnabled: true,
@@ -86,7 +91,7 @@ export function createDefaultSettings(lang?: Language): UserSettings {
   };
 }
 
-export function createDefaultSaveState(lang?: Language): SaveStateV1 {
+export function createDefaultSaveState(lang: LanguagePreference = 'auto'): SaveStateV1 {
   return {
     schemaVersion: 1,
     updatedAt: new Date().toISOString(),
@@ -199,11 +204,14 @@ export function reconcilePieceRecord(
   };
 }
 
-function sanitizeSettings(raw: unknown, fallbackLang?: Language): UserSettings {
+function sanitizeSettings(raw: unknown, fallbackLang?: LanguagePreference): UserSettings {
   const defaults = createDefaultSettings(fallbackLang);
   if (!isPlainObject(raw)) return defaults;
   const obj = raw;
-  const language: Language = obj.language === 'tr' || obj.language === 'en' ? obj.language : defaults.language;
+  const language: LanguagePreference =
+    obj.language === 'auto' || obj.language === 'tr' || obj.language === 'en'
+      ? obj.language
+      : defaults.language;
   const solveMode: SolveMode = obj.solveMode === 'pure' || obj.solveMode === 'soft' ? obj.solveMode : defaults.solveMode;
 
   return {
@@ -237,7 +245,7 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
 
 export async function loadSaveState(
   adapter: StorageAdapter,
-  fallbackLang?: Language,
+  fallbackLang?: LanguagePreference,
 ): Promise<SaveStateV1> {
   try {
     const raw = await adapter.getItem(SAVE_STORAGE_KEY);

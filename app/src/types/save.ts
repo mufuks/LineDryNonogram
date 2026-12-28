@@ -1,9 +1,11 @@
 import type { Language } from './portfolio';
 
+export type LanguagePreference = 'auto' | Language;
+
 export type SolveMode = 'soft' | 'pure';
 
 export interface UserSettings {
-  language: Language;
+  language: LanguagePreference;
   soundEnabled: boolean;
   breezeEnabled: boolean;
   hapticsEnabled: boolean;

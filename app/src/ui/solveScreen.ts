@@ -16,7 +16,7 @@ import {
   type TargetBits10,
 } from '../engine/nonogram';
 import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
-import { t } from '../i18n/strings';
+import { resolveLanguage, t } from '../i18n/strings';
 import { playTileRinseWave, type RinseAnimationController } from '../render/rinseEffect';
 import { renderTileColorCanvas } from '../render/textileCanvas';
 import type { PieceData, TileData } from '../types/portfolio';
@@ -104,7 +104,7 @@ export class SolveScreen implements ScreenView {
 
     const settingsKeyOf = () => {
       const s = this.ctx.store.getState().settings;
-      return `${s.language}:${s.solveMode}:${s.autoCross}`;
+      return `${resolveLanguage(s.language)}:${s.solveMode}:${s.autoCross}`;
     };
     this.lastSettingsKey = settingsKeyOf();
 
@@ -172,7 +172,7 @@ export class SolveScreen implements ScreenView {
       this.renderShell();
     } catch {
       if (!this.mounted || !this.root) return;
-      const lang = this.ctx.store.getState().settings.language;
+      const lang = resolveLanguage(this.ctx.store.getState().settings.language);
       this.root.innerHTML = `<div class="loading-state">${escapeHtml(t(lang, 'loadingError'))}</div>`;
     }
   }
@@ -344,7 +344,7 @@ export class SolveScreen implements ScreenView {
       this.flashCellNudge(r, c, this.dragAction === 'fill');
       if (!softTouchTipShownInSession && settings.solveMode === 'soft') {
         softTouchTipShownInSession = true;
-        this.setToast(t(settings.language, 'softTouchFirstTip'), 3800);
+        this.setToast(t(resolveLanguage(settings.language), 'softTouchFirstTip'), 3800);
       }
       if (result.haltDrag) {
         this.releaseDrag();
@@ -378,7 +378,7 @@ export class SolveScreen implements ScreenView {
         this.triggerSolvedSequence();
         return false;
       }
-      this.maybeToastPureMismatch(settings.solveMode, settings.language);
+      this.maybeToastPureMismatch(settings.solveMode, resolveLanguage(settings.language));
       this.persistDraft();
     }
 
@@ -529,7 +529,7 @@ export class SolveScreen implements ScreenView {
         this.ctx.audio.playLineComplete();
         this.ctx.haptics.lineComplete();
       }
-      this.setToast(t(settings.language, 'hintApplied'));
+      this.setToast(t(resolveLanguage(settings.language), 'hintApplied'));
       this.syncCellsAndClues(res.autoCrossedCells);
       this.updateToolbarInPlace();
       if (res.solved) {
@@ -542,7 +542,7 @@ export class SolveScreen implements ScreenView {
 
   private handleSoftCheck(): void {
     if (this.phase !== 'playing') return;
-    const lang = this.ctx.store.getState().settings.language;
+    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
     const conflicts = findSoftCheckConflicts(this.grid, this.targetBits);
     this.conflictKeys.clear();
     if (this.conflictTimer !== null) clearTimeout(this.conflictTimer);
@@ -782,7 +782,7 @@ export class SolveScreen implements ScreenView {
     const clearBtn = this.root.querySelector<HTMLButtonElement>('#btn-solve-clear');
     const clearLabel = this.root.querySelector<HTMLElement>('#solve-clear-label');
     if (clearBtn && clearLabel) {
-      const lang = this.ctx.store.getState().settings.language;
+      const lang = resolveLanguage(this.ctx.store.getState().settings.language);
       clearBtn.classList.toggle('armed', this.clearArmed);
       clearLabel.textContent = this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear');
     }
@@ -794,7 +794,7 @@ export class SolveScreen implements ScreenView {
     if (!toolbar) return;
 
     const save = this.ctx.store.getState();
-    const lang = save.settings.language;
+    const lang = resolveLanguage(save.settings.language);
     const rec = save.pieces[this.piece.id];
     const nextTile = this.isReplay ? null : pickNextUnsolvedTile(this.piece, rec);
 
@@ -849,8 +849,8 @@ export class SolveScreen implements ScreenView {
     const tile = this.tile;
     const save = this.ctx.store.getState();
     const settings = save.settings;
-    this.lastSettingsKey = `${settings.language}:${settings.solveMode}:${settings.autoCross}`;
-    const lang = settings.language;
+    const lang = resolveLanguage(settings.language);
+    this.lastSettingsKey = `${lang}:${settings.solveMode}:${settings.autoCross}`;
     const entry = this.ctx.manifest.pieces.find((p) => p.id === piece.id)!;
     const meta = getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length);
 
