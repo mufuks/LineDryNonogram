@@ -4,3 +4,5 @@ __pycache__/
 .superpowers/
 .DS_Store
 Thumbs.db
+app/node_modules/
+app/dist/

@@ -1,0 +1,227 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { ManifestData, PieceData } from '../types/portfolio';
+import {
+  computeSeasonSummary,
+  computeUnlockedPieceIds,
+  getActivePieceId,
+  getDisplayMetadata,
+  getNewlyDiscoveredStories,
+  getPieceAccessState,
+  pickNextUnsolvedTile,
+} from '../engine/progression';
+import { createDefaultSaveState, type StorageAdapter } from '../state/persistence';
+import { GameStore } from '../state/gameStore';
+
+const PORTFOLIO_ROOT = path.resolve(__dirname, '../../../portfolio');
+
+function loadRealManifest(): ManifestData {
+  return JSON.parse(fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8')) as ManifestData;
+}
+
+function loadRealPiece(id: string): PieceData {
+  return JSON.parse(
+    fs.readFileSync(path.join(PORTFOLIO_ROOT, 'season-01', `${id}.json`), 'utf-8'),
+  ) as PieceData;
+}
+
+function createMemoryStorage(): StorageAdapter {
+  const map = new Map<string, string>();
+  return {
+    async getItem(key) {
+      return map.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      map.set(key, value);
+    },
+    async removeItem(key) {
+      map.delete(key);
+    },
+  };
+}
+
+describe('progression, spoiler-free copy gating, and replay isolation', () => {
+  const manifest = loadRealManifest();
+
+  it('unlocks pieces sequentially starting at runner-01 (orderIndex 1)', () => {
+    const save = createDefaultSaveState('tr');
+    const unlocked0 = computeUnlockedPieceIds(manifest, save);
+
+    expect(Array.from(unlocked0)).toEqual(['runner-01']);
+    expect(getPieceAccessState(manifest, save, 'runner-01')).toBe('active');
+    expect(getPieceAccessState(manifest, save, 'mem-01')).toBe('locked');
+    expect(getPieceAccessState(manifest, save, 'family-carpet-06')).toBe('locked');
+    expect(getActivePieceId(manifest, save)).toBe('runner-01');
+
+    // Complete runner-01 -> unlocks mem-01 only
+    save.pieces['runner-01'] = {
+      checksum: manifest.pieces[0]!.checksum,
+      solvedTiles: Array.from({ length: 24 }, (_, i) => i),
+      discoveredStories: [0, 1],
+      completed: true,
+      completedAt: '2026-12-28T10:00:00.000Z',
+      drafts: {},
+    };
+
+    const unlocked1 = computeUnlockedPieceIds(manifest, save);
+    expect(unlocked1.has('runner-01')).toBe(true);
+    expect(unlocked1.has('mem-01')).toBe(true);
+    expect(unlocked1.has('cat-rug-02')).toBe(false);
+    expect(getPieceAccessState(manifest, save, 'runner-01')).toBe('completed');
+    expect(getPieceAccessState(manifest, save, 'mem-01')).toBe('active');
+    expect(getActivePieceId(manifest, save)).toBe('mem-01');
+  });
+
+  it('enforces 3-stage spoiler-free display metadata across locked, active, and completed pieces (Review Focus #4)', () => {
+    const save = createDefaultSaveState('tr');
+
+    // 1. Locked finale piece (orderIndex 17): never leaks title or subtitle
+    const familyEntry = manifest.pieces.find((p) => p.id === 'family-carpet-06')!;
+    const lockedTr = getDisplayMetadata(manifest, familyEntry, save, 'tr');
+    const lockedEn = getDisplayMetadata(manifest, familyEntry, save, 'en');
+    expect(lockedTr.title).toBe('Bekleyen Bohça #17');
+    expect(lockedEn.title).toBe('Unclaimed Bundle #17');
+    expect(lockedTr.showRealArtwork).toBe(false);
+    expect(lockedTr.showHemTicket).toBe(false);
+
+    // Unlock up through folded-rug-04 (orderIndex 7)
+    for (const p of manifest.pieces) {
+      if (p.orderIndex < 7) {
+        save.pieces[p.id] = {
+          checksum: p.checksum,
+          solvedTiles: Array.from({ length: p.tileCount }, (_, i) => i),
+          discoveredStories: [],
+          completed: true,
+          drafts: {},
+        };
+      }
+    }
+
+    // 2a. Unlocked unfinished giant textile: real title, masked progress subtitle (no spoilers!)
+    const foldedEntry = manifest.pieces.find((p) => p.id === 'folded-rug-04')!;
+    const activeGiantTr = getDisplayMetadata(manifest, foldedEntry, save, 'tr', 1);
+    const activeGiantEn = getDisplayMetadata(manifest, foldedEntry, save, 'en', 1);
+    expect(activeGiantTr.title).toBe('Kıvrık Köşeli Kilim');
+    expect(activeGiantTr.subtitle.toLowerCase()).not.toContain('anahtar');
+    expect(activeGiantTr.subtitle.toLowerCase()).not.toContain('zarf');
+    expect(activeGiantTr.subtitle).toContain('40×60');
+    expect(activeGiantEn.title).toBe('Turned-Corner Kilim');
+    expect(activeGiantEn.subtitle.toLowerCase()).not.toContain('key');
+    expect(activeGiantEn.subtitle.toLowerCase()).not.toContain('envelope');
+    expect(activeGiantTr.showRealArtwork).toBe(true);
+    expect(activeGiantTr.showHemTicket).toBe(false);
+
+    // 2b. Unlocked unsolved 10x10 memory (mem-01 after completing only runner-01)
+    const memSave = createDefaultSaveState('tr');
+    memSave.pieces['runner-01'] = {
+      checksum: manifest.pieces[0]!.checksum,
+      solvedTiles: Array.from({ length: 24 }, (_, i) => i),
+      discoveredStories: [],
+      completed: true,
+      drafts: {},
+    };
+    const mem01Entry = manifest.pieces.find((p) => p.id === 'mem-01')!;
+    const activeMemTr = getDisplayMetadata(manifest, mem01Entry, memSave, 'tr');
+    const activeMemEn = getDisplayMetadata(manifest, mem01Entry, memSave, 'en');
+    expect(activeMemTr.title).toBe('Ara Hatıra #1');
+    expect(activeMemTr.title.toLowerCase()).not.toContain('sinema');
+    expect(activeMemEn.title).toBe('Memory #1');
+    expect(activeMemEn.title.toLowerCase()).not.toContain('cinema');
+    expect(activeMemTr.showRealArtwork).toBe(false);
+    expect(activeMemTr.showHemTicket).toBe(false);
+
+    // 3. Completed giant & memory reveal real title, real subtitle, and hemTicket
+    memSave.pieces['mem-01'] = {
+      checksum: mem01Entry.checksum,
+      solvedTiles: [0],
+      discoveredStories: [0],
+      completed: true,
+      drafts: {},
+    };
+    const doneMemTr = getDisplayMetadata(manifest, mem01Entry, memSave, 'tr');
+    expect(doneMemTr.title).toBe('Yazlık Sinema Bileti');
+    expect(doneMemTr.subtitle).toBe('Cebinden çıkan bilet');
+    expect(doneMemTr.showRealArtwork).toBe(true);
+    expect(doneMemTr.showHemTicket).toBe(true);
+  });
+
+  it('triggers multi-tile storyDetails discovery only when all tiles of the group are solved', () => {
+    const familyPiece = loadRealPiece('family-carpet-06');
+    // Story group 1 (Parked House Slippers) spans tiles [33, 34]
+    expect(getNewlyDiscoveredStories(familyPiece, [33], [])).toEqual([]);
+    expect(getNewlyDiscoveredStories(familyPiece, [33, 34], [])).toEqual([1]);
+    expect(getNewlyDiscoveredStories(familyPiece, [33, 34], [1])).toEqual([]);
+    // Story group 0 (Concrete Pillar Cutout) is single tile [4]
+    expect(getNewlyDiscoveredStories(familyPiece, [4, 33, 34], [1])).toEqual([0]);
+  });
+
+  it('picks drafted unsolved tile first, then lowest unsolved tile, and returns null when complete', () => {
+    const folded = loadRealPiece('folded-rug-04');
+    expect(pickNextUnsolvedTile(folded, undefined)).toBe(0);
+    expect(
+      pickNextUnsolvedTile(folded, {
+        checksum: folded.checksum,
+        solvedTiles: [0, 1],
+        discoveredStories: [],
+        completed: false,
+        drafts: { 7: '1' + '0'.repeat(99) },
+      }),
+    ).toBe(7);
+    expect(
+      pickNextUnsolvedTile(folded, {
+        checksum: folded.checksum,
+        solvedTiles: Array.from({ length: folded.tiles.length }, (_, i) => i),
+        discoveredStories: [],
+        completed: true,
+        drafts: {},
+      }),
+    ).toBeNull();
+  });
+
+  it('keeps replay isolated from saved progress and computes accurate season summary (Review Focus #4)', async () => {
+    const mem01 = loadRealPiece('mem-01');
+    const runner01 = loadRealPiece('runner-01');
+    const initial = createDefaultSaveState('en');
+    initial.pieces['runner-01'] = {
+      checksum: runner01.checksum,
+      solvedTiles: Array.from({ length: 24 }, (_, i) => i),
+      discoveredStories: [0, 1],
+      completed: true,
+      completedAt: '2026-12-28T09:00:00.000Z',
+      drafts: {},
+    };
+
+    const store = new GameStore(manifest, initial, createMemoryStorage());
+
+    // Solving mem-01 normally completes it and unlocks cat-rug-02
+    const solveResult = store.markTileSolved(mem01, 0, false);
+    expect(solveResult.pieceJustCompleted).toBe(true);
+    expect(solveResult.newlyDiscoveredStories).toEqual([0]);
+    expect(solveResult.nextUnlockedPieceId).toBe('cat-rug-02');
+
+    const completedAtBefore = store.getState().pieces['mem-01']?.completedAt;
+    expect(completedAtBefore).toBeTruthy();
+
+    // Replaying mem-01 never regresses progress or re-triggers completion
+    const replayResult = store.markTileSolved(mem01, 0, true);
+    expect(replayResult.pieceJustCompleted).toBe(false);
+    expect(replayResult.newlyDiscoveredStories).toEqual([]);
+    expect(replayResult.nextUnlockedPieceId).toBeNull();
+    expect(store.getState().pieces['mem-01']?.completed).toBe(true);
+    expect(store.getState().pieces['mem-01']?.completedAt).toBe(completedAtBefore);
+
+    const summary = computeSeasonSummary(manifest, store.getState());
+    expect(summary.completedPieces).toBe(2);
+    expect(summary.totalPieces).toBe(18);
+    expect(summary.solvedTiles).toBe(25);
+    expect(summary.totalTiles).toBe(266);
+    expect(summary.isSeasonComplete).toBe(false);
+
+    // Out-of-bounds tileIndex guard (Review #6): invalid index must not mark cat-rug-02 solved
+    const catRug = loadRealPiece('cat-rug-02');
+    const badRes = store.markTileSolved(catRug, 999, false);
+    expect(badRes.pieceJustCompleted).toBe(false);
+    expect(store.getState().pieces['cat-rug-02']?.solvedTiles ?? []).toEqual([]);
+  });
+});

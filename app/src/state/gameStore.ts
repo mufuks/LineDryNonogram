@@ -1,0 +1,253 @@
+import { serializeGrid, type Grid10 } from '../engine/nonogram';
+import { getNewlyDiscoveredStories } from '../engine/progression';
+import type { ManifestData, PieceData } from '../types/portfolio';
+import type { PieceSaveRecord, SaveStateV1, UserSettings } from '../types/save';
+import {
+  createDefaultSaveState,
+  reconcilePieceRecord,
+  saveStateNow,
+  type StorageAdapter,
+} from './persistence';
+
+export interface TileSolvedOutcome {
+  newlyDiscoveredStories: number[];
+  pieceJustCompleted: boolean;
+  nextUnlockedPieceId: string | null;
+}
+
+export class GameStore {
+  private readonly manifest: ManifestData;
+  private readonly adapter: StorageAdapter;
+  private state: SaveStateV1;
+  private readonly listeners = new Set<(state: SaveStateV1) => void>();
+  private debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingWrite: Promise<void> = Promise.resolve();
+
+  constructor(manifest: ManifestData, initialSave: SaveStateV1, adapter: StorageAdapter) {
+    this.manifest = manifest;
+    this.state = initialSave;
+    this.adapter = adapter;
+  }
+
+  getState(): SaveStateV1 {
+    return this.state;
+  }
+
+  subscribe(listener: (state: SaveStateV1) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emit(): void {
+    for (const listener of this.listeners) {
+      listener(this.state);
+    }
+  }
+
+  private enqueueImmediateSave(): Promise<void> {
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    const snapshot = this.state;
+    this.pendingWrite = this.pendingWrite
+      .then(() => saveStateNow(this.adapter, snapshot))
+      .catch(() => {
+        // Keep store resilient even if storage fails
+      });
+    return this.pendingWrite;
+  }
+
+  private scheduleDebouncedSave(): void {
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+    }
+    this.debounceTimer = setTimeout(() => {
+      this.debounceTimer = null;
+      void this.enqueueImmediateSave();
+    }, 250);
+  }
+
+  ensurePieceReconciled(piece: PieceData): PieceSaveRecord {
+    const existing = this.state.pieces[piece.id];
+    const reconciled = reconcilePieceRecord(piece, existing);
+    const hadExisting = existing !== undefined;
+    const changed =
+      hadExisting &&
+      (existing.checksum !== reconciled.checksum ||
+        existing.completed !== reconciled.completed ||
+        existing.solvedTiles.length !== reconciled.solvedTiles.length ||
+        existing.discoveredStories.length !== reconciled.discoveredStories.length ||
+        Object.keys(existing.drafts).length !== Object.keys(reconciled.drafts).length);
+
+    if (changed) {
+      this.state = {
+        ...this.state,
+        updatedAt: new Date().toISOString(),
+        pieces: {
+          ...this.state.pieces,
+          [piece.id]: reconciled,
+        },
+      };
+      this.emit();
+      void this.enqueueImmediateSave();
+    }
+    return reconciled;
+  }
+
+  saveDraftDebounced(piece: PieceData, tileIndex: number, grid: Grid10): void {
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
+    const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
+    if (record.completed || record.solvedTiles.includes(tileIndex)) return;
+
+    const encoded = serializeGrid(grid);
+    if (record.drafts[tileIndex] === encoded) return;
+
+    const nextRecord: PieceSaveRecord = {
+      ...record,
+      drafts: {
+        ...record.drafts,
+        [tileIndex]: encoded,
+      },
+    };
+
+    this.state = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+      pieces: {
+        ...this.state.pieces,
+        [piece.id]: nextRecord,
+      },
+    };
+    this.emit();
+    this.scheduleDebouncedSave();
+  }
+
+  clearDraft(piece: PieceData, tileIndex: number): void {
+    const record = this.state.pieces[piece.id];
+    if (!record || !(tileIndex in record.drafts)) return;
+    const nextDrafts = { ...record.drafts };
+    delete nextDrafts[tileIndex];
+
+    this.state = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+      pieces: {
+        ...this.state.pieces,
+        [piece.id]: {
+          ...record,
+          drafts: nextDrafts,
+        },
+      },
+    };
+    this.emit();
+    this.scheduleDebouncedSave();
+  }
+
+  markTileSolved(piece: PieceData, tileIndex: number, isReplay: boolean): TileSolvedOutcome {
+    if (isReplay || !Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) {
+      return {
+        newlyDiscoveredStories: [],
+        pieceJustCompleted: false,
+        nextUnlockedPieceId: null,
+      };
+    }
+
+    const record = this.ensurePieceReconciled(piece);
+    if (record.completed || record.solvedTiles.includes(tileIndex)) {
+      return {
+        newlyDiscoveredStories: [],
+        pieceJustCompleted: false,
+        nextUnlockedPieceId: null,
+      };
+    }
+
+    const nextSolved = [...record.solvedTiles, tileIndex].sort((a, b) => a - b);
+    const newlyDiscoveredStories = getNewlyDiscoveredStories(
+      piece,
+      nextSolved,
+      record.discoveredStories,
+    );
+    const nextDiscovered = [...record.discoveredStories, ...newlyDiscoveredStories].sort(
+      (a, b) => a - b,
+    );
+
+    const nextDrafts = { ...record.drafts };
+    delete nextDrafts[tileIndex];
+
+    const pieceJustCompleted = nextSolved.length >= piece.tiles.length;
+    const nowIso = new Date().toISOString();
+
+    const nextRecord: PieceSaveRecord = {
+      checksum: piece.checksum,
+      solvedTiles: nextSolved,
+      discoveredStories: nextDiscovered,
+      completed: pieceJustCompleted,
+      ...(pieceJustCompleted ? { completedAt: nowIso } : {}),
+      drafts: pieceJustCompleted ? {} : nextDrafts,
+    };
+
+    this.state = {
+      ...this.state,
+      updatedAt: nowIso,
+      pieces: {
+        ...this.state.pieces,
+        [piece.id]: nextRecord,
+      },
+    };
+
+    let nextUnlockedPieceId: string | null = null;
+    if (pieceJustCompleted) {
+      const ordered = [...this.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
+      const currentIdx = ordered.findIndex((p) => p.id === piece.id);
+      if (currentIdx >= 0 && currentIdx + 1 < ordered.length) {
+        nextUnlockedPieceId = ordered[currentIdx + 1]!.id;
+      }
+    }
+
+    this.emit();
+    void this.enqueueImmediateSave();
+
+    return {
+      newlyDiscoveredStories,
+      pieceJustCompleted,
+      nextUnlockedPieceId,
+    };
+  }
+
+  async updateSettings(patch: Partial<UserSettings>): Promise<void> {
+    this.state = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+      settings: {
+        ...this.state.settings,
+        ...patch,
+      },
+    };
+    this.emit();
+    await this.enqueueImmediateSave();
+  }
+
+  async resetAllProgress(): Promise<void> {
+    const keepSettings = this.state.settings;
+    const fresh = createDefaultSaveState(keepSettings.language);
+    this.state = {
+      ...fresh,
+      settings: keepSettings,
+    };
+    this.emit();
+    await this.enqueueImmediateSave();
+  }
+
+  async flush(): Promise<void> {
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+      await this.enqueueImmediateSave();
+    } else {
+      await this.pendingWrite;
+    }
+  }
+}

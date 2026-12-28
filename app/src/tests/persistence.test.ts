@@ -1,0 +1,167 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { PieceData } from '../types/portfolio';
+import {
+  SAVE_STORAGE_KEY,
+  createDefaultSaveState,
+  loadSaveState,
+  reconcilePieceRecord,
+  saveStateNow,
+  type StorageAdapter,
+} from '../state/persistence';
+
+const PORTFOLIO_ROOT = path.resolve(__dirname, '../../../portfolio');
+
+function loadRealPiece(id: string): PieceData {
+  return JSON.parse(
+    fs.readFileSync(path.join(PORTFOLIO_ROOT, 'season-01', `${id}.json`), 'utf-8'),
+  ) as PieceData;
+}
+
+function createMemoryStorage(initial?: Record<string, string>): StorageAdapter {
+  const store = new Map<string, string>(Object.entries(initial ?? {}));
+  return {
+    async getItem(key) {
+      return store.get(key) ?? null;
+    },
+    async setItem(key, value) {
+      store.set(key, value);
+    },
+    async removeItem(key) {
+      store.delete(key);
+    },
+  };
+}
+
+describe('offline persistence & checksum resilience (Review Focus #3)', () => {
+  const runner01 = loadRealPiece('runner-01');
+
+  it('round-trips valid SaveStateV1 through StorageAdapter', async () => {
+    const adapter = createMemoryStorage();
+    const state = createDefaultSaveState('tr');
+    state.settings.solveMode = 'pure';
+    state.pieces['runner-01'] = {
+      checksum: runner01.checksum,
+      solvedTiles: [0, 3],
+      discoveredStories: [0],
+      completed: false,
+      drafts: { 2: '1'.repeat(100) },
+    };
+
+    await saveStateNow(adapter, state);
+    const loaded = await loadSaveState(adapter, 'en');
+
+    expect(loaded.schemaVersion).toBe(1);
+    expect(loaded.settings.language).toBe('tr');
+    expect(loaded.settings.solveMode).toBe('pure');
+    expect(loaded.pieces['runner-01']?.solvedTiles).toEqual([0, 3]);
+    expect(loaded.pieces['runner-01']?.drafts[2]).toHaveLength(100);
+  });
+
+  it('retains valid drafts and strips corrupted drafts when checksum matches', () => {
+    const validDraft = '012'.repeat(33) + '0';
+    const reconciled = reconcilePieceRecord(runner01, {
+      checksum: runner01.checksum,
+      solvedTiles: [0, 0, 5, 999, -1],
+      discoveredStories: [0, 99],
+      completed: false,
+      drafts: {
+        2: validDraft,
+        3: 'short',
+        4: '9'.repeat(100),
+        99: validDraft,
+      },
+    });
+
+    expect(reconciled.checksum).toBe(runner01.checksum);
+    expect(reconciled.solvedTiles).toEqual([0, 5]);
+    expect(reconciled.discoveredStories).toEqual([0]);
+    expect(reconciled.drafts).toEqual({ 2: validDraft });
+  });
+
+  it('preserves completed status and normalizes solvedTiles on checksum mismatch', () => {
+    const reconciled = reconcilePieceRecord(runner01, {
+      checksum: 'sha256:old-outdated-checksum',
+      solvedTiles: [0, 1, 2],
+      discoveredStories: [0, 1],
+      completed: true,
+      completedAt: '2026-12-27T18:00:00.000Z',
+      drafts: { 5: '1'.repeat(100) },
+    });
+
+    expect(reconciled.completed).toBe(true);
+    expect(reconciled.completedAt).toBe('2026-12-27T18:00:00.000Z');
+    expect(reconciled.checksum).toBe(runner01.checksum);
+    expect(reconciled.solvedTiles).toHaveLength(runner01.tiles.length);
+    expect(reconciled.drafts).toEqual({});
+  });
+
+  it('preserves in-bounds solvedTiles but clears stale drafts on checksum mismatch for in-progress piece', () => {
+    const reconciled = reconcilePieceRecord(runner01, {
+      checksum: 'sha256:old-outdated-checksum',
+      solvedTiles: [0, 4, 12, 999],
+      discoveredStories: [0],
+      completed: false,
+      drafts: {
+        1: '1'.repeat(100),
+        6: '2'.repeat(100),
+      },
+    });
+
+    expect(reconciled.completed).toBe(false);
+    expect(reconciled.checksum).toBe(runner01.checksum);
+    expect(reconciled.solvedTiles).toEqual([0, 4, 12]);
+    expect(reconciled.discoveredStories).toEqual([0]);
+    expect(reconciled.drafts).toEqual({});
+  });
+
+  it('recovers gracefully from malformed or incompatible JSON in storage', async () => {
+    const corruptAdapter = createMemoryStorage({
+      [SAVE_STORAGE_KEY]: '{"schemaVersion":1, broken json',
+    });
+    const recovered1 = await loadSaveState(corruptAdapter, 'tr');
+    expect(recovered1.schemaVersion).toBe(1);
+    expect(recovered1.settings.language).toBe('tr');
+    expect(recovered1.pieces).toEqual({});
+
+    const wrongVersionAdapter = createMemoryStorage({
+      [SAVE_STORAGE_KEY]: JSON.stringify({ schemaVersion: 99, settings: {} }),
+    });
+    const recovered2 = await loadSaveState(wrongVersionAdapter, 'en');
+    expect(recovered2.schemaVersion).toBe(1);
+    expect(recovered2.settings.language).toBe('en');
+  });
+
+  it('strips invalid drafts, empty draft keys, and prototype keys on loadSaveState (Review #4)', async () => {
+    const raw = JSON.stringify({
+      schemaVersion: 1,
+      updatedAt: '2026-12-28T10:00:00.000Z',
+      settings: ['not-an-object'],
+      pieces: {
+        'family-carpet-06': {
+          checksum: 'sha256:abc',
+          solvedTiles: [],
+          discoveredStories: [],
+          completed: false,
+          drafts: {
+            '': '1'.repeat(100),
+            '  ': '1'.repeat(100),
+            '0': 'corrupt-draft-string',
+          },
+        },
+        constructor: {
+          checksum: 'sha256:evil',
+          solvedTiles: [0],
+          discoveredStories: [],
+          completed: true,
+          drafts: {},
+        },
+      },
+    });
+    const loaded = await loadSaveState(createMemoryStorage({ [SAVE_STORAGE_KEY]: raw }), 'tr');
+    expect(loaded.settings.language).toBe('tr');
+    expect(Object.keys(loaded.pieces['family-carpet-06']?.drafts ?? {})).toEqual([]);
+    expect(Object.prototype.hasOwnProperty.call(loaded.pieces, 'constructor')).toBe(false);
+  });
+});
