@@ -5,12 +5,19 @@ const config: CapacitorConfig = {
   appName: 'Line Dry',
   webDir: 'dist',
   backgroundColor: '#efe9dd',
+  android: {
+    backgroundColor: '#efe9dd',
+    allowMixedContent: false,
+    captureInput: true,
+  },
   server: {
     androidScheme: 'https',
   },
   plugins: {
     SplashScreen: {
-      launchAutoHide: false,
+      launchShowDuration: 600,
+      launchAutoHide: true,
+      launchFadeOutDuration: 220,
       backgroundColor: '#efe9dd',
       showSpinner: false,
     },

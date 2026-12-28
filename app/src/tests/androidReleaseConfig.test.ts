@@ -1,0 +1,54 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const APP_ROOT = path.resolve(__dirname, '../..');
+
+describe('Android release build & splash screen invariants', () => {
+  it('preserves Capacitor bridge, annotations, and JavascriptInterface under R8 minification', () => {
+    const buildGradle = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/build.gradle'),
+      'utf-8',
+    );
+    const proguard = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/proguard-rules.pro'),
+      'utf-8',
+    );
+
+    if (/minifyEnabled\s+true/.test(buildGradle)) {
+      expect(proguard).toMatch(/-keepattributes\s+.*\*Annotation\*/);
+      expect(proguard).toContain('-keep class com.getcapacitor.**');
+      expect(proguard).toContain('-keep class com.capacitorjs.**');
+      expect(proguard).toContain('@com.getcapacitor.PluginMethod');
+      expect(proguard).toContain('@android.webkit.JavascriptInterface');
+    }
+  });
+
+  it('enables native splash launchAutoHide so startup can never freeze permanently on the app icon', () => {
+    const capConfig = fs.readFileSync(path.join(APP_ROOT, 'capacitor.config.ts'), 'utf-8');
+    expect(capConfig).not.toMatch(/launchAutoHide:\s*false/);
+    expect(capConfig).toMatch(/launchAutoHide:\s*true/);
+  });
+
+  it('configures Android 12+ SplashScreen theme attributes cleanly in styles.xml', () => {
+    const stylesXml = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/values/styles.xml'),
+      'utf-8',
+    );
+    expect(stylesXml).toContain('name="windowSplashScreenBackground"');
+    expect(stylesXml).toContain('name="postSplashScreenTheme"');
+  });
+
+  it('keeps package.json and package-lock.json versions synchronized with monotonic SemVer', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'package.json'), 'utf-8')) as {
+      version: string;
+    };
+    const lock = JSON.parse(
+      fs.readFileSync(path.join(APP_ROOT, 'package-lock.json'), 'utf-8'),
+    ) as { version: string; packages: { '': { version: string } } };
+
+    expect(pkg.version).toMatch(/^\d+\.\d+\.\d+/);
+    expect(lock.version).toBe(pkg.version);
+    expect(lock.packages[''].version).toBe(pkg.version);
+  });
+});

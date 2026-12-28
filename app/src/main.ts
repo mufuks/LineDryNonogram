@@ -117,7 +117,12 @@ async function bootstrap(): Promise<void> {
 
     router.attachContext(ctx);
 
-    await initPlatformLifecycle({
+    const activePieceId = getActivePieceId(manifest, initialSave);
+    router.navigate({ screen: 'home', focusPieceId: activePieceId });
+    registerWebOnlyServiceWorker();
+    void hideNativeSplash();
+
+    void initPlatformLifecycle({
       onBack: () => router.goBack(),
       onBackground: () => {
         audio.setPaused(true);
@@ -126,16 +131,14 @@ async function bootstrap(): Promise<void> {
       onForeground: () => {
         audio.setPaused(false);
       },
+    }).catch(() => {
+      // Native lifecycle listeners are best-effort and must never block gameplay
     });
-
-    const activePieceId = getActivePieceId(manifest, initialSave);
-    router.navigate({ screen: 'home', focusPieceId: activePieceId });
-    registerWebOnlyServiceWorker();
   } catch (err) {
     console.error('Line Dry bootstrap failed:', err);
     screenHost.innerHTML = `<div class="loading-state">${t(initialLang, 'loadingError')}</div>`;
   } finally {
-    await hideNativeSplash();
+    void hideNativeSplash();
   }
 }
 

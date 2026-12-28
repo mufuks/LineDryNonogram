@@ -13,18 +13,33 @@ export interface StorageAdapter {
   removeItem(key: string): Promise<void>;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        resolve(fallback);
+      });
+  });
+}
+
 export function createPlatformStorageAdapter(): StorageAdapter {
   if (Capacitor.isNativePlatform()) {
     return {
       async getItem(key) {
-        const { value } = await Preferences.get({ key });
-        return value;
+        const res = await withTimeout(Preferences.get({ key }), 2500, { value: null });
+        return res.value;
       },
       async setItem(key, value) {
-        await Preferences.set({ key, value });
+        await withTimeout(Preferences.set({ key, value }), 2500, undefined);
       },
       async removeItem(key) {
-        await Preferences.remove({ key });
+        await withTimeout(Preferences.remove({ key }), 2500, undefined);
       },
     };
   }
