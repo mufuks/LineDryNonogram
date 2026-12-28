@@ -52,7 +52,7 @@ describe('Android release build & splash screen invariants', () => {
     expect(lock.packages[''].version).toBe(pkg.version);
   });
 
-  it('declares Turkish/English locales and exposes native Android locale bridge safely', () => {
+  it('declares Turkish/English/German locales and exposes native Android locale bridge safely', () => {
     const manifest = fs.readFileSync(
       path.join(APP_ROOT, 'android/app/src/main/AndroidManifest.xml'),
       'utf-8',
@@ -65,6 +65,10 @@ describe('Android release build & splash screen invariants', () => {
       path.join(APP_ROOT, 'android/app/src/main/res/values-tr/strings.xml'),
       'utf-8',
     );
+    const deStrings = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/values-de/strings.xml'),
+      'utf-8',
+    );
     const mainActivity = fs.readFileSync(
       path.join(APP_ROOT, 'android/app/src/main/java/com/mufuks/linedry/MainActivity.java'),
       'utf-8',
@@ -73,7 +77,9 @@ describe('Android release build & splash screen invariants', () => {
     expect(manifest).toContain('android:localeConfig="@xml/locales_config"');
     expect(localesConfig).toContain('android:name="tr"');
     expect(localesConfig).toContain('android:name="en"');
+    expect(localesConfig).toContain('android:name="de"');
     expect(trStrings).toContain('Line Dry');
+    expect(deStrings).toContain('Line Dry');
     expect(mainActivity).toContain('LineDryNative');
     expect(mainActivity).toContain('@JavascriptInterface');
     // Must attach JS bridge inside load() BEFORE super.load() so index.html sees it on first page load

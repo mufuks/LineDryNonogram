@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Ball of Ginger Yarn",
-    "tr": "Yün Yumak"
+    "tr": "Yün Yumak",
+    "de": "Zimtfarbenes Wollknäuel"
   },
   "subtitle": {
     "en": "Rolled under the sofa",
-    "tr": "Koltuk altına yuvarlanan"
+    "tr": "Koltuk altına yuvarlanan",
+    "de": "Unter das Sofa gerollt"
   },
   "hemTicket": {
     "en": "Unwound half a meter across the floorboards—someone was playing before the afternoon nap.",
-    "tr": "Parke boyunca yarım metre açılmış; öğle uykusundan önce biri bununla oynuyordu."
+    "tr": "Parke boyunca yarım metre açılmış; öğle uykusundan önce biri bununla oynuyordu.",
+    "de": "Einen halben Meter über die Dielen abgerollt — vor dem Mittagsschlaf spielte jemand damit."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Loose Strand",
-        "tr": "Sarkan İplik"
+        "tr": "Sarkan İplik",
+        "de": "Loser Faden"
       },
       "description": {
         "en": "A warm ginger wool ball with crisscross yarn grooves and a loose trailing strand.",
-        "tr": "Çapraz iplik kıvrımları ve ucundan sarkan ipiyle sıcak tarçın rengi yün yumak."
+        "tr": "Çapraz iplik kıvrımları ve ucundan sarkan ipiyle sıcak tarçın rengi yün yumak.",
+        "de": "Ein warmes zimtfarbenes Wollknäuel mit gekreuzten Windungen und losem Fadenende."
       },
       "tiles": [
         0

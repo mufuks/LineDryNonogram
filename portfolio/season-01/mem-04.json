@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Folded Envelope",
-    "tr": "Katlanmış Mektup Zarfı"
+    "tr": "Katlanmış Mektup Zarfı",
+    "de": "Gefalteter Briefumschlag"
   },
   "subtitle": {
     "en": "Leave upstairs",
-    "tr": "Üst kata bırakılacak"
+    "tr": "Üst kata bırakılacak",
+    "de": "Oben abzugeben"
   },
   "hemTicket": {
     "en": "No street address on the front, just 'Leave upstairs.'",
-    "tr": "Üstünde adres yok, sadece 'Üst kata bırakılacak' yazıyor."
+    "tr": "Üstünde adres yok, sadece 'Üst kata bırakılacak' yazıyor.",
+    "de": "Keine Adresse vorn drauf, nur der Vermerk ‚Oben abzugeben‘."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Unaddressed Note",
-        "tr": "Adressiz Zarf"
+        "tr": "Adressiz Zarf",
+        "de": "Umschlag ohne Adresse"
       },
       "description": {
         "en": "A sealed yellowed envelope with a crisp folded V-flap and centered crimson wax seal.",
-        "tr": "Üçgen kapaklı ve ortasında kırmızı mührü duran kapalı sararmış zarf."
+        "tr": "Üçgen kapaklı ve ortasında kırmızı mührü duran kapalı sararmış zarf.",
+        "de": "Ein vergilbter Umschlag mit dreieckiger Lasche und rotem Wachssiegel in der Mitte."
       },
       "tiles": [
         0

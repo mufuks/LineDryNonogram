@@ -19,7 +19,7 @@ import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression'
 import { resolveLanguage, t } from '../i18n/strings';
 import { playTileRinseWave, type RinseAnimationController } from '../render/rinseEffect';
 import { renderTileColorCanvas } from '../render/textileCanvas';
-import type { PieceData, TileData } from '../types/portfolio';
+import type { Language, PieceData, TileData } from '../types/portfolio';
 import { escapeHtml } from './html';
 import type { AppContext, ScreenView } from './router';
 
@@ -645,7 +645,7 @@ export class SolveScreen implements ScreenView {
     }
   }
 
-  private maybeToastPureMismatch(solveMode: 'soft' | 'pure', lang: 'en' | 'tr'): void {
+  private maybeToastPureMismatch(solveMode: 'soft' | 'pure', lang: Language): void {
     if (solveMode !== 'pure' || this.pureMismatchNotified) return;
     let filled = 0;
     let empty = 0;

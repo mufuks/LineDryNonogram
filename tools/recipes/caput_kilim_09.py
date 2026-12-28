@@ -240,37 +240,58 @@ def build_caput_kilim_09() -> PieceSpec:
         order_index=24,
         kind="giant_textile",
         category="kilim",
-        title={"en": "Balcony Rag Kilim", "tr": "Balkon Çaput Kilimi"},
+        title={
+            "en": "Balcony Rag Kilim",
+            "tr": "Balkon Çaput Kilimi",
+            "de": "Balkon-Fleckerlteppich",
+        },
         subtitle={
             "en": "Clothespins, balcony tiles, geranium & watering can",
             "tr": "Mandallar, balkon karosu, sardunya ve sulama kabı",
+            "de": "Klammern, Balkonfliesen, Geranie & Gießkanne",
         },
         hem_ticket={
             "en": "The balcony rag rug by the terrace door; beyond the fringe sit the clay geranium pot, fallen crimson petals, and the blue enamel watering can.",
             "tr": "Balkon kapısının önündeki çaput kilim; saçakların hemen ötesinde karoların üstünde sardunya saksısı, dökülen yapraklar ve emaye sulama kabı duruyor.",
+            "de": "Der gewebte Balkonteppich vor der Terrassentür; hinter den Fransen stehen Geranientopf, abgefallene Blütenblätter und die blaue Emaille-Gießkanne.",
         },
         story_details=[
             {
-                "label": {"en": "Wooden Clothespins", "tr": "Ahşap Mandallar"},
+                "label": {
+                    "en": "Wooden Clothespins",
+                    "tr": "Ahşap Mandallar",
+                    "de": "Holzwäscheklammern",
+                },
                 "description": {
                     "en": "Two wooden spring clothespins gripping the upper hem of the freshly rinsed rag rug.",
                     "tr": "Yeni yıkanmış çaput kilimin üst kenarına tutturulmuş iki ahşap çamaşır mandalı.",
+                    "de": "Zwei hölzerne Wäscheklammern greifen den oberen Saum des frisch gespülten Webteppichs.",
                 },
                 "tiles": [1, 2],
             },
             {
-                "label": {"en": "Balcony Geranium Pot & Petals", "tr": "Balkondaki Sardunya Saksısı"},
+                "label": {
+                    "en": "Balcony Geranium Pot & Petals",
+                    "tr": "Balkondaki Sardunya Saksısı",
+                    "de": "Geranientopf & Blütenblätter",
+                },
                 "description": {
                     "en": "A full blooming terracotta geranium pot standing on the balcony mosaic tiles with fallen petals.",
                     "tr": "Balkon karolarının üstünde çiçek açmış toprak sardunya saksısı ve dökülen kızıl yapraklar.",
+                    "de": "Ein blühender Terrakotta-Geranientopf auf den Balkonfliesen samt herabgefallenen roten Blütenblättern.",
                 },
                 "tiles": [23, 26, 27],
             },
             {
-                "label": {"en": "Enamel Watering Can", "tr": "Emaye Sulama Kabı"},
+                "label": {
+                    "en": "Enamel Watering Can",
+                    "tr": "Emaye Sulama Kabı",
+                    "de": "Emaille-Gießkanne",
+                },
                 "description": {
                     "en": "A slate-blue enamel watering can resting on the sunlit balcony tiles beside the fringe.",
                     "tr": "Saçakların yanında güneşli balkon karolarında duran lacivert emaye sulama kabı.",
+                    "de": "Eine schieferblaue Emaille-Gießkanne auf den sonnenbeschienenen Balkonfliesen neben den Fransen.",
                 },
                 "tiles": [24, 25],
             },

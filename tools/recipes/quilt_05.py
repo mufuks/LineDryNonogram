@@ -484,29 +484,45 @@ def build_quilt_05() -> PieceSpec:
         order_index=21,
         kind="giant_textile",
         category="quilt",
-        title={"en": "Grand Patchwork Quilt", "tr": "Büyük Kırkyama Yorgan"},
+        title={
+            "en": "Grand Patchwork Quilt",
+            "tr": "Büyük Kırkyama Yorgan",
+            "de": "Große Patchworkdecke",
+        },
         subtitle={
             "en": "Child's apartment square & thread spool",
             "tr": "Ortadaki apartman karesi ve makara",
+            "de": "Gesticktes Wohnhaus & Garnrolle",
         },
         hem_ticket={
             "en": "Thirty-five classic patchwork squares; in the middle, the youngest stitched our own apartment block.",
             "tr": "Otuz beş kare geleneksel kırkyama; ortadaki tek kareye küçük çocuk kendi apartmanımızı diktirmiş.",
+            "de": "Fünfunddreißig traditionelle Flicken; in die Mitte ließ das Jüngste unser eigenes Wohnhaus sticken.",
         },
         story_details=[
             {
-                "label": {"en": "Child's Apartment Square", "tr": "Çocuğun Diktiği Apartman"},
+                "label": {
+                    "en": "Child's Apartment Square",
+                    "tr": "Çocuğun Diktiği Apartman",
+                    "de": "Gesticktes Wohnhaus",
+                },
                 "description": {
                     "en": "Amidst thirty-five sewn patchwork squares sits a stitched facade with a rooftop TV antenna and one lit window.",
                     "tr": "Otuz beş geleneksel kırkyama karesi arasında çatısında anteni ve tek ışıklı penceresi olan apartman karesi duruyor.",
+                    "de": "Zwischen fünfunddreißig klassischen Patchwork-Feldern steht ein gesticktes Haus mit Dachantenne und einem erleuchteten Fenster.",
                 },
                 "tiles": [21],
             },
             {
-                "label": {"en": "Thread Spool & Buttons", "tr": "İplik Makarası ve Düğmeler"},
+                "label": {
+                    "en": "Thread Spool & Buttons",
+                    "tr": "İplik Makarası ve Düğmeler",
+                    "de": "Garnrolle & Ersatzknöpfe",
+                },
                 "description": {
                     "en": "A wooden spool of crimson thread and two spare buttons resting on the lower-left quilt corner.",
                     "tr": "Sol alt köşede unutulmuş ahşap kırmızı iplik makarası ve iki yedek düğme.",
+                    "de": "Eine hölzerne Rolle mit karmesinrotem Garn und zwei Ersatzknöpfe in der unteren linken Ecke.",
                 },
                 "tiles": [30],
             },

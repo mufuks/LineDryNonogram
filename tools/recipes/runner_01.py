@@ -242,29 +242,41 @@ def build_runner_01() -> PieceSpec:
         order_index=3,
         kind="giant_textile",
         category="runner",
-        title={"en": "Hallway Runner", "tr": "Koridor Yolluğu"},
+        title={"en": "Hallway Runner", "tr": "Koridor Yolluğu", "de": "Flurläufer"},
         subtitle={
             "en": "Iron-burn patch & kicked slipper",
             "tr": "Ütü yanığı yaması ve tek terlik",
+            "de": "Bügelfleck-Flicken & abgestreifter Pantoffel",
         },
         hem_ticket={
             "en": "Someone set the coal iron down and forgot; a striped curtain scrap patches the burn.",
             "tr": "Kömürlü ütüyü dalgınlıkla bırakmışlar; yanığı kapatmak için eski perdeden kare yama dikilmiş.",
+            "de": "Jemand stellte das Kohlebügeleisen ab und vergaß es; ein gestreifter Vorhangrest flickt den Brandfleck.",
         },
         story_details=[
             {
-                "label": {"en": "Kicked House Slipper", "tr": "Kenarda Kalmış Tek Terlik"},
+                "label": {
+                    "en": "Kicked House Slipper",
+                    "tr": "Kenarda Kalmış Tek Terlik",
+                    "de": "Abgestreifter Hauspantoffel",
+                },
                 "description": {
                     "en": "A cozy sage knitted slipper kicked diagonally onto the top-left fringe corner.",
                     "tr": "Sol üst saçak köşesinde çapraz duran adaçayı yeşili örgü ev terliği.",
+                    "de": "Ein salbeigrüner Strickpantoffel, schräg in die obere linke Fransenecke geschoben.",
                 },
                 "tiles": [0],
             },
             {
-                "label": {"en": "Iron Burn & Curtain Patch", "tr": "Ütü Yanığı ve Perde Yaması"},
+                "label": {
+                    "en": "Iron Burn & Curtain Patch",
+                    "tr": "Ütü Yanığı ve Perde Yaması",
+                    "de": "Brandfleck & Vorhangflicken",
+                },
                 "description": {
                     "en": "A horizontally striped curtain scrap tacked in ivory yarn over an organic coal-iron scorch mark.",
                     "tr": "Kömürlü ütü yanığının üstüne beyaz teğellerle tutturulmuş çizgili perde yaması.",
+                    "de": "Ein gestreiftes Stück Vorhangstoff, mit elfenbeinfarbenem Garn über den Brandfleck geheftet.",
                 },
                 "tiles": [19, 23],
             },

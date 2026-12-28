@@ -48,6 +48,7 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
             <button data-lang="auto" class="${settings.language === 'auto' ? 'active' : ''}">${escapeHtml(t(lang, 'langAuto'))}</button>
             <button data-lang="tr" class="${settings.language === 'tr' ? 'active' : ''}">TR</button>
             <button data-lang="en" class="${settings.language === 'en' ? 'active' : ''}">EN</button>
+            <button data-lang="de" class="${settings.language === 'de' ? 'active' : ''}">DE</button>
           </div>
         </div>
 

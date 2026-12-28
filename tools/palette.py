@@ -118,7 +118,7 @@ def export_palette_payload() -> dict[str, object]:
     return {
         "schemaVersion": "1.0.0",
         "id": "classic-wool",
-        "name": {"en": "Classic Wool", "tr": "Klasik Yün"},
+        "name": {"en": "Classic Wool", "tr": "Klasik Yün", "de": "Klassische Wolle"},
         "colors": {code: dict(meta) for code, meta in PALETTE.items()},
         "monochromeSurface": dict(MONOCHROME_SURFACE),
     }

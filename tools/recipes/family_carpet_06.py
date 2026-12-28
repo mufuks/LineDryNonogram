@@ -283,29 +283,45 @@ def build_family_carpet_06() -> PieceSpec:
         order_index=27,
         kind="giant_textile",
         category="carpet",
-        title={"en": "Upstairs Parlor Carpet", "tr": "Üst Katın Salon Halısı"},
+        title={
+            "en": "Upstairs Parlor Carpet",
+            "tr": "Üst Katın Salon Halısı",
+            "de": "Wohnzimmerteppich von oben",
+        },
         subtitle={
             "en": "Pillar corner cutout & parked slippers",
             "tr": "Kolon kesimi ve yan yana terlikler",
+            "de": "Säulenausschnitt & abgestellte Pantoffeln",
         },
         hem_ticket={
             "en": "The heaviest bundle on the back rack had no name tag; the pillar notch in the corner gave away our own upstairs rug.",
             "tr": "Arka askıdaki en ağır bohçada isim yoktu; köşesindeki kolon kesiminden bizim üst katın halısı çıktı.",
+            "de": "Das schwerste Bündel hinten hatte kein Namensschild; der Säulenausschnitt in der Ecke verriet unseren eigenen Teppich von oben.",
         },
         story_details=[
             {
-                "label": {"en": "Concrete Pillar Cutout", "tr": "Beton Kolon Kesimi"},
+                "label": {
+                    "en": "Concrete Pillar Cutout",
+                    "tr": "Beton Kolon Kesimi",
+                    "de": "Betonsäulen-Ausschnitt",
+                },
                 "description": {
                     "en": "A square notch cut cleanly out of the top-right corner and hand-whipped in thick ochre yarn to fit the upstairs pillar.",
                     "tr": "Üst kattaki beton kolona uysun diye sağ üst köşesi kesilip kalın hardal iple elde overlok çekilmiş.",
+                    "de": "Eine quadratische Aussparung in der rechten oberen Ecke, von Hand mit dickem Ockergarn umsäumt für die Säule im Obergeschoss.",
                 },
                 "tiles": [4],
             },
             {
-                "label": {"en": "Parked House Slippers", "tr": "Yan Yana Ev Terlikleri"},
+                "label": {
+                    "en": "Parked House Slippers",
+                    "tr": "Yan Yana Ev Terlikleri",
+                    "de": "Abgestellte Hauspantoffeln",
+                },
                 "description": {
                     "en": "A matching pair of cozy sage knitted slippers parked neatly side by side on the bottom-right fringe.",
                     "tr": "Alt sağ saçağın ucunda düzgünce yan yana bırakılmış bir çift örgü ev terliği.",
+                    "de": "Ein Paar salbeigrüne Strickpantoffeln, ordentlich nebeneinander auf den rechten unteren Fransen abgestellt.",
                 },
                 "tiles": [33, 34],
             },

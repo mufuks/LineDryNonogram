@@ -60,9 +60,9 @@ def _base_spec(
         order_index=1,
         kind="giant_textile" if len(mask_rows[0]) > 10 or len(mask_rows) > 10 else "memory",
         category="carpet",
-        title={"en": "Test Carpet", "tr": "Test Halısı"},
-        subtitle={"en": "Sub", "tr": "Alt"},
-        hem_ticket={"en": "Ticket EN", "tr": "Fiş TR"},
+        title={"en": "Test Carpet", "tr": "Test Halısı", "de": "Testteppich"},
+        subtitle={"en": "Sub", "tr": "Alt", "de": "Untertitel"},
+        hem_ticket={"en": "Ticket EN", "tr": "Fiş TR", "de": "Etikett DE"},
         story_details=story_details or [],
         color_grid=cg,
         solve_mask=mask_rows,
@@ -172,8 +172,8 @@ class TestLineLogicSolver(unittest.TestCase):
 
         bad_story = [
             {
-                "label": {"en": "Bad", "tr": "Hatalı"},
-                "description": {"en": "Out of range", "tr": "Aralık dışı"},
+                "label": {"en": "Bad", "tr": "Hatalı", "de": "Ungültig"},
+                "description": {"en": "Out of range", "tr": "Aralık dışı", "de": "Außerhalb"},
                 "tiles": [99],
             }
         ]
@@ -185,8 +185,8 @@ class TestLineLogicSolver(unittest.TestCase):
 
         good_story = [
             {
-                "label": {"en": "Corner", "tr": "Köşe"},
-                "description": {"en": "Right tile", "tr": "Sağ kare"},
+                "label": {"en": "Corner", "tr": "Köşe", "de": "Ecke"},
+                "description": {"en": "Right tile", "tr": "Sağ kare", "de": "Rechtes Feld"},
                 "tiles": [1],
             }
         ]
@@ -210,7 +210,7 @@ class TestLineLogicSolver(unittest.TestCase):
         malformed_cases = [
             ["not-a-dict"],
             [{"label": None, "description": {"en": "x", "tr": "y"}, "tiles": [0]}],
-            [{"label": {"en": "x", "tr": "y"}, "description": {"en": "a", "tr": "b"}, "tiles": [True]}],
+            [{"label": {"en": "x", "tr": "y", "de": "z"}, "description": {"en": "a", "tr": "b", "de": "c"}, "tiles": [True]}],
         ]
         for case in malformed_cases:
             compiled, errors = validate_and_compile_piece(_base_spec(mask, story_details=case))

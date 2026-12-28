@@ -3,7 +3,8 @@
   "id": "classic-wool",
   "name": {
     "en": "Classic Wool",
-    "tr": "Klasik Yün"
+    "tr": "Klasik Yün",
+    "de": "Klassische Wolle"
   },
   "colors": {
     "B": {

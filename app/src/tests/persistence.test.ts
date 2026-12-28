@@ -176,10 +176,14 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
 
     expect(resolveLanguage('tr', 'en-US')).toBe('tr');
     expect(resolveLanguage('en', 'tr-TR')).toBe('en');
+    expect(resolveLanguage('de', 'en-US')).toBe('de');
     expect(resolveLanguage('auto', 'tr-TR')).toBe('tr');
     expect(resolveLanguage('auto', 'tr')).toBe('tr');
+    expect(resolveLanguage('auto', 'de-DE')).toBe('de');
+    expect(resolveLanguage('auto', 'de-AT')).toBe('de');
+    expect(resolveLanguage('auto', 'de-CH')).toBe('de');
     expect(resolveLanguage('auto', 'en-US')).toBe('en');
-    expect(resolveLanguage('auto', 'de-DE')).toBe('en');
+    expect(resolveLanguage('auto', 'fr-FR')).toBe('en');
 
     // Native Android bridge takes authoritative precedence when present
     (globalThis as { LineDryNative?: { getLocale: () => string } }).LineDryNative = {
@@ -187,6 +191,12 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     };
     expect(detectDeviceLanguage()).toBe('tr');
     expect(resolveLanguage('auto')).toBe('tr');
+
+    (globalThis as { LineDryNative?: { getLocale: () => string } }).LineDryNative = {
+      getLocale: () => 'de-DE',
+    };
+    expect(detectDeviceLanguage()).toBe('de');
+    expect(resolveLanguage('auto')).toBe('de');
 
     (globalThis as { LineDryNative?: { getLocale: () => string } }).LineDryNative = {
       getLocale: () => 'en-GB',

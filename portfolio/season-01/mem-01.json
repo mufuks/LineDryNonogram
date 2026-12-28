@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Open-Air Cinema Ticket",
-    "tr": "Yazlık Sinema Bileti"
+    "tr": "Yazlık Sinema Bileti",
+    "de": "Freiluftkino-Ticket"
   },
   "subtitle": {
     "en": "Unripped pocket stub",
-    "tr": "Cebinden çıkan bilet"
+    "tr": "Cebinden çıkan bilet",
+    "de": "Unabgerissener Abschnitt"
   },
   "hemTicket": {
     "en": "Found in a coat pocket; two back-row seats, still unripped.",
-    "tr": "Ceket cebinden çıktı; arka sırada yan yana iki koltuk hâlâ yırtılmamış."
+    "tr": "Ceket cebinden çıktı; arka sırada yan yana iki koltuk hâlâ yırtılmamış.",
+    "de": "In einer Jackentasche gefunden; zwei Plätze in der letzten Reihe, noch unabgerissen."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Pocket Stub",
-        "tr": "Cep Hatırası"
+        "tr": "Cep Hatırası",
+        "de": "Taschenfund"
       },
       "description": {
         "en": "A notched summer cinema ticket with an unripped perforation line left in a jacket pocket.",
-        "tr": "Ceket cebinde unutulmuş, yırtma çizgisi hâlâ sağlam yazlık sinema bileti."
+        "tr": "Ceket cebinde unutulmuş, yırtma çizgisi hâlâ sağlam yazlık sinema bileti.",
+        "de": "Eine gekerbte Sommerkino-Eintrittskarte mit unversehrter Abrisslinie aus einer Jackentasche."
       },
       "tiles": [
         0

@@ -270,37 +270,58 @@ def build_usak_rug_07() -> PieceSpec:
         order_index=15,
         kind="giant_textile",
         category="carpet",
-        title={"en": "Sunlit Usak Carpet", "tr": "Güneş Vuran Uşak Halısı"},
+        title={
+            "en": "Sunlit Usak Carpet",
+            "tr": "Güneş Vuran Uşak Halısı",
+            "de": "Sonnenbeschienener Uschak-Teppich",
+        },
         subtitle={
             "en": "Afternoon window sunbeam & tea ring",
             "tr": "İkindi güneşi şeridi ve çay izi",
+            "de": "Nachmittagssonne & getrockneter Teering",
         },
         hem_ticket={
             "en": "Years of afternoon sun faded a diagonal pane across the wool; even the old tea ring softened with it.",
             "tr": "Pencere önünde yıllarca ikindi güneşi yemiş; bir şeridi açılmış, ucundaki çay lekesi bile solmuş.",
+            "de": "Jahrelange Nachmittagssonne bleichte einen schrägen Fensterstreifen in die Wolle; selbst der alte Teering wurde dabei blasser.",
         },
         story_details=[
             {
-                "label": {"en": "Afternoon Window Sunbeam", "tr": "İkindi Güneşi Şeridi"},
+                "label": {
+                    "en": "Afternoon Window Sunbeam",
+                    "tr": "İkindi Güneşi Şeridi",
+                    "de": "Nachmittagssonnenstreifen",
+                },
                 "description": {
                     "en": "Two warm diagonal window panes split by a mullion shadow gently bleach the crimson wool.",
                     "tr": "Pencere kayıt gölgesiyle ikiye bölünen ikindi güneşi kızıl yünü çaprazlamasına aydınlatıyor.",
+                    "de": "Zwei schräge Lichtfelder, geteilt vom Schatten des Fensterkreuzes, hellen die rote Wolle sanft auf.",
                 },
                 "tiles": sunbeam_tiles,
             },
             {
-                "label": {"en": "Dried Tea Ring", "tr": "Eski Çay İzi"},
+                "label": {
+                    "en": "Dried Tea Ring",
+                    "tr": "Eski Çay İzi",
+                    "de": "Alter Teering",
+                },
                 "description": {
                     "en": "A faint dark circular teacup stain dried deep into the lower-right crimson pile.",
                     "tr": "Alt sağ kızıl zeminde kurumuş yuvarlak bir çay bardağı halkası duruyor.",
+                    "de": "Ein dunkler, runder Tassenabdruck, tief im rechten unteren Flor eingetrocknet.",
                 },
                 "tiles": [18],
             },
             {
-                "label": {"en": "Frayed Corner Fringe", "tr": "Çözülen Köşe Püskülü"},
+                "label": {
+                    "en": "Frayed Corner Fringe",
+                    "tr": "Çözülen Köşe Püskülü",
+                    "de": "Ausgefranste Ecke",
+                },
                 "description": {
                     "en": "Staggered unraveled vertical warp threads along the bottom-left worn hem.",
                     "tr": "Sol alt köşede aşınmış kenardan sarkan boy boy çözgü püskül ipleri.",
+                    "de": "Ungleichmäßig gelöste Kettfäden hängen am abgenutzten linken unteren Saum herab.",
                 },
                 "tiles": [25],
             },

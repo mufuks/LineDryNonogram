@@ -306,37 +306,58 @@ def build_cat_rug_02() -> PieceSpec:
         order_index=6,
         kind="giant_textile",
         category="carpet",
-        title={"en": "Afternoon Cat Carpet", "tr": "Kedi Uyuyan Salon Halısı"},
+        title={
+            "en": "Afternoon Cat Carpet",
+            "tr": "Kedi Uyuyan Salon Halısı",
+            "de": "Nachmittags-Katzenteppich",
+        },
         subtitle={
             "en": "Sleeping ginger cat, floor glasses & yarn toy",
             "tr": "Uyuyan sarman, parkede gözlük ve kedi yumağı",
+            "de": "Schlafender Kater, Brille & Wollknäuel auf Parkett",
         },
         hem_ticket={
             "en": "We waited half an hour for the ginger cat to wake before washing; reading glasses and a yarn ball lay on the floorboards just past the fringe.",
             "tr": "Yıkamadan önce yarım saat sarman kedinin uyanmasını bekledik; gözlükle yün yumağı da saçakların hemen önünde, parkedeydi.",
+            "de": "Wir warteten eine halbe Stunde, bis der rote Kater aufwachte; Lesebrille und Wollknäuel lagen direkt vor den Fransen auf dem Parkett.",
         },
         story_details=[
             {
-                "label": {"en": "Sleeping Ginger Cat", "tr": "Uyuyan Sarman Kedi"},
+                "label": {
+                    "en": "Sleeping Ginger Cat",
+                    "tr": "Uyuyan Sarman Kedi",
+                    "de": "Schlafender roter Kater",
+                },
                 "description": {
                     "en": "A curled-up tabby sleeping soundly across the warm edge of the medallion.",
                     "tr": "Halı göbeğinin sıcak kenarına kıvrılmış uyuyan sarman kedi.",
+                    "de": "Ein zusammengerollter Tigerkater im tiefen Nachmittagsschlaf am Rand des Medaillons.",
                 },
                 "tiles": [17, 18, 22, 23],
             },
             {
-                "label": {"en": "Dropped Reading Glasses", "tr": "Unutulan Gözlük"},
+                "label": {
+                    "en": "Dropped Reading Glasses",
+                    "tr": "Unutulan Gözlük",
+                    "de": "Vergessene Lesebrille",
+                },
                 "description": {
                     "en": "Wire-rimmed reading glasses resting on the warm wooden floorboards past the bottom-left fringe.",
                     "tr": "Alt sol saçağın hemen dışında ahşap parkede bırakılmış okuma gözlüğü.",
+                    "de": "Eine feine Lesebrille auf den warmen Holzdielen direkt unter den linken Fransen.",
                 },
                 "tiles": [30, 31],
             },
             {
-                "label": {"en": "Rolled Yarn Cat Toy", "tr": "Kedi Yün Yumağı"},
+                "label": {
+                    "en": "Rolled Yarn Cat Toy",
+                    "tr": "Kedi Yün Yumağı",
+                    "de": "Entrolltes Wollknäuel",
+                },
                 "description": {
                     "en": "A loose rose-and-crimson yarn ball rolled onto the wooden floor below the sleeping cat with a trailing thread.",
                     "tr": "Uyuyan kedinin hemen altında ahşap parkeye yuvarlanmış, ucu çözülmüş yün yumağı.",
+                    "de": "Ein lockeres rosarotes Wollknäuel mit losem Faden, unter dem Kater aufs Parkett gerollt.",
                 },
                 "tiles": [32, 33, 34],
             },

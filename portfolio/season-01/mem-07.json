@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Brass Laundry Pin & Tag",
-    "tr": "Çengelli İğneli Künye"
+    "tr": "Çengelli İğneli Künye",
+    "de": "Wäscheschild & Nadel"
   },
   "subtitle": {
     "en": "Numbered bundle tag",
-    "tr": "Bohça numara kâğıdı"
+    "tr": "Bohça numara kâğıdı",
+    "de": "Nummeriertes Bündelschild"
   },
   "hemTicket": {
     "en": "A faded paper number pinned to every bundle's hem with a brass safety pin.",
-    "tr": "Her bohçanın ucuna çengelli iğneyle tutturulmuş soluk numara kâğıdı."
+    "tr": "Her bohçanın ucuna çengelli iğneyle tutturulmuş soluk numara kâğıdı.",
+    "de": "Ein verblasstes Nummernschild, mit einer Messing-Sicherheitsnadel an jedem Bündel befestigt."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Bundle Tag",
-        "tr": "Çamaşır Künyesi"
+        "tr": "Çamaşır Künyesi",
+        "de": "Wäschemarke"
       },
       "description": {
         "en": "A brass safety pin clipped through the eyelet of a chamfered cotton laundry number tag.",
-        "tr": "Sarı pirinç çengelli iğneye takılı köşeli bez çamaşır numara etiketi."
+        "tr": "Sarı pirinç çengelli iğneye takılı köşeli bez çamaşır numara etiketi.",
+        "de": "Eine Sicherheitsnadel aus Messing, durch die Öse eines Baumwoll-Nummernschilds gesteckt."
       },
       "tiles": [
         0

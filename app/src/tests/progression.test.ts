@@ -81,8 +81,10 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     const familyEntry = manifest.pieces.find((p) => p.id === 'family-carpet-06')!;
     const lockedTr = getDisplayMetadata(manifest, familyEntry, save, 'tr');
     const lockedEn = getDisplayMetadata(manifest, familyEntry, save, 'en');
+    const lockedDe = getDisplayMetadata(manifest, familyEntry, save, 'de');
     expect(lockedTr.title).toBe('Bekleyen Bohça #27');
     expect(lockedEn.title).toBe('Unclaimed Bundle #27');
+    expect(lockedDe.title).toBe('Offenes Bündel #27');
     expect(lockedTr.showRealArtwork).toBe(false);
     expect(lockedTr.showHemTicket).toBe(false);
 

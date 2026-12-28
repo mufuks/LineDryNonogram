@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Crochet Hook & Spool",
-    "tr": "Tığ ve İplik Makarası"
+    "tr": "Tığ ve İplik Makarası",
+    "de": "Häkelnadel & Garnrolle"
   },
   "subtitle": {
     "en": "Last row of rose thread",
-    "tr": "Son sıranın gül rengi ipi"
+    "tr": "Son sıranın gül rengi ipi",
+    "de": "Letzte Reihe Altrosa"
   },
   "hemTicket": {
     "en": "When the ivory skein ran short on the final border, she finished the edge with faded rose.",
-    "tr": "Son kenarda krem ip yetmeyince örtünün ucunu soluk gül rengi makarayla tamamlamış."
+    "tr": "Son kenarda krem ip yetmeyince örtünün ucunu soluk gül rengi makarayla tamamlamış.",
+    "de": "Als das elfenbeinfarbene Garn am Rand nicht reichte, vollendete sie die Kante mit Altrosa."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Final Skein",
-        "tr": "Son Makara"
+        "tr": "Son Makara",
+        "de": "Letzte Rolle"
       },
       "description": {
         "en": "A turned wooden spool wound with dusty-rose cotton yarn and a gleaming ivory-tipped crochet hook.",
-        "tr": "Üzerine soluk gül rengi iplik sarılı ahşap makara ve parlayan ince dantel tığı."
+        "tr": "Üzerine soluk gül rengi iplik sarılı ahşap makara ve parlayan ince dantel tığı.",
+        "de": "Eine gedrechselte Holzrolle mit altrosafarbenem Baumwollgarn und feiner Häkelnadel."
       },
       "tiles": [
         0

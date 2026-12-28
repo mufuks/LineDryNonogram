@@ -37,6 +37,7 @@ describe('Phase 1 portfolio contract', () => {
       expect(piece.solveMask).toHaveLength(piece.dimensions.height);
       expect(piece.hemTicket.en.length).toBeGreaterThan(0);
       expect(piece.hemTicket.tr.length).toBeGreaterThan(0);
+      expect(piece.hemTicket.de.length).toBeGreaterThan(0);
       expect(loader.getCachedPiece(piece.id)).toBe(piece);
       for (const tile of piece.tiles) {
         const bits = extractTargetBits(piece, tile);

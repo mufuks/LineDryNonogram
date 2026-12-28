@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Wooden Clothespin",
-    "tr": "Ahşap Mandal"
+    "tr": "Ahşap Mandal",
+    "de": "Holzwäscheklammer"
   },
   "subtitle": {
     "en": "First peg on the morning line",
-    "tr": "Sabah ipinin ilk mandalı"
+    "tr": "Sabah ipinin ilk mandalı",
+    "de": "Erste Klammer am Morgen"
   },
   "hemTicket": {
     "en": "Smoothed by ten summers of sun and salt breeze; always the first peg clipped on the wire.",
-    "tr": "On yazın güneşiyle pürüzsüzleşmiş; sabah ipe her zaman ilk takılan ahşap mandal."
+    "tr": "On yazın güneşiyle pürüzsüzleşmiş; sabah ipe her zaman ilk takılan ahşap mandal.",
+    "de": "Von zehn Sommern Sonne und Meeresbrise glattgeschliffen; immer die erste Klammer an der Leine."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Morning Peg",
-        "tr": "İlk Mandal"
+        "tr": "İlk Mandal",
+        "de": "Erste Klammer"
       },
       "description": {
         "en": "A sun-worn split-wood clothespin with a brass spring clipped onto the rooftop wire.",
-        "tr": "Pirinç yaylı, çatı ipine tutunmuş güneşten rengi açılmış ahşap çamaşır mandalı."
+        "tr": "Pirinç yaylı, çatı ipine tutunmuş güneşten rengi açılmış ahşap çamaşır mandalı.",
+        "de": "Eine sonnengebleichte Holzwäscheklammer mit Messingfeder, festgeklemmt an der Dachleine."
       },
       "tiles": [
         0

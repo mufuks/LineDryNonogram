@@ -14,11 +14,13 @@
       "category": "memory",
       "title": {
         "en": "Wooden Clothespin",
-        "tr": "Ahşap Mandal"
+        "tr": "Ahşap Mandal",
+        "de": "Holzwäscheklammer"
       },
       "subtitle": {
         "en": "First peg on the morning line",
-        "tr": "Sabah ipinin ilk mandalı"
+        "tr": "Sabah ipinin ilk mandalı",
+        "de": "Erste Klammer am Morgen"
       },
       "dimensions": {
         "width": 10,
@@ -39,11 +41,13 @@
       "category": "memory",
       "title": {
         "en": "Open-Air Cinema Ticket",
-        "tr": "Yazlık Sinema Bileti"
+        "tr": "Yazlık Sinema Bileti",
+        "de": "Freiluftkino-Ticket"
       },
       "subtitle": {
         "en": "Unripped pocket stub",
-        "tr": "Cebinden çıkan bilet"
+        "tr": "Cebinden çıkan bilet",
+        "de": "Unabgerissener Abschnitt"
       },
       "dimensions": {
         "width": 10,
@@ -64,11 +68,13 @@
       "category": "runner",
       "title": {
         "en": "Hallway Runner",
-        "tr": "Koridor Yolluğu"
+        "tr": "Koridor Yolluğu",
+        "de": "Flurläufer"
       },
       "subtitle": {
         "en": "Iron-burn patch & kicked slipper",
-        "tr": "Ütü yanığı yaması ve tek terlik"
+        "tr": "Ütü yanığı yaması ve tek terlik",
+        "de": "Bügelfleck-Flicken & abgestreifter Pantoffel"
       },
       "dimensions": {
         "width": 40,
@@ -89,11 +95,13 @@
       "category": "memory",
       "title": {
         "en": "Olive Oil Soap Bar",
-        "tr": "Zeytinyağlı Kalıp Sabun"
+        "tr": "Zeytinyağlı Kalıp Sabun",
+        "de": "Olivenölseife"
       },
       "subtitle": {
         "en": "Laurel-stamped wash cake",
-        "tr": "Defne damgalı yeşil sabun"
+        "tr": "Defne damgalı yeşil sabun",
+        "de": "Lorbeergestempelte Kernseife"
       },
       "dimensions": {
         "width": 10,
@@ -114,11 +122,13 @@
       "category": "memory",
       "title": {
         "en": "Ball of Ginger Yarn",
-        "tr": "Yün Yumak"
+        "tr": "Yün Yumak",
+        "de": "Zimtfarbenes Wollknäuel"
       },
       "subtitle": {
         "en": "Rolled under the sofa",
-        "tr": "Koltuk altına yuvarlanan"
+        "tr": "Koltuk altına yuvarlanan",
+        "de": "Unter das Sofa gerollt"
       },
       "dimensions": {
         "width": 10,
@@ -139,11 +149,13 @@
       "category": "carpet",
       "title": {
         "en": "Afternoon Cat Carpet",
-        "tr": "Kedi Uyuyan Salon Halısı"
+        "tr": "Kedi Uyuyan Salon Halısı",
+        "de": "Nachmittags-Katzenteppich"
       },
       "subtitle": {
         "en": "Sleeping ginger cat, floor glasses & yarn toy",
-        "tr": "Uyuyan sarman, parkede gözlük ve kedi yumağı"
+        "tr": "Uyuyan sarman, parkede gözlük ve kedi yumağı",
+        "de": "Schlafender Kater, Brille & Wollknäuel auf Parkett"
       },
       "dimensions": {
         "width": 50,
@@ -164,11 +176,13 @@
       "category": "memory",
       "title": {
         "en": "Tulip Tea Glass",
-        "tr": "İnce Belli Çay"
+        "tr": "İnce Belli Çay",
+        "de": "Teeglas"
       },
       "subtitle": {
         "en": "Cooled on the shop stool",
-        "tr": "Taburede soğuyan çay"
+        "tr": "Taburede soğuyan çay",
+        "de": "Auf dem Hocker abgekühlt"
       },
       "dimensions": {
         "width": 10,
@@ -189,11 +203,13 @@
       "category": "memory",
       "title": {
         "en": "Crochet Hook & Spool",
-        "tr": "Tığ ve İplik Makarası"
+        "tr": "Tığ ve İplik Makarası",
+        "de": "Häkelnadel & Garnrolle"
       },
       "subtitle": {
         "en": "Last row of rose thread",
-        "tr": "Son sıranın gül rengi ipi"
+        "tr": "Son sıranın gül rengi ipi",
+        "de": "Letzte Reihe Altrosa"
       },
       "dimensions": {
         "width": 10,
@@ -214,11 +230,13 @@
       "category": "lace",
       "title": {
         "en": "Parlor Lace Cover",
-        "tr": "Büyük Salon Dantel Örtüsü"
+        "tr": "Büyük Salon Dantel Örtüsü",
+        "de": "Große Spitzendecke"
       },
       "subtitle": {
         "en": "Faded rose yarn shift & tabletop props",
-        "tr": "İpin bittiği sıra ve masa kenarı eşyaları"
+        "tr": "İpin bittiği sıra ve masa kenarı eşyaları",
+        "de": "Farbwechsel am Rand & Tischutensilien"
       },
       "dimensions": {
         "width": 50,
@@ -239,11 +257,13 @@
       "category": "memory",
       "title": {
         "en": "Folded Envelope",
-        "tr": "Katlanmış Mektup Zarfı"
+        "tr": "Katlanmış Mektup Zarfı",
+        "de": "Gefalteter Briefumschlag"
       },
       "subtitle": {
         "en": "Leave upstairs",
-        "tr": "Üst kata bırakılacak"
+        "tr": "Üst kata bırakılacak",
+        "de": "Oben abzugeben"
       },
       "dimensions": {
         "width": 10,
@@ -264,11 +284,13 @@
       "category": "memory",
       "title": {
         "en": "Brass House Key",
-        "tr": "Pirinç Kapı Anahtarı"
+        "tr": "Pirinç Kapı Anahtarı",
+        "de": "Messing-Hausschlüssel"
       },
       "subtitle": {
         "en": "Hidden under the kilim",
-        "tr": "Kilimin altında saklı"
+        "tr": "Kilimin altında saklı",
+        "de": "Unter dem Kelim versteckt"
       },
       "dimensions": {
         "width": 10,
@@ -289,11 +311,13 @@
       "category": "kilim",
       "title": {
         "en": "Turned-Corner Kilim",
-        "tr": "Kıvrık Köşeli Kilim"
+        "tr": "Kıvrık Köşeli Kilim",
+        "de": "Umgeschlagener Kelim"
       },
       "subtitle": {
         "en": "Folded corner revealing key & envelope",
-        "tr": "Kıvrık köşenin altından çıkan anahtar ve zarf"
+        "tr": "Kıvrık köşenin altından çıkan anahtar ve zarf",
+        "de": "Umgeschlagene Ecke mit Schlüssel & Briefumschlag"
       },
       "dimensions": {
         "width": 40,
@@ -314,11 +338,13 @@
       "category": "memory",
       "title": {
         "en": "Brass Laundry Pin & Tag",
-        "tr": "Çengelli İğneli Künye"
+        "tr": "Çengelli İğneli Künye",
+        "de": "Wäscheschild & Nadel"
       },
       "subtitle": {
         "en": "Numbered bundle tag",
-        "tr": "Bohça numara kâğıdı"
+        "tr": "Bohça numara kâğıdı",
+        "de": "Nummeriertes Bündelschild"
       },
       "dimensions": {
         "width": 10,
@@ -339,11 +365,13 @@
       "category": "memory",
       "title": {
         "en": "Copper Coffee Pot",
-        "tr": "Bakır Cezve"
+        "tr": "Bakır Cezve",
+        "de": "Kupfer-Mokkakanne"
       },
       "subtitle": {
         "en": "Afternoon sunbeam brew",
-        "tr": "İkindi güneşinde kahve"
+        "tr": "İkindi güneşinde kahve",
+        "de": "Kaffee in der Nachmittagssonne"
       },
       "dimensions": {
         "width": 10,
@@ -364,11 +392,13 @@
       "category": "carpet",
       "title": {
         "en": "Sunlit Usak Carpet",
-        "tr": "Güneş Vuran Uşak Halısı"
+        "tr": "Güneş Vuran Uşak Halısı",
+        "de": "Sonnenbeschienener Uschak-Teppich"
       },
       "subtitle": {
         "en": "Afternoon window sunbeam & tea ring",
-        "tr": "İkindi güneşi şeridi ve çay izi"
+        "tr": "İkindi güneşi şeridi ve çay izi",
+        "de": "Nachmittagssonne & getrockneter Teering"
       },
       "dimensions": {
         "width": 50,
@@ -389,11 +419,13 @@
       "category": "memory",
       "title": {
         "en": "Wooden Embroidery Hoop",
-        "tr": "Ahşap Nakış Kasnağı"
+        "tr": "Ahşap Nakış Kasnağı",
+        "de": "Holz-Stickrahmen"
       },
       "subtitle": {
         "en": "Needle tucked in the rim",
-        "tr": "Kenarına batılı iğne"
+        "tr": "Kenarına batılı iğne",
+        "de": "Nadel noch am Rand"
       },
       "dimensions": {
         "width": 10,
@@ -414,11 +446,13 @@
       "category": "memory",
       "title": {
         "en": "Tailor Scissors",
-        "tr": "Terzi Makası"
+        "tr": "Terzi Makası",
+        "de": "Schneiderschere"
       },
       "subtitle": {
         "en": "Left by the linen hem",
-        "tr": "Keten örtü kenarında"
+        "tr": "Keten örtü kenarında",
+        "de": "Am Leinensaum liegen gelassen"
       },
       "dimensions": {
         "width": 10,
@@ -439,11 +473,13 @@
       "category": "embroidery",
       "title": {
         "en": "Embroidered Linen Runner",
-        "tr": "Kanaviçe Keten Masa Örtüsü"
+        "tr": "Kanaviçe Keten Masa Örtüsü",
+        "de": "Bestickter Leinenläufer"
       },
       "subtitle": {
         "en": "Tailor scissors & unfinished rose",
-        "tr": "Nakış makası ve yarım kalmış gül"
+        "tr": "Nakış makası ve yarım kalmış gül",
+        "de": "Stickschere & unvollendete Rose"
       },
       "dimensions": {
         "width": 40,
@@ -464,11 +500,13 @@
       "category": "memory",
       "title": {
         "en": "Striped Mitten",
-        "tr": "Çizgili Çocuk Eldiveni"
+        "tr": "Çizgili Çocuk Eldiveni",
+        "de": "Gestreifter Fäustling"
       },
       "subtitle": {
         "en": "Missing its match",
-        "tr": "Tek teki kaldı"
+        "tr": "Tek teki kaldı",
+        "de": "Ohne sein Gegenstück"
       },
       "dimensions": {
         "width": 10,
@@ -489,11 +527,13 @@
       "category": "memory",
       "title": {
         "en": "Mother-of-Pearl Button",
-        "tr": "Sedef Gömlek Düğmesi"
+        "tr": "Sedef Gömlek Düğmesi",
+        "de": "Perlmuttknopf"
       },
       "subtitle": {
         "en": "Saved in the tin box",
-        "tr": "Teneke kutuda saklanan"
+        "tr": "Teneke kutuda saklanan",
+        "de": "In der Blechdose verwahrt"
       },
       "dimensions": {
         "width": 10,
@@ -514,11 +554,13 @@
       "category": "quilt",
       "title": {
         "en": "Grand Patchwork Quilt",
-        "tr": "Büyük Kırkyama Yorgan"
+        "tr": "Büyük Kırkyama Yorgan",
+        "de": "Große Patchworkdecke"
       },
       "subtitle": {
         "en": "Child's apartment square & thread spool",
-        "tr": "Ortadaki apartman karesi ve makara"
+        "tr": "Ortadaki apartman karesi ve makara",
+        "de": "Gesticktes Wohnhaus & Garnrolle"
       },
       "dimensions": {
         "width": 60,
@@ -539,11 +581,13 @@
       "category": "memory",
       "title": {
         "en": "Geranium Flowerpot",
-        "tr": "Sardunya Saksısı"
+        "tr": "Sardunya Saksısı",
+        "de": "Geranientopf"
       },
       "subtitle": {
         "en": "Tough against rooftop wind",
-        "tr": "Rüzgâra dayanan tek saksı"
+        "tr": "Rüzgâra dayanan tek saksı",
+        "de": "Trotzt dem Dachwind"
       },
       "dimensions": {
         "width": 10,
@@ -564,11 +608,13 @@
       "category": "memory",
       "title": {
         "en": "Enamel Watering Can",
-        "tr": "Emaye Sulama Kabı"
+        "tr": "Emaye Sulama Kabı",
+        "de": "Emaille-Gießkanne"
       },
       "subtitle": {
         "en": "Evening balcony rounds",
-        "tr": "Akşamüstü balkon sulaması"
+        "tr": "Akşamüstü balkon sulaması",
+        "de": "Abendrunde auf dem Balkon"
       },
       "dimensions": {
         "width": 10,
@@ -589,11 +635,13 @@
       "category": "kilim",
       "title": {
         "en": "Balcony Rag Kilim",
-        "tr": "Balkon Çaput Kilimi"
+        "tr": "Balkon Çaput Kilimi",
+        "de": "Balkon-Fleckerlteppich"
       },
       "subtitle": {
         "en": "Clothespins, balcony tiles, geranium & watering can",
-        "tr": "Mandallar, balkon karosu, sardunya ve sulama kabı"
+        "tr": "Mandallar, balkon karosu, sardunya ve sulama kabı",
+        "de": "Klammern, Balkonfliesen, Geranie & Gießkanne"
       },
       "dimensions": {
         "width": 40,
@@ -614,11 +662,13 @@
       "category": "memory",
       "title": {
         "en": "Rooftop Antenna & Bird",
-        "tr": "Çatı Anteni ve Kuş"
+        "tr": "Çatı Anteni ve Kuş",
+        "de": "Dachantenne & Vogel"
       },
       "subtitle": {
         "en": "Sunday morning nudge",
-        "tr": "Pazar sabahı çatı"
+        "tr": "Pazar sabahı çatı",
+        "de": "Sonntagmorgen auf dem Dach"
       },
       "dimensions": {
         "width": 10,
@@ -639,11 +689,13 @@
       "category": "memory",
       "title": {
         "en": "Knitted House Slipper",
-        "tr": "Örgü Ev Terliği"
+        "tr": "Örgü Ev Terliği",
+        "de": "Gestrickter Pantoffel"
       },
       "subtitle": {
         "en": "Waiting by the upstairs door",
-        "tr": "Üst kat kapısında bekleyen"
+        "tr": "Üst kat kapısında bekleyen",
+        "de": "Wartet an der Wohnungstür"
       },
       "dimensions": {
         "width": 10,
@@ -664,11 +716,13 @@
       "category": "carpet",
       "title": {
         "en": "Upstairs Parlor Carpet",
-        "tr": "Üst Katın Salon Halısı"
+        "tr": "Üst Katın Salon Halısı",
+        "de": "Wohnzimmerteppich von oben"
       },
       "subtitle": {
         "en": "Pillar corner cutout & parked slippers",
-        "tr": "Kolon kesimi ve yan yana terlikler"
+        "tr": "Kolon kesimi ve yan yana terlikler",
+        "de": "Säulenausschnitt & abgestellte Pantoffeln"
       },
       "dimensions": {
         "width": 50,
@@ -689,11 +743,13 @@
       "category": "memory",
       "title": {
         "en": "Shop Shutter & Key",
-        "tr": "Kepenk ve Anahtar"
+        "tr": "Kepenk ve Anahtar",
+        "de": "Rollladen & Schlüssel"
       },
       "subtitle": {
         "en": "Ready to close",
-        "tr": "Son gün"
+        "tr": "Son gün",
+        "de": "Bereit zum Schließen"
       },
       "dimensions": {
         "width": 10,

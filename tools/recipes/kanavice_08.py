@@ -211,29 +211,45 @@ def build_kanavice_08() -> PieceSpec:
         order_index=18,
         kind="giant_textile",
         category="embroidery",
-        title={"en": "Embroidered Linen Runner", "tr": "Kanaviçe Keten Masa Örtüsü"},
+        title={
+            "en": "Embroidered Linen Runner",
+            "tr": "Kanaviçe Keten Masa Örtüsü",
+            "de": "Bestickter Leinenläufer",
+        },
         subtitle={
             "en": "Tailor scissors & unfinished rose",
             "tr": "Nakış makası ve yarım kalmış gül",
+            "de": "Stickschere & unvollendete Rose",
         },
         hem_ticket={
             "en": "Pulled half-finished from a hope chest; the tailor scissors still rest beside the last unstitched rose leaf.",
             "tr": "Çeyiz sandığından yarım kalmış çıkmış; gülün son yaprağı dikilmeden makas üstünde kalmış.",
+            "de": "Halbfertig aus der Aussteuertruhe geholt; die Stickschere liegt noch neben dem letzten unbestickten Rosenblatt.",
         },
         story_details=[
             {
-                "label": {"en": "Vintage Embroidery Scissors", "tr": "Eski Nakış Makası"},
+                "label": {
+                    "en": "Vintage Embroidery Scissors",
+                    "tr": "Eski Nakış Makası",
+                    "de": "Alte Stickschere",
+                },
                 "description": {
                     "en": "Small steel embroidery scissors with brass pivot screw resting diagonally on the ivory linen.",
                     "tr": "Krem ketenin üstünde çapraz bırakılmış pirinç vidalı küçük çelik nakış makası.",
+                    "de": "Eine feine Stahl-Stickschere mit Messingschraube, schräg auf dem elfenbeinfarbenen Leinen abgelegt.",
                 },
                 "tiles": [13, 16, 17],
             },
             {
-                "label": {"en": "Unfinished Rose & Needle", "tr": "Yarım Kalan Gül ve İğne"},
+                "label": {
+                    "en": "Unfinished Rose & Needle",
+                    "tr": "Yarım Kalan Gül ve İğne",
+                    "de": "Unvollendete Rose & Nadel",
+                },
                 "description": {
                     "en": "The final top-right rosebud stops mid-petal with a slim silver needle and trailing crimson thread.",
                     "tr": "Sağ üst köşedeki son gül yarım kalmış; ince gümüş iğnesi ve kırmızı ipliği hâlâ üstünde.",
+                    "de": "Die letzte Rosenknospe oben rechts bricht mitten im Blatt ab; feine Silbernadel und roter Faden stecken noch darin.",
                 },
                 "tiles": [3],
             },

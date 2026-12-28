@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Rooftop Antenna & Bird",
-    "tr": "Çatı Anteni ve Kuş"
+    "tr": "Çatı Anteni ve Kuş",
+    "de": "Dachantenne & Vogel"
   },
   "subtitle": {
     "en": "Sunday morning nudge",
-    "tr": "Pazar sabahı çatı"
+    "tr": "Pazar sabahı çatı",
+    "de": "Sonntagmorgen auf dem Dach"
   },
   "hemTicket": {
     "en": "Every Sunday before the match, he climbed to the roof to nudge the antenna left.",
-    "tr": "Pazar sabahları maçtan önce çatıya çıkıp anteni sola çevirirdi."
+    "tr": "Pazar sabahları maçtan önce çatıya çıkıp anteni sola çevirirdi.",
+    "de": "Jeden Sonntag vor dem Spiel stieg er aufs Dach, um die Antenne nach links zu drehen."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Rooftop Signal",
-        "tr": "Çatı Anteni"
+        "tr": "Çatı Anteni",
+        "de": "Dachantenne"
       },
       "description": {
         "en": "An aluminum rooftop TV antenna with a red-breasted songbird perched on the upper bar.",
-        "tr": "Üst çubuğuna kızıl göğüslü küçük bir kuşun konduğu alüminyum çatı anteni."
+        "tr": "Üst çubuğuna kızıl göğüslü küçük bir kuşun konduğu alüminyum çatı anteni.",
+        "de": "Eine Aluminium-Dachantenne mit einem kleinen Rotkehlchen auf der obersten Strebe."
       },
       "tiles": [
         0

@@ -197,9 +197,9 @@ def solve_tile_line_logic(target_bits: list[list[int]]) -> TileSolveResult:
 
 def _check_bilingual(field_name: str, value: dict[str, str], errors: list[str]) -> None:
     if not isinstance(value, dict):
-        errors.append(f"{field_name} must be a bilingual dict with 'en' and 'tr'")
+        errors.append(f"{field_name} must be a localized dict with 'en', 'tr', and 'de'")
         return
-    for lang in ("en", "tr"):
+    for lang in ("en", "tr", "de"):
         text = value.get(lang)
         if not isinstance(text, str) or not text.strip():
             errors.append(f"{field_name}.{lang} must be a non-empty string")

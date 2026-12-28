@@ -148,13 +148,94 @@ const STRINGS = {
     cellAriaLabel: 'Satır {row}, Sütun {col}',
     loadingError: 'Sezon 1 portföyü yüklenemedi.',
   },
+  de: {
+    appName: 'Line Dry',
+    seasonProgressPill: '{pieces}/{totalPieces} Stk. · {tiles}/{totalTiles} Felder',
+    lockedBundleTitle: 'Offenes Bündel #{order}',
+    lockedBundleSubtitle: 'Wird nach dem vorigen Stück frei',
+    unsolvedMemoryTitle: 'Erinnerung #{ordinal}',
+    unsolvedMemorySubtitle: '10×10 · Wartet aufs Spülen',
+    activeGiantSubtitle: '{width}×{height} · {solved}/{total} Felder',
+    activeGiantSubtitleWithStories: '{width}×{height} · {solved}/{total} Felder · {found}/{stories} Spuren entdeckt',
+    kindGiant: 'Großes Textil',
+    kindMemory: 'Erinnerung',
+    btnStart: 'Starten',
+    btnContinue: 'Weiter',
+    btnInspect: 'Ansehen',
+    btnLocked: 'Wartet am Gestell',
+    btnBackToRooftop: 'Dachleine',
+    btnBackToTextile: 'Textil',
+    btnNextTile: 'Nächstes Feld',
+    btnReplayTile: 'Neu lösen',
+    btnReplayMemory: '10×10 neu lösen',
+    btnWatchRinse: 'Spül-Wiedergabe',
+    btnStopReplay: 'Stopp',
+    btnZoomIn: 'Zoom 1.6×',
+    btnZoomOut: 'Einpassen 1×',
+    btnHint: 'Tipp',
+    btnUndo: 'Zurück',
+    btnClear: 'Leeren',
+    btnClearConfirm: 'Nochmal tippen?',
+    btnSoftCheck: 'Prüfen',
+    btnFill: 'Füllen',
+    btnCross: 'Markieren',
+    btnContinueFlow: 'Weiter',
+    btnHangOnLine: 'Auf die Leine hängen',
+    btnClose: 'Schließen',
+    tileCoord: 'Feld ({col}, {row})',
+    memoryTileLabel: '10×10 Erinnerung',
+    replayBadge: 'Wiederholung',
+    tilesCount: '{solved} / {total} Felder',
+    discoveredStoriesCount: 'Spuren {found}/{total}',
+    storyDiscoveredHeading: 'Spur entdeckt',
+    hemTicketLabel: 'Saumetikett',
+    rinseDoneBanner: 'In Klassische Wolle gespült',
+    pieceCompleteKicker: 'Sauber · Bereit für die Leine',
+    memoryCompleteKicker: 'Erinnerung klar gespült',
+    seasonCompleteTitle: 'Staffel 1 fertig — Rollladen bereit',
+    seasonCompleteBody: 'Jedes vergessene Bündel vom hinteren Gestell ist sauber und wiegt sich im Dachwind. Schau dir jedes Textil an oder löse ein Feld noch einmal, wann immer du magst.',
+    settingsTitle: 'Ruhige Einstellungen',
+    settingLanguage: 'Sprache',
+    langAuto: 'Auto',
+    settingLanguageAutoHint: 'Handysprache aktiv (Deutsch)',
+    settingSound: 'Woll- & Wasserklänge',
+    settingBreeze: 'Sanfte Dachbrise',
+    settingBreezeHint: 'Leiser Windklang, der ruhig übers Dach zieht.',
+    settingHaptics: 'Sanfte Haptik',
+    settingSolveMode: 'Lösegefühl',
+    solveModeSoft: 'Sanfte Hilfe',
+    solveModeSoftHint: 'Keine Strafen; falsches Tippen warnt sanft ohne Unterbrechung.',
+    solveModePure: 'Stift & Papier',
+    solveModePureHint: 'Freies Zeichnen; prüfe Konflikte selbst, wann immer du willst.',
+    settingAutoCross: 'Fertige Reihen abhaken',
+    settingAutoCrossHint: 'Markiert leere Felder automatisch, sobald eine Reihe fertig ist.',
+    settingReset: 'Fortschritt von Staffel 1 löschen',
+    settingResetConfirm: 'Nochmal tippen, um allen Fortschritt zu löschen',
+    settingResetCancel: 'Fortschritt behalten',
+    tilePopoverNoStory: 'Teil des gewebten Musters.',
+    softCheckClean: 'Alles Bisherige sieht sauber aus.',
+    softCheckFound: '{count} Feld(er) sanft hervorgehoben.',
+    pureMismatchHint: 'Hier stimmt etwas nicht ganz — tippe unten auf Prüfen.',
+    hintApplied: 'Ein kleiner Hinweis hat sich gesetzt.',
+    softTouchFirstTip: 'Hier kommt keine Farbe hin — ohne Strafe. Nutze Markieren (×) für leere Felder.',
+    cellAriaLabel: 'Zeile {row}, Spalte {col}',
+    loadingError: 'Portfolio von Staffel 1 konnte nicht geladen werden.',
+  },
 } as const;
 
 export type StringKey = keyof typeof STRINGS.en;
 
+function mapLocaleTagToLanguage(tag: string | undefined): Language | null {
+  const norm = (tag ?? '').trim().toLowerCase();
+  if (!norm) return null;
+  if (norm.startsWith('tr')) return 'tr';
+  if (norm.startsWith('de')) return 'de';
+  return 'en';
+}
+
 export function detectDeviceLanguage(overrideLocale?: string): Language {
   if (overrideLocale !== undefined) {
-    return overrideLocale.trim().toLowerCase().startsWith('tr') ? 'tr' : 'en';
+    return mapLocaleTagToLanguage(overrideLocale) ?? 'en';
   }
 
   // 1. Native Android bridge (authoritative system / per-app locale on Capacitor Android)
@@ -162,24 +243,22 @@ export function detectDeviceLanguage(overrideLocale?: string): Language {
     const nativeBridge = (
       globalThis as { LineDryNative?: { getLocale?: () => string } }
     ).LineDryNative;
-    const nativeTag = nativeBridge?.getLocale?.();
-    if (nativeTag && nativeTag.trim()) {
-      return nativeTag.trim().toLowerCase().startsWith('tr') ? 'tr' : 'en';
-    }
+    const mapped = mapLocaleTagToLanguage(nativeBridge?.getLocale?.());
+    if (mapped) return mapped;
   } catch {
     // Fall through to Web APIs
   }
 
   // 2. Browser / WebView primary language
   if (typeof navigator !== 'undefined') {
-    const primary = (navigator.language || navigator.languages?.[0] || '').trim().toLowerCase();
-    if (primary.startsWith('tr')) return 'tr';
+    const primary = mapLocaleTagToLanguage(navigator.language || navigator.languages?.[0]);
+    if (primary === 'tr' || primary === 'de') return primary;
   }
 
   // 3. Intl locale fallback (catches Android WebViews that report generic en-US for navigator.language)
   try {
-    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale.trim().toLowerCase();
-    if (intlLocale.startsWith('tr')) return 'tr';
+    const intlMapped = mapLocaleTagToLanguage(Intl.DateTimeFormat().resolvedOptions().locale);
+    if (intlMapped === 'tr' || intlMapped === 'de') return intlMapped;
   } catch {
     // Ignore environments without Intl
   }
@@ -195,7 +274,7 @@ export function resolveLanguage(
   pref: LanguagePreference,
   overrideLocale?: string,
 ): Language {
-  if (pref === 'tr' || pref === 'en') return pref;
+  if (pref === 'tr' || pref === 'en' || pref === 'de') return pref;
   return detectDeviceLanguage(overrideLocale);
 }
 

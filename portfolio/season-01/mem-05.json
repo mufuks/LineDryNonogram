@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Striped Mitten",
-    "tr": "Çizgili Çocuk Eldiveni"
+    "tr": "Çizgili Çocuk Eldiveni",
+    "de": "Gestreifter Fäustling"
   },
   "subtitle": {
     "en": "Missing its match",
-    "tr": "Tek teki kaldı"
+    "tr": "Tek teki kaldı",
+    "de": "Ohne sein Gegenstück"
   },
   "hemTicket": {
     "en": "One mitten fell out of the quilt cover; its match has been missing for years.",
-    "tr": "Tek teki yorganın kılıfından düştü; diğer eşi yıllardır kayıp."
+    "tr": "Tek teki yorganın kılıfından düştü; diğer eşi yıllardır kayıp.",
+    "de": "Ein Fäustling fiel aus dem Deckenbezug; der zweite fehlt seit Jahren."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Single Mitten",
-        "tr": "Tek Eldiven"
+        "tr": "Tek Eldiven",
+        "de": "Einzelner Fäustling"
       },
       "description": {
         "en": "A small Fair-Isle knitted wool mitten with ribbed ochre cuff found inside the guest quilt.",
-        "tr": "Misafir yorganının içinden çıkan hardal bilekli tek desenli yün eldiven."
+        "tr": "Misafir yorganının içinden çıkan hardal bilekli tek desenli yün eldiven.",
+        "de": "Ein kleiner gemusterter Wollfäustling mit ockerfarbenem Bündchen aus der Gästedecke."
       },
       "tiles": [
         0

@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Enamel Watering Can",
-    "tr": "Emaye Sulama Kabı"
+    "tr": "Emaye Sulama Kabı",
+    "de": "Emaille-Gießkanne"
   },
   "subtitle": {
     "en": "Evening balcony rounds",
-    "tr": "Akşamüstü balkon sulaması"
+    "tr": "Akşamüstü balkon sulaması",
+    "de": "Abendrunde auf dem Balkon"
   },
   "hemTicket": {
     "en": "Filled at dusk for the balcony geraniums—the rag rug always caught a few stray drops.",
-    "tr": "Akşamüstü balkon sardunyaları için doldurulur; çaput kilime hep birkaç damla düşerdi."
+    "tr": "Akşamüstü balkon sardunyaları için doldurulur; çaput kilime hep birkaç damla düşerdi.",
+    "de": "In der Abenddämmerung für die Balkongeranien gefüllt — ein paar Tropfen trafen immer den Teppich."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Balcony Can",
-        "tr": "Emaye İbrik"
+        "tr": "Emaye İbrik",
+        "de": "Balkonkanne"
       },
       "description": {
         "en": "A deep-indigo enamel watering can with a brass sprinkler rose and stray water drop on warm linen.",
-        "tr": "Pirinç süzgeç uçlu ve ucundan damla düşen lacivert emaye balkon sulama kabı."
+        "tr": "Pirinç süzgeç uçlu ve ucundan damla düşen lacivert emaye balkon sulama kabı.",
+        "de": "Eine indigoblaue Emaille-Gießkanne mit Messingbrause und einem fallenden Wassertropfen."
       },
       "tiles": [
         0

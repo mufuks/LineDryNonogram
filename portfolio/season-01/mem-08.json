@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Wooden Embroidery Hoop",
-    "tr": "Ahşap Nakış Kasnağı"
+    "tr": "Ahşap Nakış Kasnağı",
+    "de": "Holz-Stickrahmen"
   },
   "subtitle": {
     "en": "Needle tucked in the rim",
-    "tr": "Kenarına batılı iğne"
+    "tr": "Kenarına batılı iğne",
+    "de": "Nadel noch am Rand"
   },
   "hemTicket": {
     "en": "The needle was still tucked right into the rim of the wooden hoop.",
-    "tr": "İğne hâlâ kasnağın kenarına batılı duruyordu."
+    "tr": "İğne hâlâ kasnağın kenarına batılı duruyordu.",
+    "de": "Die Nadel steckte noch genau so am Rand des Holzrahmens."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Tension Hoop",
-        "tr": "Nakış Kasnağı"
+        "tr": "Nakış Kasnağı",
+        "de": "Stickrahmen"
       },
       "description": {
         "en": "A round wooden embroidery hoop with a brass screw, tucked needle, and stitched crimson rosebud.",
-        "tr": "Pirinç vidalı, kenarına iğnesi batılı ahşap kasnak içinde işlenmiş kırmızı gül motifi."
+        "tr": "Pirinç vidalı, kenarına iğnesi batılı ahşap kasnak içinde işlenmiş kırmızı gül motifi.",
+        "de": "Ein runder Holz-Stickrahmen mit Messingschraube, eingesteckter Nadel und gestickter roter Rose."
       },
       "tiles": [
         0

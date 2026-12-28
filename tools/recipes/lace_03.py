@@ -265,29 +265,45 @@ def build_lace_03() -> PieceSpec:
         order_index=9,
         kind="giant_textile",
         category="lace",
-        title={"en": "Parlor Lace Cover", "tr": "Büyük Salon Dantel Örtüsü"},
+        title={
+            "en": "Parlor Lace Cover",
+            "tr": "Büyük Salon Dantel Örtüsü",
+            "de": "Große Spitzendecke",
+        },
         subtitle={
             "en": "Faded rose yarn shift & tabletop props",
             "tr": "İpin bittiği sıra ve masa kenarı eşyaları",
+            "de": "Farbwechsel am Rand & Tischutensilien",
         },
         hem_ticket={
             "en": "The cream spool ran out on the last rows; finished the rim in faded rose before the shop closed.",
             "tr": "Son sıralarda krem yumak bitmiş; tuhafiye kapanmadan eldeki gülkurusu iple kenarı tamamlamış.",
+            "de": "In den letzten Reihen ging das cremefarbene Garn aus; der Rand wurde rasch in Altrosa fertig gehäkelt.",
         },
         story_details=[
             {
-                "label": {"en": "Faded Rose Yarn Shift & Spool", "tr": "Gülkurusu Yumak ve Kenar Oyası"},
+                "label": {
+                    "en": "Faded Rose Yarn Shift & Spool",
+                    "tr": "Gülkurusu Yumak ve Kenar Oyası",
+                    "de": "Altrosafarbener Rand & Knäuel",
+                },
                 "description": {
                     "en": "Cream yarn ran out partway through the final scalloped edging round; the remaining outer arches finish in faded rose fed by the corner yarn ball.",
                     "tr": "En dış kenar oyasını örerken krem yumak bitmiş; düğümden itibaren kalan dış fırfır sırası köşedeki gülkurusu yumakla tamamlanmış.",
+                    "de": "Mitten in der letzten Bogenreihe ging das cremefarbene Garn zu Ende; der Rest des Randes wurde aus dem altrosafarbenen Eckknäuel vollendet.",
                 },
                 "tiles": sorted(rose_rim_tiles),
             },
             {
-                "label": {"en": "Parlor Tabletop Props", "tr": "Masa Kenarı Eşyaları"},
+                "label": {
+                    "en": "Parlor Tabletop Props",
+                    "tr": "Masa Kenarı Eşyaları",
+                    "de": "Utensilien am Tischrand",
+                },
                 "description": {
                     "en": "A handled porcelain teacup on its saucer, crochet hook with brass thimble, and diagonally folded linen napkin frame the lace.",
                     "tr": "Yuvarlak dantelin köşelerinde kulplu çay fincanı, tığ ile yüksük ve üçgen katlı keten peçete duruyor.",
+                    "de": "Porzellantasse mit Untertasse, Häkelnadel samt Messingfingerhut und gefaltete Leinenserviette rahmen die Spitze ein.",
                 },
                 "tiles": [0, 4, 20],
             },

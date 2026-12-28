@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Copper Coffee Pot",
-    "tr": "Bakır Cezve"
+    "tr": "Bakır Cezve",
+    "de": "Kupfer-Mokkakanne"
   },
   "subtitle": {
     "en": "Afternoon sunbeam brew",
-    "tr": "İkindi güneşinde kahve"
+    "tr": "İkindi güneşinde kahve",
+    "de": "Kaffee in der Nachmittagssonne"
   },
   "hemTicket": {
     "en": "Set on low flame while the afternoon light slides across the crimson Usak carpet.",
-    "tr": "İkindi güneşi kırmızı Uşak halısından kayarken kısık ateşte pişen bakır cezve."
+    "tr": "İkindi güneşi kırmızı Uşak halısından kayarken kısık ateşte pişen bakır cezve.",
+    "de": "Auf kleiner Flamme angesetzt, während das Nachmittagslicht über den roten Uschak-Teppich wandert."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Hammered Cezve",
-        "tr": "Dövme Cezve"
+        "tr": "Dövme Cezve",
+        "de": "Gehämmerte Cezve"
       },
       "description": {
         "en": "A flared hammered copper cezve with a dark wood handle and wisp of warm steam.",
-        "tr": "Ahşap saplı, ince buharı tüten dövme bakır kahve cezvesi."
+        "tr": "Ahşap saplı, ince buharı tüten dövme bakır kahve cezvesi.",
+        "de": "Eine gehämmerte Kupfer-Mokkakanne mit dunklem Holzgriff und feinem Dampf."
       },
       "tiles": [
         0

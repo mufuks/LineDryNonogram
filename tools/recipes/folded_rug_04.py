@@ -188,21 +188,32 @@ def build_folded_rug_04() -> PieceSpec:
         order_index=12,
         kind="giant_textile",
         category="kilim",
-        title={"en": "Turned-Corner Kilim", "tr": "Kıvrık Köşeli Kilim"},
+        title={
+            "en": "Turned-Corner Kilim",
+            "tr": "Kıvrık Köşeli Kilim",
+            "de": "Umgeschlagener Kelim",
+        },
         subtitle={
             "en": "Folded corner revealing key & envelope",
             "tr": "Kıvrık köşenin altından çıkan anahtar ve zarf",
+            "de": "Umgeschlagene Ecke mit Schlüssel & Briefumschlag",
         },
         hem_ticket={
             "en": "The corner stayed turned back for years; underneath lay an old cellar key and a yellowed envelope.",
             "tr": "Kilimin köşesi yıllardır kıvrık duruyormuş; kaldırınca altından eski kömürlük anahtarı ile sararmış bir zarf çıktı.",
+            "de": "Die Ecke lag jahrelang umgeschlagen; darunter kamen ein alter Kellerschlüssel und ein vergilbter Umschlag zum Vorschein.",
         },
         story_details=[
             {
-                "label": {"en": "Turned-Back Corner & Hidden Floor", "tr": "Kıvrık Köşe ve Altındaki Sır"},
+                "label": {
+                    "en": "Turned-Back Corner & Hidden Floor",
+                    "tr": "Kıvrık Köşe ve Altındaki Sır",
+                    "de": "Umgeschlagene Ecke & Versteck",
+                },
                 "description": {
                     "en": "The dog-eared kilim corner folds back showing its muted reverse weave, exposing wooden planks with an iron cellar key and yellowed envelope.",
                     "tr": "İçe kıvrılmış kilim köşesi soluk ters dokumasını ve altındaki ahşap parkede duran eski kömürlük anahtarıyla sararmış zarfı açığa çıkarıyor.",
+                    "de": "Die umgeklappte Kelimecke zeigt die blassere Rückseite und gibt auf den Dielen Kellerschlüssel und gesiegelten Umschlag frei.",
                 },
                 "tiles": [16, 17, 20, 21],
             }

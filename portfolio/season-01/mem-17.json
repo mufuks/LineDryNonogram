@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Mother-of-Pearl Button",
-    "tr": "Sedef Gömlek Düğmesi"
+    "tr": "Sedef Gömlek Düğmesi",
+    "de": "Perlmuttknopf"
   },
   "subtitle": {
     "en": "Saved in the tin box",
-    "tr": "Teneke kutuda saklanan"
+    "tr": "Teneke kutuda saklanan",
+    "de": "In der Blechdose verwahrt"
   },
   "hemTicket": {
     "en": "Snipped from an old winter shirt before the cloth went into the patchwork quilt.",
-    "tr": "Kumaşı kırkyama yorgana eklenmeden önce eski kışlık gömlekten kesilip saklanan sedef düğme."
+    "tr": "Kumaşı kırkyama yorgana eklenmeden önce eski kışlık gömlekten kesilip saklanan sedef düğme.",
+    "de": "Von einem alten Winterhemd abgeschnitten, bevor der Stoff in die Patchworkdecke wanderte."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Four-Hole Button",
-        "tr": "Sedef Düğme"
+        "tr": "Sedef Düğme",
+        "de": "Vierlochknopf"
       },
       "description": {
         "en": "A luminous ivory four-hole shirt button kept from a worn-out favorite shirt.",
-        "tr": "Dört delikli, sıcak fildişi parıltılı eski gömlek düğmesi."
+        "tr": "Dört delikli, sıcak fildişi parıltılı eski gömlek düğmesi.",
+        "de": "Ein sanft schimmernder elfenbeinfarbener Vierlochknopf von einem abgetragenen Lieblingshemd."
       },
       "tiles": [
         0

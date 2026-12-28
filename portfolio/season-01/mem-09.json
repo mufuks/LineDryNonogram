@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Geranium Flowerpot",
-    "tr": "Sardunya Saksısı"
+    "tr": "Sardunya Saksısı",
+    "de": "Geranientopf"
   },
   "subtitle": {
     "en": "Tough against rooftop wind",
-    "tr": "Rüzgâra dayanan tek saksı"
+    "tr": "Rüzgâra dayanan tek saksı",
+    "de": "Trotzt dem Dachwind"
   },
   "hemTicket": {
     "en": "The only flowerpot tough enough to survive the rooftop wind.",
-    "tr": "Teras duvarında rüzgâra dayanabilen tek saksı."
+    "tr": "Teras duvarında rüzgâra dayanabilen tek saksı.",
+    "de": "Der einzige Blumentopf, der dem Wind auf der Dachterrasse standhält."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Terracotta Geranium",
-        "tr": "Teras Sardunyası"
+        "tr": "Teras Sardunyası",
+        "de": "Terrassengeranie"
       },
       "description": {
         "en": "A tapered terracotta clay pot holding sage leaves and a crimson geranium bloom.",
-        "tr": "Kırmızı toprak saksıda yeşil yaprakları ve kızıl çiçeğiyle teras sardunyası."
+        "tr": "Kırmızı toprak saksıda yeşil yaprakları ve kızıl çiçeğiyle teras sardunyası.",
+        "de": "Ein Terrakottatopf mit grünen Blättern und leuchtend roter Geranienblüte."
       },
       "tiles": [
         0

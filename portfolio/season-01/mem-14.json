@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Brass House Key",
-    "tr": "Pirinç Kapı Anahtarı"
+    "tr": "Pirinç Kapı Anahtarı",
+    "de": "Messing-Hausschlüssel"
   },
   "subtitle": {
     "en": "Hidden under the kilim",
-    "tr": "Kilimin altında saklı"
+    "tr": "Kilimin altında saklı",
+    "de": "Unter dem Kelim versteckt"
   },
   "hemTicket": {
     "en": "Kept tucked under the turned-up corner of the hallway kilim for the neighbor who waters the plants.",
-    "tr": "Çiçekleri sulayan komşu için kıvrık kilim köşesinin altında bırakılan yedek pirinç anahtar."
+    "tr": "Çiçekleri sulayan komşu için kıvrık kilim köşesinin altında bırakılan yedek pirinç anahtar.",
+    "de": "Unter der umgeschlagenen Kelimecke versteckt — für die Nachbarin, die die Blumen gießt."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Spare Brass Key",
-        "tr": "Yedek Anahtar"
+        "tr": "Yedek Anahtar",
+        "de": "Ersatzschlüssel"
       },
       "description": {
         "en": "A heavy square-bowed brass door key with twin notched teeth gleaming against slate.",
-        "tr": "Kare halkalı, çift dişli ağır eski pirinç kapı anahtarı."
+        "tr": "Kare halkalı, çift dişli ağır eski pirinç kapı anahtarı.",
+        "de": "Ein schwerer alter Messingschlüssel mit eckiger Reide und Doppelbart."
       },
       "tiles": [
         0

@@ -1,8 +1,9 @@
-export type Language = 'en' | 'tr';
+export type Language = 'en' | 'tr' | 'de';
 
 export interface BilingualText {
   en: string;
   tr: string;
+  de: string;
 }
 
 export interface PaletteColor {

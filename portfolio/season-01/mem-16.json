@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Tailor Scissors",
-    "tr": "Terzi Makası"
+    "tr": "Terzi Makası",
+    "de": "Schneiderschere"
   },
   "subtitle": {
     "en": "Left by the linen hem",
-    "tr": "Keten örtü kenarında"
+    "tr": "Keten örtü kenarında",
+    "de": "Am Leinensaum liegen gelassen"
   },
   "hemTicket": {
     "en": "Heavy brass-ringed shears resting beside the unfinished rose petal on the table.",
-    "tr": "Masadaki yarım kalmış gül nakışının yanında unutulan pirinç kulplu terzi makası."
+    "tr": "Masadaki yarım kalmış gül nakışının yanında unutulan pirinç kulplu terzi makası.",
+    "de": "Eine schwere Schere mit Messinggriffen neben der halbfertigen Rosenstickerei auf dem Tisch."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Brass Shears",
-        "tr": "Nakış Makası"
+        "tr": "Nakış Makası",
+        "de": "Messingschere"
       },
       "description": {
         "en": "Open steel-bladed tailor scissors with warm burnished brass finger rings.",
-        "tr": "Açık çelik bıçaklı ve pirinç halkalı geleneksel nakış makası."
+        "tr": "Açık çelik bıçaklı ve pirinç halkalı geleneksel nakış makası.",
+        "de": "Geöffnete Schneiderschere mit Stahlklingen und warm schimmernden Messinggriffen."
       },
       "tiles": [
         0

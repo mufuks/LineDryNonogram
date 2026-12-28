@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Tulip Tea Glass",
-    "tr": "İnce Belli Çay"
+    "tr": "İnce Belli Çay",
+    "de": "Teeglas"
   },
   "subtitle": {
     "en": "Cooled on the shop stool",
-    "tr": "Taburede soğuyan çay"
+    "tr": "Taburede soğuyan çay",
+    "de": "Auf dem Hocker abgekühlt"
   },
   "hemTicket": {
     "en": "Afternoon tea left to cool on the stool outside the shop.",
-    "tr": "Dükkânın önündeki taburede unutulup soğuyan öğlen çayı."
+    "tr": "Dükkânın önündeki taburede unutulup soğuyan öğlen çayı.",
+    "de": "Nachmittagstee, vergessen auf dem Hocker vor dem Laden."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Shopfront Tea",
-        "tr": "Öğlen Çayı"
+        "tr": "Öğlen Çayı",
+        "de": "Nachmittagstee"
       },
       "description": {
         "en": "Pinched-waist glass on a warm ochre saucer with curling steam and clear upper rim.",
-        "tr": "Hardal tabakta ince belli kıvrımı ve buharıyla duran çay bardağı."
+        "tr": "Hardal tabakta ince belli kıvrımı ve buharıyla duran çay bardağı.",
+        "de": "Tailliertes Teeglas auf ockerfarbener Untertasse mit zartem Dampf."
       },
       "tiles": [
         0

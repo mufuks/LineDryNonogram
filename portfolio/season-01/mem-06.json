@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Shop Shutter & Key",
-    "tr": "Kepenk ve Anahtar"
+    "tr": "Kepenk ve Anahtar",
+    "de": "Rollladen & Schlüssel"
   },
   "subtitle": {
     "en": "Ready to close",
-    "tr": "Son gün"
+    "tr": "Son gün",
+    "de": "Bereit zum Schließen"
   },
   "hemTicket": {
     "en": "Once the last bundle hangs on the roof line, we are ready to pull the shutter down.",
-    "tr": "Son bohça da teras ipine asılınca kepengi indirmeye hazırız."
+    "tr": "Son bohça da teras ipine asılınca kepengi indirmeye hazırız.",
+    "de": "Sobald das letzte Bündel auf dem Dach hängt, können wir den Rollladen herunterlassen."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Closing Key",
-        "tr": "Kepenk Anahtarı"
+        "tr": "Kepenk Anahtarı",
+        "de": "Ladenschlüssel"
       },
       "description": {
         "en": "Half-pulled corrugated metal shop shutter with the iron shop key and tied crimson cloth ribbon.",
-        "tr": "Yarı inik oluklu kepenk ve halkasına kırmızı kurdele bağlı demir dükkân anahtarı."
+        "tr": "Yarı inik oluklu kepenk ve halkasına kırmızı kurdele bağlı demir dükkân anahtarı.",
+        "de": "Halb herabgelassener Wellblech-Rollladen und der eiserne Ladenschlüssel mit rotem Stoffband."
       },
       "tiles": [
         0

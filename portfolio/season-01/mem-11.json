@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Olive Oil Soap Bar",
-    "tr": "Zeytinyağlı Kalıp Sabun"
+    "tr": "Zeytinyağlı Kalıp Sabun",
+    "de": "Olivenölseife"
   },
   "subtitle": {
     "en": "Laurel-stamped wash cake",
-    "tr": "Defne damgalı yeşil sabun"
+    "tr": "Defne damgalı yeşil sabun",
+    "de": "Lorbeergestempelte Kernseife"
   },
   "hemTicket": {
     "en": "Hand-cut olive soap stacked by the wash basin; its laurel scent lingers in every weave.",
-    "tr": "Yıkama teknesinin kenarına dizili zeytinyağlı kalıp sabun; defne kokusu her dokumada kalır."
+    "tr": "Yıkama teknesinin kenarına dizili zeytinyağlı kalıp sabun; defne kokusu her dokumada kalır.",
+    "de": "Handgeschnittene Olivenölseife am Waschzuber; ihr Lorbeerduft bleibt in jedem Gewebe."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Laurel Stamp",
-        "tr": "Defne Damgası"
+        "tr": "Defne Damgası",
+        "de": "Lorbeerstempel"
       },
       "description": {
         "en": "A green hand-cut olive-oil soap bar resting on pale linen with pearly floating bubbles.",
-        "tr": "Açık keten bez üstünde inci köpükleriyle duran geleneksel yeşil zeytinyağlı sabun."
+        "tr": "Açık keten bez üstünde inci köpükleriyle duran geleneksel yeşil zeytinyağlı sabun.",
+        "de": "Ein grünes Stück Olivenölseife auf hellem Leinen, umgeben von feinen Seifenblasen."
       },
       "tiles": [
         0

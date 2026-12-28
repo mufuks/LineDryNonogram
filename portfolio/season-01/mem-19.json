@@ -7,25 +7,30 @@
   "category": "memory",
   "title": {
     "en": "Knitted House Slipper",
-    "tr": "Örgü Ev Terliği"
+    "tr": "Örgü Ev Terliği",
+    "de": "Gestrickter Pantoffel"
   },
   "subtitle": {
     "en": "Waiting by the upstairs door",
-    "tr": "Üst kat kapısında bekleyen"
+    "tr": "Üst kat kapısında bekleyen",
+    "de": "Wartet an der Wohnungstür"
   },
   "hemTicket": {
     "en": "Hand-knitted in sage wool with an ochre toe cap, always lined up neatly at the parlor threshold.",
-    "tr": "Adaçayı yününden hardal burunlu el örgüsü terlik; salon eşiğinde hep düzgünce yan yana dururdu."
+    "tr": "Adaçayı yününden hardal burunlu el örgüsü terlik; salon eşiğinde hep düzgünce yan yana dururdu.",
+    "de": "Aus salbeigrüner Wolle mit ockerfarbener Spitze handgestrickt, stets ordentlich an der Schwelle geparkt."
   },
   "storyDetails": [
     {
       "label": {
         "en": "Threshold Slipper",
-        "tr": "Eşik Terliği"
+        "tr": "Eşik Terliği",
+        "de": "Hauspantoffel"
       },
       "description": {
         "en": "A cozy sage-green hand-knitted wool slipper accented with warm ochre cuff and toe.",
-        "tr": "Hardal bilekli ve burunlu, yumuşak adaçayı yeşili el örgüsü ev terliği."
+        "tr": "Hardal bilekli ve burunlu, yumuşak adaçayı yeşili el örgüsü ev terliği.",
+        "de": "Ein gemütlicher salbeigrüner Strickpantoffel mit warm ockerfarbenem Rand und Spitze."
       },
       "tiles": [
         0
