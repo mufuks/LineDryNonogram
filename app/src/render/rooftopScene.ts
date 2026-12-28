@@ -100,6 +100,7 @@ export class RooftopScene {
   private running = false;
   private reducedMotion = false;
   private readonly thumbCache = new Map<string, SlotVisualCache>();
+  private unsolvedClothCache: { focused: HTMLCanvasElement; normal: HTMLCanvasElement } | null = null;
   private readonly slotRects = new Map<string, { x: number; y: number; w: number; h: number }>();
   private readonly poleSlots: number[];
   private resizeObserver: ResizeObserver | null = null;
@@ -408,6 +409,7 @@ export class RooftopScene {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.thumbCache.clear();
+    this.unsolvedClothCache = null;
   }
 
   private stepPhysics(): void {
@@ -516,6 +518,7 @@ export class RooftopScene {
     }
 
     // 3. Natural twisted clothesline cord anchored directly between antenna poles
+    const tSec = nowMs / 1000;
     const firstWireX = centerScreenX + this.poleSlots[0]! * SLOT_SPACING - this.scrollX;
     const lastWireX = centerScreenX + this.poleSlots[this.poleSlots.length - 1]! * SLOT_SPACING - this.scrollX;
     const drawStartX = Math.max(-24, firstWireX);
@@ -528,7 +531,7 @@ export class RooftopScene {
     ctx.beginPath();
     for (let i = 0; i <= wireSamples; i++) {
       const wx = lerp(drawStartX, drawEndX, i / wireSamples);
-      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY) + 1.5;
+      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY, tSec) + 1.5;
       if (i === 0) ctx.moveTo(wx, wy);
       else ctx.lineTo(wx, wy);
     }
@@ -539,7 +542,7 @@ export class RooftopScene {
     ctx.beginPath();
     for (let i = 0; i <= wireSamples; i++) {
       const wx = lerp(drawStartX, drawEndX, i / wireSamples);
-      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY);
+      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY, tSec);
       if (i === 0) ctx.moveTo(wx, wy);
       else ctx.lineTo(wx, wy);
     }
@@ -547,7 +550,6 @@ export class RooftopScene {
 
     // 4. Hanging textiles, memories & locked linen bundles on the line
     this.slotRects.clear();
-    const tSec = nowMs / 1000;
 
     for (let i = 0; i < this.orderedEntries.length; i++) {
       const entry = this.orderedEntries[i]!;
@@ -560,9 +562,7 @@ export class RooftopScene {
           ? 'active'
           : 'locked';
       const isFocused = entry.id === this.focusedPieceId;
-      const wireY = this.getWireYAtScreenX(screenX, centerScreenX, lineBaseY);
-      const swayAmp = this.reducedMotion ? 0 : isFocused ? 0.016 : 0.026;
-      const swayAngle = Math.sin(tSec * 1.15 + i * 0.78) * swayAmp;
+      const wireY = this.getWireYAtScreenX(screenX, centerScreenX, lineBaseY, tSec);
 
       const isMemory = entry.kind === 'memory';
       const aspect = entry.dimensions.width / entry.dimensions.height;
@@ -582,37 +582,30 @@ export class RooftopScene {
 
       ctx.save();
       ctx.translate(screenX, wireY);
-      ctx.rotate(swayAngle);
 
       if (access === 'locked') {
-        this.drawLockedBundle(ctx, drawW, drawH, entry.orderIndex, isMemory, isFocused);
-      } else if (isMemory && access !== 'completed') {
-        this.drawUnsolvedMemoryCloth(ctx, drawW, drawH, isFocused);
-      } else {
-        // Warm soft drop shadow behind hanging woven textile
+        // Twine-tied linen bundles are rigid packets, so they take a soft gust-driven pendulum sway
+        const gust = this.reducedMotion ? 0 : 0.55 + 0.45 * Math.sin(tSec * 0.62 - i * 0.68);
+        const bundleAngle = this.reducedMotion
+          ? 0
+          : (isFocused ? 0.014 : 0.022) * gust * Math.sin(tSec * 1.35 - i * 0.72) + 0.012 * gust;
         ctx.save();
-        ctx.shadowColor = isFocused ? 'rgba(58, 45, 40, 0.28)' : 'rgba(58, 45, 40, 0.16)';
-        ctx.shadowBlur = isFocused ? 14 : 8;
-        ctx.shadowOffsetX = 4;
-        ctx.shadowOffsetY = 8;
-
+        ctx.rotate(bundleAngle);
+        this.drawLockedBundle(ctx, drawW, drawH, entry.orderIndex, isMemory, isFocused);
+        ctx.restore();
+      } else if (isMemory && access !== 'completed') {
+        const clothCanvas = this.getUnsolvedMemoryCanvas(isFocused);
+        this.drawFlutteringCloth(ctx, clothCanvas, drawW, drawH, i, tSec, true, false, false);
+      } else {
         const mini = this.getSlotMiniCanvas(entry, access);
         if (mini) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(mini, -drawW / 2, 5, drawW, drawH);
+          this.drawFlutteringCloth(ctx, mini, drawW, drawH, i, tSec, isMemory, isFocused, true);
         } else {
           this.drawRawPlaceholderCloth(ctx, drawW, drawH, isFocused);
         }
-        ctx.restore();
-
-        if (isFocused) {
-          ctx.strokeStyle = 'rgba(212, 158, 70, 0.85)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(-drawW / 2 - 2, 3, drawW + 4, drawH + 4);
-        }
       }
 
-      // Hand-painted wooden clothespins gripping the wire & textile hem
+      // Hand-painted wooden clothespins remain firmly anchored on the clothesline wire
       if (isMemory) {
         this.drawClothespin(ctx, 0);
       } else {
@@ -627,14 +620,182 @@ export class RooftopScene {
     ctx.restore();
   }
 
-  private getWireYAtScreenX(screenX: number, centerScreenX: number, baseY: number): number {
+  private sampleClothWind(
+    slotIndex: number,
+    tSec: number,
+    v: number,
+    isMemory: boolean,
+  ): { dx: number; scaleX: number; shade: number } {
+    if (this.reducedMotion || v <= 0.001) {
+      return { dx: 0, scaleX: 1, shade: 0 };
+    }
+    // Traveling rooftop breeze drifting left-to-right across neighboring textiles
+    const gust = 0.56 + 0.44 * Math.sin(tSec * 0.62 - slotIndex * 0.68);
+    // Top hem (v=0) stays taut under clothespins; lower skirt billows organically (v^1.55)
+    const flex = Math.pow(v, 1.55);
+    const freq1 = isMemory ? 2.25 : 1.65;
+    const freq2 = isMemory ? 4.05 : 3.0;
+    const phase = tSec * freq1 - v * 2.75 - slotIndex * 0.85;
+    const primary = Math.sin(phase);
+    const ripple = Math.sin(tSec * freq2 - v * 4.6 + slotIndex * 1.15);
+    const amp = (isMemory ? 4.4 : 5.6) * gust;
+    const breezeLean = (isMemory ? 1.8 : 2.5) * gust;
+    const dx = flex * (breezeLean + (primary + 0.32 * ripple) * amp);
+    const foldSlope = Math.cos(phase);
+    const scaleX = 1 - flex * Math.abs(foldSlope) * 0.032;
+    const shade = flex * foldSlope * gust * 0.068;
+    return { dx, scaleX, shade };
+  }
+
+  private drawFlutteringCloth(
+    ctx: CanvasRenderingContext2D,
+    source: HTMLCanvasElement,
+    drawW: number,
+    drawH: number,
+    slotIndex: number,
+    tSec: number,
+    isMemory: boolean,
+    drawFocusBorder: boolean,
+    pixelated: boolean,
+  ): void {
+    const topY = 5;
+    const strips = this.reducedMotion ? 1 : isMemory ? 10 : 14;
+    const srcW = source.width;
+    const srcH = source.height;
+
+    // 1. Soft billowing drop shadow traced slightly behind the fluttering fabric
+    const midWind = this.sampleClothWind(slotIndex, tSec, 0.55, isMemory);
+    const botWind = this.sampleClothWind(slotIndex, tSec, 1.0, isMemory);
+    ctx.save();
+    ctx.fillStyle = drawFocusBorder ? 'rgba(58, 45, 40, 0.16)' : 'rgba(58, 45, 40, 0.11)';
+    ctx.beginPath();
+    ctx.moveTo(-drawW / 2 + 4, topY + 6);
+    ctx.lineTo(drawW / 2 + 4, topY + 6);
+    ctx.quadraticCurveTo(
+      drawW / 2 + midWind.dx + 6,
+      topY + drawH * 0.52 + 8,
+      drawW / 2 + botWind.dx + 6,
+      topY + drawH + 9,
+    );
+    ctx.lineTo(-drawW / 2 + botWind.dx + 5, topY + drawH + 9);
+    ctx.quadraticCurveTo(
+      -drawW / 2 + midWind.dx + 5,
+      topY + drawH * 0.52 + 8,
+      -drawW / 2 + 4,
+      topY + 6,
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Strip-sliced organic wind-wave rendering (top hem pinned taut, lower cloth ripples)
+    ctx.save();
+    ctx.imageSmoothingEnabled = !pixelated;
+    const leftPts: Array<{ x: number; y: number }> = [];
+    const rightPts: Array<{ x: number; y: number }> = [];
+
+    for (let s = 0; s < strips; s++) {
+      const v0 = s / strips;
+      const v1 = (s + 1) / strips;
+      const vMid = (v0 + v1) * 0.5;
+      const wind = this.sampleClothWind(slotIndex, tSec, vMid, isMemory);
+
+      const sy = v0 * srcH;
+      const sh = Math.max(1, (v1 - v0) * srcH);
+      const dy = topY + v0 * drawH;
+      const dh = (v1 - v0) * drawH + (s < strips - 1 ? 0.85 : 0);
+      const stripW = drawW * wind.scaleX;
+      const dx = -stripW / 2 + wind.dx;
+
+      ctx.drawImage(source, 0, sy, srcW, sh, dx, dy, stripW, dh);
+
+      // Delicate sunlit / shaded cloth-fold glaze traveling down the billowing fabric
+      if (Math.abs(wind.shade) > 0.006) {
+        ctx.fillStyle =
+          wind.shade > 0
+            ? `rgba(255, 250, 238, ${wind.shade.toFixed(3)})`
+            : `rgba(42, 34, 30, ${(-wind.shade * 0.85).toFixed(3)})`;
+        ctx.fillRect(dx, dy, stripW, dh);
+      }
+
+      if (drawFocusBorder) {
+        if (s === 0) {
+          leftPts.push({ x: -drawW / 2 - 1.5, y: topY - 1 });
+          rightPts.push({ x: drawW / 2 + 1.5, y: topY - 1 });
+        }
+        leftPts.push({ x: dx - 1.5, y: dy + dh * 0.5 });
+        rightPts.push({ x: dx + stripW + 1.5, y: dy + dh * 0.5 });
+        if (s === strips - 1) {
+          leftPts.push({ x: dx - 1.5, y: topY + drawH + 1 });
+          rightPts.push({ x: dx + stripW + 1.5, y: topY + drawH + 1 });
+        }
+      }
+    }
+
+    // 3. Focused warm-ochre border curving organically along the fluttering hem
+    if (drawFocusBorder && leftPts.length > 1) {
+      ctx.strokeStyle = 'rgba(212, 158, 70, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(leftPts[0]!.x, leftPts[0]!.y);
+      for (let k = 1; k < leftPts.length; k++) {
+        ctx.lineTo(leftPts[k]!.x, leftPts[k]!.y);
+      }
+      for (let k = rightPts.length - 1; k >= 0; k--) {
+        ctx.lineTo(rightPts[k]!.x, rightPts[k]!.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private getUnsolvedMemoryCanvas(isFocused: boolean): HTMLCanvasElement {
+    if (!this.unsolvedClothCache) {
+      const make = (focused: boolean): HTMLCanvasElement => {
+        const size = 96;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const g = c.getContext('2d');
+        if (g) {
+          g.fillStyle = '#f2eadb';
+          g.fillRect(0, 0, size, size);
+          g.strokeStyle = focused ? '#d49e46' : '#b8aa92';
+          g.lineWidth = focused ? 3 : 2;
+          g.strokeRect(1.5, 1.5, size - 3, size - 3);
+          g.strokeStyle = 'rgba(40, 61, 79, 0.34)';
+          g.lineWidth = 1.5;
+          g.setLineDash([4, 4]);
+          g.strokeRect(12, 12, size - 24, size - 24);
+          g.setLineDash([]);
+          g.fillStyle = '#a83c2c';
+          g.beginPath();
+          g.arc(size / 2, size / 2, 5.2, 0, Math.PI * 2);
+          g.fill();
+        }
+        return c;
+      };
+      this.unsolvedClothCache = { focused: make(true), normal: make(false) };
+    }
+    return isFocused ? this.unsolvedClothCache.focused : this.unsolvedClothCache.normal;
+  }
+
+  private getWireYAtScreenX(
+    screenX: number,
+    centerScreenX: number,
+    baseY: number,
+    tSec: number = 0,
+  ): number {
     const slotCoord = (screenX - centerScreenX + this.scrollX) / SLOT_SPACING;
     for (let i = 0; i < this.poleSlots.length - 1; i++) {
       const a = this.poleSlots[i]!;
       const b = this.poleSlots[i + 1]!;
       if (slotCoord <= b || i === this.poleSlots.length - 2) {
         const local = Math.max(0, Math.min(1, (slotCoord - a) / (b - a)));
-        return baseY + Math.sin(local * Math.PI) * 14;
+        const breathe = this.reducedMotion ? 0 : Math.sin(tSec * 0.85 - i * 0.7) * 1.25;
+        return baseY + Math.sin(local * Math.PI) * (14 + breathe);
       }
     }
     return baseY;
@@ -830,36 +991,6 @@ export class RooftopScene {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`#${orderIndex}`, 0, 4 + h * 0.5);
-  }
-
-  private drawUnsolvedMemoryCloth(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    isFocused: boolean,
-  ): void {
-    ctx.save();
-    ctx.shadowColor = isFocused ? 'rgba(58, 45, 40, 0.26)' : 'rgba(58, 45, 40, 0.16)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetX = 3;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = '#f2eadb';
-    ctx.fillRect(-w / 2, 5, w, h);
-    ctx.restore();
-
-    ctx.strokeStyle = isFocused ? '#d49e46' : '#b8aa92';
-    ctx.lineWidth = isFocused ? 2 : 1.2;
-    ctx.strokeRect(-w / 2 + 0.5, 5.5, w - 1, h - 1);
-
-    ctx.strokeStyle = 'rgba(40, 61, 79, 0.32)';
-    ctx.setLineDash([3, 3]);
-    ctx.strokeRect(-w / 2 + 9, 14, w - 18, h - 18);
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = '#a83c2c';
-    ctx.beginPath();
-    ctx.arc(0, 5 + h / 2, 4, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   private drawRawPlaceholderCloth(

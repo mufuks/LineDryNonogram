@@ -13,6 +13,7 @@ from tools.grid_utils import (
     slice_tile_bits,
     stamp_ascii,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.palette import (
@@ -141,6 +142,44 @@ class TestPaletteAndGrid(unittest.TestCase):
         self.assertTrue(c1.startswith("sha256:"))
         self.assertEqual(c1, c2)
         self.assertNotEqual(c1, c3)
+
+    def test_tighten_giant_empty_lines_respects_cutouts_and_protected_cells(self):
+        # 10x10 tile with 2 empty rows (0 and 9); row 0 contains 'X' cutouts so row 9 gets stitched
+        cg = [
+            "XXXddddddd",
+            "RRdddddddd",
+            "RRRddddddd",
+            "RRRRdddddd",
+            "RRRRRddddd",
+            "RRRRRRdddd",
+            "RRRRRRRddd",
+            "RRRRRRRRdd",
+            "RRRRRRRRRd",
+            "dddddddddd",
+        ]
+        mask = [
+            "0000000000",
+            "1100000000",
+            "1110000000",
+            "1111000000",
+            "1111100000",
+            "1111110000",
+            "1111111000",
+            "1111111100",
+            "1111111110",
+            "0000000000",
+        ]
+        protected = {(4, 9), (5, 9)}
+        tightened = tighten_giant_empty_lines(cg, mask, protected_cells=protected)
+        empty_rows = sum(1 for row in tightened if "1" not in row)
+        empty_cols = sum(1 for c in range(10) if all(tightened[r][c] == "0" for r in range(10)))
+        self.assertLessEqual(empty_rows, 1)
+        self.assertLessEqual(empty_cols, 1)
+        # Cutouts and protected cells stay strictly '0'
+        for x in (0, 1, 2):
+            self.assertEqual(tightened[0][x], "0")
+        for px, py in protected:
+            self.assertEqual(tightened[py][px], "0")
 
 
 if __name__ == "__main__":

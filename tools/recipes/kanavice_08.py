@@ -9,6 +9,7 @@ from tools.grid_utils import (
     set_px,
     stamp_ascii,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -191,13 +192,23 @@ def build_kanavice_08() -> PieceSpec:
     overrides[(35, 5)] = "0"  # crisp hollow needle eye!
 
     color_grid = to_strings(g)
+    # Activate short top & bottom woven linen fringes ('w') in monochrome
+    for x in range(1, width - 1, 2):
+        for sy in (0, height - 1):
+            if (x, sy) not in overrides and color_grid[sy][x] == "w":
+                overrides[(x, sy)] = "1"
     dark_keys = {"R", "r", "P", "S", "s", "G", "o", "t", "D", "b"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    protected_story = {
+        (7, 41), (10, 41), (7, 42), (8, 42), (10, 42), (11, 42), (7, 43), (11, 43),
+        (35, 5),
+    }
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask, protected_cells=protected_story)
 
     return PieceSpec(
         id="kanavice-08",
         season=1,
-        order_index=11,
+        order_index=18,
         kind="giant_textile",
         category="embroidery",
         title={"en": "Embroidered Linen Runner", "tr": "Kanaviçe Keten Masa Örtüsü"},

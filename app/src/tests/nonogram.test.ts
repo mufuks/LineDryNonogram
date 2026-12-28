@@ -12,6 +12,7 @@ import {
   extractTargetBits,
   findSoftCheckConflicts,
   initializeTileGrid,
+  isLineOverflow,
   isTileSolved,
   resolveDragAction,
   serializeGrid,
@@ -112,23 +113,30 @@ describe('10x10 nonogram engine', () => {
     expect(pureCrossedStatus.rowsComplete[0]).toBe(true);
   });
 
-  it('applies Soft-Touch gentle rejection and halts drag without overwriting opposite states (Review Focus #2)', () => {
+  it('applies Soft-Touch gentle rejection without auto-marking X and halts drag without overwriting opposite states (Review Focus #2)', () => {
     const bits = makeBitsFromRows(SAMPLE_MASK_ROWS);
     const tile = makeTileFromBits(bits);
     const grid = initializeTileGrid(tile, { solveMode: 'soft', autoCross: true });
 
-    // Wrong fill on target 0 cell -> gentle reject, auto-marks X, halts drag
+    // Wrong fill on target 0 cell -> gentle reject, leaves empty (0) instead of giving a free X, halts drag
     const wrongFill = applyCellAction(grid, bits, tile, 1, 4, 'fill', {
       solveMode: 'soft',
       autoCross: true,
     });
     expect(wrongFill.rejected).toBe(true);
     expect(wrongFill.haltDrag).toBe(true);
-    expect(wrongFill.changed).toBe(true);
-    expect(wrongFill.grid[1]?.[4]).toBe(2);
+    expect(wrongFill.changed).toBe(false);
+    expect(wrongFill.grid[1]?.[4]).toBe(0);
 
-    // Drag protection: fill over existing X (2) is a silent no-op
-    const fillOverCross = applyCellAction(wrongFill.grid, bits, tile, 1, 4, 'fill', {
+    // Explicit cross on empty cell places X (2), then drag protection prevents fill over existing X
+    const explicitCross = applyCellAction(wrongFill.grid, bits, tile, 1, 4, 'cross', {
+      solveMode: 'soft',
+      autoCross: true,
+    });
+    expect(explicitCross.changed).toBe(true);
+    expect(explicitCross.grid[1]?.[4]).toBe(2);
+
+    const fillOverCross = applyCellAction(explicitCross.grid, bits, tile, 1, 4, 'fill', {
       solveMode: 'soft',
       autoCross: true,
     });
@@ -323,5 +331,20 @@ describe('10x10 nonogram engine', () => {
     // [0] clue line follows lineComplete flag cleanly
     expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0], false)).toEqual([false]);
     expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [0], true)).toEqual([true]);
+  });
+
+  it('detects mathematical clue overflow in Pure mode without peeking at target solution', () => {
+    // Valid partial fills do not overflow
+    expect(isLineOverflow([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], [2, 3])).toBe(false);
+    // Single contiguous run exceeding max clue (4 > 3) overflows
+    expect(isLineOverflow([1, 1, 1, 1, 0, 0, 0, 0, 0, 0], [2, 3])).toBe(true);
+    // Total filled exceeding sum of clues (6 > 5) overflows
+    expect(isLineOverflow([1, 1, 0, 1, 1, 1, 0, 1, 0, 0], [2, 3])).toBe(true);
+    // Any filled cell on a [0] line overflows
+    expect(isLineOverflow([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0])).toBe(true);
+    expect(isLineOverflow([0, 0, 2, 0, 0, 0, 0, 0, 0, 0], [0])).toBe(false);
+    // Fully resolved (no 0 cells left) yet wrong clue pattern overflows
+    expect(isLineOverflow([1, 1, 1, 2, 1, 1, 2, 2, 2, 2], [2, 3])).toBe(true);
+    expect(isLineOverflow([1, 1, 2, 1, 1, 1, 2, 2, 2, 2], [2, 3])).toBe(false);
   });
 });

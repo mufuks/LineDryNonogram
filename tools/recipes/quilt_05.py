@@ -10,6 +10,7 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_ascii,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -463,14 +464,24 @@ def build_quilt_05() -> PieceSpec:
                 overrides[(px, py)] = "0"
 
     color_grid = to_strings(g)
+    # Delicate running-stitch ticks along tile seams (r=9 / c=9) for blocks that have natural interior breathing lanes
+    for tx_s, ty_s in ((1, 0), (2, 0), (4, 0), (1, 2), (2, 3), (2, 4)):
+        sy = ty_s * 10 + 9
+        for dx in (1, 3, 5, 7):
+            overrides[(tx_s * 10 + dx, sy)] = "1"
+    for tx_s, ty_s in ((0, 1), (1, 2), (2, 4)):
+        sx = tx_s * 10 + 9
+        for dy in (1, 3, 5, 7):
+            overrides[(sx, ty_s * 10 + dy)] = "1"
     # Dyed cloth grounds (B, b, s, r, d, f) = '0'; bright stitched patchwork motifs (R, P, W, w, G, o, g, t, S, F) = '1'!
     dark_keys = {"R", "P", "W", "w", "G", "o", "g", "t", "S", "F"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask)
 
     return PieceSpec(
         id="quilt-05",
         season=1,
-        order_index=13,
+        order_index=21,
         kind="giant_textile",
         category="quilt",
         title={"en": "Grand Patchwork Quilt", "tr": "Büyük Kırkyama Yorgan"},

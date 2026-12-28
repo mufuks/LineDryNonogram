@@ -16,7 +16,7 @@ from tools.solver import PieceSpec
 
 
 def load_season_01_specs() -> list[PieceSpec]:
-    """Return all 18 Season 1 piece specs sorted by order_index (1..18)."""
+    """Return all 28 Season 1 piece specs sorted by order_index (1..28)."""
     specs: list[PieceSpec] = [
         build_runner_01(),
         build_cat_rug_02(),

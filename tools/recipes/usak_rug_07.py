@@ -9,6 +9,7 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_ascii,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -161,19 +162,23 @@ def build_usak_rug_07() -> PieceSpec:
     stamp_ascii(g, 0, 55, frayed_corner)
 
     overrides: dict[tuple[int, int], str] = {}
-    # Crisp monochrome breathing details: 1px ivory ('0') guard pinstripes separating outer guard, sage border & field!
+    # Crisp monochrome breathing details: beaded ivory guard pinstripes (7px vine ties) separating outer guard, sage border & field!
     for x in range(3, width - 3):
-        overrides[(x, 4)] = "0"
-        overrides[(x, height - 5)] = "0"
+        bead = "1" if x % 7 == 0 else "0"
+        overrides[(x, 4)] = bead
+        overrides[(x, height - 5)] = bead
     for y in range(4, height - 4):
-        overrides[(3, y)] = "0"
-        overrides[(width - 4, y)] = "0"
+        bead = "1" if y % 7 == 0 else "0"
+        overrides[(3, y)] = bead
+        overrides[(width - 4, y)] = bead
     for x in range(9, width - 9):
-        overrides[(x, 10)] = "0"
-        overrides[(x, height - 11)] = "0"
+        bead = "1" if x % 7 == 3 else "0"
+        overrides[(x, 10)] = bead
+        overrides[(x, height - 11)] = bead
     for y in range(10, height - 10):
-        overrides[(9, y)] = "0"
-        overrides[(width - 10, y)] = "0"
+        bead = "1" if y % 7 == 3 else "0"
+        overrides[(9, y)] = bead
+        overrides[(width - 10, y)] = bead
     # Hollow corner eyelets inside the 4 border corners
     for cx_c, cy_c in ((6, 7), (43, 7), (6, 52), (43, 52)):
         set_px(g, cx_c, cy_c, "R")
@@ -212,8 +217,20 @@ def build_usak_rug_07() -> PieceSpec:
         overrides[(x, 56)] = "1"
 
     base_color_grid = to_strings(g)
+    # Woven overlock stitch along outer walnut selvedge (skipping frayed bottom-left corner)
+    for y in range(2, height - 2):
+        if y < 55 and (1, y) not in overrides and base_color_grid[y][1] != "X":
+            overrides[(1, y)] = "1" if y % 3 != 0 else "0"
+        if (width - 2, y) not in overrides and base_color_grid[y][width - 2] != "X":
+            overrides[(width - 2, y)] = "1" if y % 3 != 0 else "0"
+    for x in range(1, width - 1):
+        if (x, 2) not in overrides and base_color_grid[2][x] != "X":
+            overrides[(x, 2)] = "1" if x % 3 != 0 else "0"
+        if x >= 10 and (x, height - 3) not in overrides and base_color_grid[height - 3][x] != "X":
+            overrides[(x, height - 3)] = "1" if x % 3 != 0 else "0"
     dark_keys = {"W", "w", "G", "o", "B", "S"}
     solve_mask = derive_solve_mask(base_color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(base_color_grid, solve_mask)
 
     # === LIVING DETAIL 1: Diagonal Afternoon Window Sunbeam (Preserving breathtaking sunlit Color artwork!) ===
     def in_sunbeam(x: int, y: int) -> bool:
@@ -250,7 +267,7 @@ def build_usak_rug_07() -> PieceSpec:
     return PieceSpec(
         id="usak-rug-07",
         season=1,
-        order_index=9,
+        order_index=15,
         kind="giant_textile",
         category="carpet",
         title={"en": "Sunlit Usak Carpet", "tr": "Güneş Vuran Uşak Halısı"},

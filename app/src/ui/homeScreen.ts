@@ -193,6 +193,7 @@ export class HomeScreen implements ScreenView {
         .map((entry) => {
           const acc = getPieceAccessState(this.ctx.manifest, save, entry.id, unlocked);
           const cls = ['home-dot'];
+          if (entry.kind === 'giant_textile') cls.push('giant');
           if (acc === 'completed') cls.push('done');
           if (entry.id === this.focusedPieceId) cls.push('active');
           return `<button type="button" class="${cls.join(' ')}" data-dot-piece="${escapeHtml(entry.id)}" aria-label="#${entry.orderIndex}"></button>`;

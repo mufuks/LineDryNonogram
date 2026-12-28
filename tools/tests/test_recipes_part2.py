@@ -11,7 +11,7 @@ class TestRecipesPart2(unittest.TestCase):
     def test_lace_03_50x50_passes_all_gates_with_yarn_shift_and_four_corner_props(self):
         spec = build_lace_03()
         self.assertEqual(spec.id, "lace-03")
-        self.assertEqual(spec.order_index, 5)
+        self.assertEqual(spec.order_index, 9)
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"lace-03 failed: {errors}")
         self.assertIsNotNone(compiled)
@@ -49,7 +49,7 @@ class TestRecipesPart2(unittest.TestCase):
     def test_folded_rug_04_40x60_passes_all_gates_with_folded_corner_key_and_envelope(self):
         spec = build_folded_rug_04()
         self.assertEqual(spec.id, "folded-rug-04")
-        self.assertEqual(spec.order_index, 7)
+        self.assertEqual(spec.order_index, 12)
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"folded-rug-04 failed: {errors}")
         self.assertIsNotNone(compiled)
@@ -79,7 +79,7 @@ class TestRecipesPart2(unittest.TestCase):
     def test_quilt_05_60x60_passes_all_gates_with_36_distinct_tiles_and_apartment(self):
         spec = build_quilt_05()
         self.assertEqual(spec.id, "quilt-05")
-        self.assertEqual(spec.order_index, 13)
+        self.assertEqual(spec.order_index, 21)
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"quilt-05 failed: {errors}")
         self.assertIsNotNone(compiled)
@@ -104,7 +104,7 @@ class TestRecipesPart2(unittest.TestCase):
     def test_family_carpet_06_50x70_passes_all_gates_with_pillar_cutout_and_slippers(self):
         spec = build_family_carpet_06()
         self.assertEqual(spec.id, "family-carpet-06")
-        self.assertEqual(spec.order_index, 17)
+        self.assertEqual(spec.order_index, 27)
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"family-carpet-06 failed: {errors}")
         self.assertIsNotNone(compiled)

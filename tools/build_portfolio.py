@@ -1,7 +1,7 @@
 """Generate, verify, and export the Line Dry: Nonogram Season 1 puzzle portfolio.
 
 Usage:
-    python tools/build_portfolio.py            # Verify all 266 tiles and write portfolio/ + viewer/portfolio-bundle.js
+    python tools/build_portfolio.py            # Verify all 276 tiles and write portfolio/ + viewer/portfolio-bundle.js
     python tools/build_portfolio.py --verify   # Run all verification gates without writing files
 """
 

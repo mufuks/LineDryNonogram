@@ -289,6 +289,9 @@ export class PieceScreen implements ScreenView {
       zoomBtn.setAttribute('aria-label', this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'));
     }
 
+    const well = this.root.querySelector<HTMLElement>('.textile-well');
+    well?.classList.toggle('zoomed', this.zoomed && !isMemory);
+
     // 2. Update canvas & recommended tile highlight without resetting .textile-well scroll
     this.renderCanvasOnly();
     const recIdx =
@@ -338,7 +341,7 @@ export class PieceScreen implements ScreenView {
       }
     }
 
-    // 4. Update discovered story pills slot
+    // 4. Update discovered story pills slot (compact single-row bar)
     const storySlot = this.root.querySelector('#piece-story-slot');
     if (storySlot) {
       if (piece.storyDetails.length > 0) {
@@ -351,29 +354,31 @@ export class PieceScreen implements ScreenView {
             : null;
         storySlot.innerHTML = `
           <div class="story-bar">
-            <div class="story-bar-head">
-              ${escapeHtml(
-                t(lang, 'discoveredStoriesCount', {
-                  found: discoveredList.length,
-                  total: piece.storyDetails.length,
-                }),
-              )}
+            <div class="story-bar-row">
+              <span class="story-bar-head">
+                ${escapeHtml(
+                  t(lang, 'discoveredStoriesCount', {
+                    found: discoveredList.length,
+                    total: piece.storyDetails.length,
+                  }),
+                )}
+              </span>
+              ${
+                discoveredList.length > 0
+                  ? `<div class="story-pills">
+                      ${discoveredList
+                        .map(
+                          ({ sd, idx }) => `
+                          <button class="story-pill ${this.activeStoryIdx === idx ? 'active' : ''}" data-story-idx="${idx}">
+                            ✦ ${escapeHtml(sd.label[lang])}
+                          </button>
+                        `,
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
             </div>
-            ${
-              discoveredList.length > 0
-                ? `<div class="story-pills">
-                    ${discoveredList
-                      .map(
-                        ({ sd, idx }) => `
-                        <button class="story-pill ${this.activeStoryIdx === idx ? 'active' : ''}" data-story-idx="${idx}">
-                          ✦ ${escapeHtml(sd.label[lang])}
-                        </button>
-                      `,
-                      )
-                      .join('')}
-                  </div>`
-                : ''
-            }
             ${
               activeStory
                 ? `<div class="story-desc-box">${escapeHtml(activeStory.description[lang])}</div>`
@@ -395,19 +400,17 @@ export class PieceScreen implements ScreenView {
       }
     }
 
-    // 5. Update stitched hem ticket slot
+    // 5. Update stitched hem ticket slot (only occupies space once unlocked/completed!)
     const hemSlot = this.root.querySelector('#piece-hem-slot');
     if (hemSlot) {
-      hemSlot.innerHTML = `
-        <div class="hem-ticket-card">
-          <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
-          ${
-            meta.showHemTicket
-              ? `<p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>`
-              : `<p class="hem-ticket-locked">${escapeHtml(t(lang, 'hemTicketLockedHint'))}</p>`
-          }
-        </div>
-      `;
+      hemSlot.innerHTML = meta.showHemTicket
+        ? `
+          <div class="hem-ticket-card">
+            <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
+            <p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>
+          </div>
+        `
+        : '';
     }
 
     // 6. Update footer action slot

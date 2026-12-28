@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-15",
+  "season": 1,
+  "orderIndex": 14,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Copper Coffee Pot",
+    "tr": "Bakır Cezve"
+  },
+  "subtitle": {
+    "en": "Afternoon sunbeam brew",
+    "tr": "İkindi güneşinde kahve"
+  },
+  "hemTicket": {
+    "en": "Set on low flame while the afternoon light slides across the crimson Usak carpet.",
+    "tr": "İkindi güneşi kırmızı Uşak halısından kayarken kısık ateşte pişen bakır cezve."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Hammered Cezve",
+        "tr": "Dövme Cezve"
+      },
+      "description": {
+        "en": "A flared hammered copper cezve with a dark wood handle and wisp of warm steam.",
+        "tr": "Ahşap saplı, ince buharı tüten dövme bakır kahve cezvesi."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBWBBBBB",
+    "BBBWBWBBBB",
+    "BBCCCCCCBB",
+    "BBBCCCCBBB",
+    "BBCCtCCFFd",
+    "BBCtttCFfd",
+    "BBCtttCBBB",
+    "BBcCCCCBBB",
+    "BBccccccBB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000100000",
+    "0001010000",
+    "0011111100",
+    "0001111000",
+    "0011011111",
+    "0010001111",
+    "0010001000",
+    "0011111000",
+    "0011111100",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          0
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          7
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ]
+      ],
+      "fillPercent": 38,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:9999da81edc8f95f36ec6d4822907783a5f6ebdbe38d0adfd000b4d57aec3d60"
+}

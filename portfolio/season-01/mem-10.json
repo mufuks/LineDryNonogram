@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-10",
+  "season": 1,
+  "orderIndex": 1,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Wooden Clothespin",
+    "tr": "Ahşap Mandal"
+  },
+  "subtitle": {
+    "en": "First peg on the morning line",
+    "tr": "Sabah ipinin ilk mandalı"
+  },
+  "hemTicket": {
+    "en": "Smoothed by ten summers of sun and salt breeze; always the first peg clipped on the wire.",
+    "tr": "On yazın güneşiyle pürüzsüzleşmiş; sabah ipe her zaman ilk takılan ahşap mandal."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Morning Peg",
+        "tr": "İlk Mandal"
+      },
+      "description": {
+        "en": "A sun-worn split-wood clothespin with a brass spring clipped onto the rooftop wire.",
+        "tr": "Pirinç yaylı, çatı ipine tutunmuş güneşten rengi açılmış ahşap çamaşır mandalı."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBBBBBBB",
+    "BBBFFBFFBB",
+    "BBBFFBFFBB",
+    "BBBFoBoFBB",
+    "BBBGGGGGBB",
+    "BBBFooBFBB",
+    "BBBFfBfFBB",
+    "wwwFFfFFww",
+    "BBBBFFBBBB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000000000",
+    "0001101100",
+    "0001101100",
+    "0001101100",
+    "0001111100",
+    "0001110100",
+    "0001101100",
+    "1111111111",
+    "0000110000",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          5
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          10
+        ],
+        [
+          2
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          7
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "fillPercent": 37,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:31c777da2f0fca0601f9b172ab3845433948a9931264c32adc34d9d2c7637c60"
+}

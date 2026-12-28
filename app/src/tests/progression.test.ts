@@ -44,31 +44,32 @@ function createMemoryStorage(): StorageAdapter {
 describe('progression, spoiler-free copy gating, and replay isolation', () => {
   const manifest = loadRealManifest();
 
-  it('unlocks pieces sequentially starting at runner-01 (orderIndex 1)', () => {
+  it('unlocks pieces sequentially starting at mem-10 (orderIndex 1) with 2-small-per-giant pacing', () => {
     const save = createDefaultSaveState('tr');
     const unlocked0 = computeUnlockedPieceIds(manifest, save);
 
-    expect(Array.from(unlocked0)).toEqual(['runner-01']);
-    expect(getPieceAccessState(manifest, save, 'runner-01')).toBe('active');
+    expect(Array.from(unlocked0)).toEqual(['mem-10']);
+    expect(getPieceAccessState(manifest, save, 'mem-10')).toBe('active');
     expect(getPieceAccessState(manifest, save, 'mem-01')).toBe('locked');
+    expect(getPieceAccessState(manifest, save, 'runner-01')).toBe('locked');
     expect(getPieceAccessState(manifest, save, 'family-carpet-06')).toBe('locked');
-    expect(getActivePieceId(manifest, save)).toBe('runner-01');
+    expect(getActivePieceId(manifest, save)).toBe('mem-10');
 
-    // Complete runner-01 -> unlocks mem-01 only
-    save.pieces['runner-01'] = {
+    // Complete mem-10 -> unlocks mem-01 only
+    save.pieces['mem-10'] = {
       checksum: manifest.pieces[0]!.checksum,
-      solvedTiles: Array.from({ length: 24 }, (_, i) => i),
-      discoveredStories: [0, 1],
+      solvedTiles: [0],
+      discoveredStories: [0],
       completed: true,
       completedAt: '2026-12-28T10:00:00.000Z',
       drafts: {},
     };
 
     const unlocked1 = computeUnlockedPieceIds(manifest, save);
-    expect(unlocked1.has('runner-01')).toBe(true);
+    expect(unlocked1.has('mem-10')).toBe(true);
     expect(unlocked1.has('mem-01')).toBe(true);
-    expect(unlocked1.has('cat-rug-02')).toBe(false);
-    expect(getPieceAccessState(manifest, save, 'runner-01')).toBe('completed');
+    expect(unlocked1.has('runner-01')).toBe(false);
+    expect(getPieceAccessState(manifest, save, 'mem-10')).toBe('completed');
     expect(getPieceAccessState(manifest, save, 'mem-01')).toBe('active');
     expect(getActivePieceId(manifest, save)).toBe('mem-01');
   });
@@ -76,18 +77,18 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
   it('enforces 3-stage spoiler-free display metadata across locked, active, and completed pieces (Review Focus #4)', () => {
     const save = createDefaultSaveState('tr');
 
-    // 1. Locked finale piece (orderIndex 17): never leaks title or subtitle
+    // 1. Locked finale piece (orderIndex 27): never leaks title or subtitle
     const familyEntry = manifest.pieces.find((p) => p.id === 'family-carpet-06')!;
     const lockedTr = getDisplayMetadata(manifest, familyEntry, save, 'tr');
     const lockedEn = getDisplayMetadata(manifest, familyEntry, save, 'en');
-    expect(lockedTr.title).toBe('Bekleyen Bohça #17');
-    expect(lockedEn.title).toBe('Unclaimed Bundle #17');
+    expect(lockedTr.title).toBe('Bekleyen Bohça #27');
+    expect(lockedEn.title).toBe('Unclaimed Bundle #27');
     expect(lockedTr.showRealArtwork).toBe(false);
     expect(lockedTr.showHemTicket).toBe(false);
 
-    // Unlock up through folded-rug-04 (orderIndex 7)
+    // Unlock up through folded-rug-04 (orderIndex 12)
     for (const p of manifest.pieces) {
-      if (p.orderIndex < 7) {
+      if (p.orderIndex < 12) {
         save.pieces[p.id] = {
           checksum: p.checksum,
           solvedTiles: Array.from({ length: p.tileCount }, (_, i) => i),
@@ -112,26 +113,26 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     expect(activeGiantTr.showRealArtwork).toBe(true);
     expect(activeGiantTr.showHemTicket).toBe(false);
 
-    // 2b. Unlocked unsolved 10x10 memory (mem-01 after completing only runner-01)
+    // 2b. Unlocked unsolved 10x10 memory (mem-01 is Memory #2 after completing mem-10)
     const memSave = createDefaultSaveState('tr');
-    memSave.pieces['runner-01'] = {
+    memSave.pieces['mem-10'] = {
       checksum: manifest.pieces[0]!.checksum,
-      solvedTiles: Array.from({ length: 24 }, (_, i) => i),
-      discoveredStories: [],
+      solvedTiles: [0],
+      discoveredStories: [0],
       completed: true,
       drafts: {},
     };
     const mem01Entry = manifest.pieces.find((p) => p.id === 'mem-01')!;
     const activeMemTr = getDisplayMetadata(manifest, mem01Entry, memSave, 'tr');
     const activeMemEn = getDisplayMetadata(manifest, mem01Entry, memSave, 'en');
-    expect(activeMemTr.title).toBe('Ara Hatıra #1');
+    expect(activeMemTr.title).toBe('Ara Hatıra #2');
     expect(activeMemTr.title.toLowerCase()).not.toContain('sinema');
-    expect(activeMemEn.title).toBe('Memory #1');
+    expect(activeMemEn.title).toBe('Memory #2');
     expect(activeMemEn.title.toLowerCase()).not.toContain('cinema');
     expect(activeMemTr.showRealArtwork).toBe(false);
     expect(activeMemTr.showHemTicket).toBe(false);
 
-    // 3. Completed giant & memory reveal real title, real subtitle, and hemTicket
+    // 3. Completed memory reveals real title, real subtitle, and hemTicket
     memSave.pieces['mem-01'] = {
       checksum: mem01Entry.checksum,
       solvedTiles: [0],
@@ -180,13 +181,13 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
   });
 
   it('keeps replay isolated from saved progress and computes accurate season summary (Review Focus #4)', async () => {
+    const mem10 = loadRealPiece('mem-10');
     const mem01 = loadRealPiece('mem-01');
-    const runner01 = loadRealPiece('runner-01');
     const initial = createDefaultSaveState('en');
-    initial.pieces['runner-01'] = {
-      checksum: runner01.checksum,
-      solvedTiles: Array.from({ length: 24 }, (_, i) => i),
-      discoveredStories: [0, 1],
+    initial.pieces['mem-10'] = {
+      checksum: mem10.checksum,
+      solvedTiles: [0],
+      discoveredStories: [0],
       completed: true,
       completedAt: '2026-12-28T09:00:00.000Z',
       drafts: {},
@@ -194,11 +195,11 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
 
     const store = new GameStore(manifest, initial, createMemoryStorage());
 
-    // Solving mem-01 normally completes it and unlocks cat-rug-02
+    // Solving mem-01 normally completes it and unlocks runner-01 (orderIndex 3)
     const solveResult = store.markTileSolved(mem01, 0, false);
     expect(solveResult.pieceJustCompleted).toBe(true);
     expect(solveResult.newlyDiscoveredStories).toEqual([0]);
-    expect(solveResult.nextUnlockedPieceId).toBe('cat-rug-02');
+    expect(solveResult.nextUnlockedPieceId).toBe('runner-01');
 
     const completedAtBefore = store.getState().pieces['mem-01']?.completedAt;
     expect(completedAtBefore).toBeTruthy();
@@ -213,15 +214,15 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
 
     const summary = computeSeasonSummary(manifest, store.getState());
     expect(summary.completedPieces).toBe(2);
-    expect(summary.totalPieces).toBe(18);
-    expect(summary.solvedTiles).toBe(25);
-    expect(summary.totalTiles).toBe(266);
+    expect(summary.totalPieces).toBe(28);
+    expect(summary.solvedTiles).toBe(2);
+    expect(summary.totalTiles).toBe(276);
     expect(summary.isSeasonComplete).toBe(false);
 
-    // Out-of-bounds tileIndex guard (Review #6): invalid index must not mark cat-rug-02 solved
-    const catRug = loadRealPiece('cat-rug-02');
-    const badRes = store.markTileSolved(catRug, 999, false);
+    // Out-of-bounds tileIndex guard (Review #6): invalid index must not mark runner-01 solved
+    const runner01 = loadRealPiece('runner-01');
+    const badRes = store.markTileSolved(runner01, 999, false);
     expect(badRes.pieceJustCompleted).toBe(false);
-    expect(store.getState().pieces['cat-rug-02']?.solvedTiles ?? []).toEqual([]);
+    expect(store.getState().pieces['runner-01']?.solvedTiles ?? []).toEqual([]);
   });
 });

@@ -244,6 +244,39 @@ class TestLineLogicSolver(unittest.TestCase):
         self.assertIsNone(compiled_8)
         self.assertTrue(any("density" in e.lower() for e in errors_8))
 
+    def test_validate_piece_limits_empty_lines_on_giant_textiles_only(self):
+        # 10x10 tile with 2 empty rows (rows 0 and 9) and 44% fill — uniquely line-logic solvable
+        two_empty_rows = [
+            "0000000000",
+            "1100000000",
+            "1110000000",
+            "1111000000",
+            "1111100000",
+            "1111110000",
+            "1111111000",
+            "1111111100",
+            "1111111110",
+            "0000000000",
+        ]
+        # Standalone 10x10 memory keeps natural margins -> ALLOWED
+        compiled_mem, errs_mem = validate_and_compile_piece(_base_spec(two_empty_rows))
+        self.assertEqual(errs_mem, [])
+        self.assertIsNotNone(compiled_mem)
+
+        # Giant textile 20x10 containing a tile with 2 empty rows -> REJECTED
+        tile_ok = _make_asymmetric_10x10_rows()
+        giant_bad_rows = [a + b for a, b in zip(two_empty_rows, tile_ok)]
+        compiled_gr, errs_gr = validate_and_compile_piece(_base_spec(giant_bad_rows))
+        self.assertIsNone(compiled_gr)
+        self.assertTrue(any("empty [0] lines" in e for e in errs_gr))
+
+        # Giant textile 20x10 containing a tile with 2 empty cols (transpose) -> REJECTED
+        two_empty_cols = ["".join(two_empty_rows[r][c] for r in range(10)) for c in range(10)]
+        giant_bad_cols = [a + b for a, b in zip(two_empty_cols, tile_ok)]
+        compiled_gc, errs_gc = validate_and_compile_piece(_base_spec(giant_bad_cols))
+        self.assertIsNone(compiled_gc)
+        self.assertTrue(any("empty [0] lines" in e for e in errs_gc))
+
 
 if __name__ == "__main__":
     unittest.main()

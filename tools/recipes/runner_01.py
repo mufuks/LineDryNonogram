@@ -9,6 +9,7 @@ from tools.grid_utils import (
     set_px,
     stamp_ascii,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -171,8 +172,8 @@ def build_runner_01() -> PieceSpec:
         "dWddWd...",
         "dWSSWWd..",
         ".dSSSSWd.",
-        "..dSssSSd",
-        "..dSSSSSd",
+        "..dSssSWd",
+        "..dSSSWWd",
         "...ddddd.",
     ]
     stamp_with_shadow(g, 1, 2, slipper, shadow_code="d", shadow_offset=(0, 1))
@@ -226,13 +227,19 @@ def build_runner_01() -> PieceSpec:
     overrides[(30, 55)] = "0"
 
     color_grid = to_strings(g)
+    # Woven overlock stitch along inner walnut selvedge rails (cols 1 & 38) so side edge tiles never have 2 dead [0] cols
+    for y in range(3, height - 3):
+        for sx in (1, width - 2):
+            if (sx, y) not in overrides and color_grid[y][sx] != "X":
+                overrides[(sx, y)] = "1" if y % 5 != 1 else "0"
     dark_keys = {"W", "w", "G", "o", "P", "S", "s"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask)
 
     return PieceSpec(
         id="runner-01",
         season=1,
-        order_index=1,
+        order_index=3,
         kind="giant_textile",
         category="runner",
         title={"en": "Hallway Runner", "tr": "Koridor Yolluğu"},

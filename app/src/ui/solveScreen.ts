@@ -9,6 +9,7 @@ import {
   extractTargetBits,
   findSoftCheckConflicts,
   initializeTileGrid,
+  isLineOverflow,
   resolveDragAction,
   type DragAction,
   type Grid10,
@@ -47,6 +48,7 @@ export class SolveScreen implements ScreenView {
   private clearArmTimer: ReturnType<typeof setTimeout> | null = null;
   private conflictKeys = new Set<string>();
   private hintKey: string | null = null;
+  private pureMismatchNotified = false;
 
   // Axis-locked drag state
   private activePointerId: number | null = null;
@@ -339,14 +341,11 @@ export class SolveScreen implements ScreenView {
     if (result.rejected) {
       this.ctx.audio.playSoftReject();
       this.ctx.haptics.softReject();
-      this.flashCellNudge(r, c);
+      this.flashCellNudge(r, c, this.dragAction === 'fill');
       if (!softTouchTipShownInSession && settings.solveMode === 'soft') {
         softTouchTipShownInSession = true;
-        this.setToast(t(settings.language, 'softTouchFirstTip'), 3400);
+        this.setToast(t(settings.language, 'softTouchFirstTip'), 3800);
       }
-      this.syncCellsAndClues(result.autoCrossedCells);
-      this.persistDraft();
-      this.updateToolbarInPlace();
       if (result.haltDrag) {
         this.releaseDrag();
         return false;
@@ -379,6 +378,7 @@ export class SolveScreen implements ScreenView {
         this.triggerSolvedSequence();
         return false;
       }
+      this.maybeToastPureMismatch(settings.solveMode, settings.language);
       this.persistDraft();
     }
 
@@ -645,12 +645,32 @@ export class SolveScreen implements ScreenView {
     }
   }
 
-  private flashCellNudge(r: number, c: number): void {
+  private maybeToastPureMismatch(solveMode: 'soft' | 'pure', lang: 'en' | 'tr'): void {
+    if (solveMode !== 'pure' || this.pureMismatchNotified) return;
+    let filled = 0;
+    let empty = 0;
+    let targetFilled = 0;
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        const v = this.grid[r]![c]!;
+        if (v === 1) filled += 1;
+        else if (v === 0) empty += 1;
+        if (this.targetBits[r]?.[c]) targetFilled += 1;
+      }
+    }
+    if (empty === 0 || (targetFilled > 0 && filled >= targetFilled)) {
+      this.pureMismatchNotified = true;
+      this.setToast(t(lang, 'pureMismatchHint'), 3600);
+    }
+  }
+
+  private flashCellNudge(r: number, c: number, showRejectX: boolean): void {
     const cell = this.cellEls[r]?.[c];
     if (!cell) return;
-    cell.classList.remove('soft-nudge');
+    const cls = showRejectX ? 'soft-reject-x' : 'soft-nudge';
+    cell.classList.remove('soft-nudge', 'soft-reject-x');
     void cell.offsetWidth;
-    cell.classList.add('soft-nudge');
+    cell.classList.add(cls);
   }
 
   private syncCellsAndClues(autoCrossed: Array<{ r: number; c: number }>): void {
@@ -661,8 +681,14 @@ export class SolveScreen implements ScreenView {
 
     for (let r = 0; r < 10; r++) {
       const rowComplete = Boolean(status.rowsComplete[r]);
-      this.rowClueEls[r]?.classList.toggle('clue-done', rowComplete);
-      const segs = evaluateClueSegments(this.grid[r]!, this.tile.rowClues[r] ?? [0], rowComplete);
+      const rowClues = this.tile.rowClues[r] ?? [0];
+      const rowEl = this.rowClueEls[r];
+      rowEl?.classList.toggle('clue-done', rowComplete);
+      rowEl?.classList.toggle(
+        'clue-overflow',
+        solveMode === 'pure' && isLineOverflow(this.grid[r]!, rowClues),
+      );
+      const segs = evaluateClueSegments(this.grid[r]!, rowClues, rowComplete);
       const spans = this.rowClueNumEls[r] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
         spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
@@ -670,9 +696,15 @@ export class SolveScreen implements ScreenView {
     }
     for (let c = 0; c < 10; c++) {
       const colComplete = Boolean(status.colsComplete[c]);
-      this.colClueEls[c]?.classList.toggle('clue-done', colComplete);
+      const colClues = this.tile.colClues[c] ?? [0];
       const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
-      const segs = evaluateClueSegments(colCells, this.tile.colClues[c] ?? [0], colComplete);
+      const colEl = this.colClueEls[c];
+      colEl?.classList.toggle('clue-done', colComplete);
+      colEl?.classList.toggle(
+        'clue-overflow',
+        solveMode === 'pure' && isLineOverflow(colCells, colClues),
+      );
+      const segs = evaluateClueSegments(colCells, colClues, colComplete);
       const spans = this.colClueNumEls[c] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
         spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
@@ -688,6 +720,7 @@ export class SolveScreen implements ScreenView {
         const key = `${r},${c}`;
         cell.classList.toggle('filled', val === 1);
         cell.textContent = val === 2 ? '×' : '';
+        if (val !== 0) cell.classList.remove('soft-reject-x');
         cell.classList.toggle('conflict-pulse', this.conflictKeys.has(key));
         cell.classList.toggle('hint-pulse', this.hintKey === key);
         if (autoSet.has(key)) {
@@ -852,9 +885,10 @@ export class SolveScreen implements ScreenView {
       .map((clues, c) => {
         const colComplete = Boolean(status.colsComplete[c]);
         const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
+        const colOverflow = settings.solveMode === 'pure' && isLineOverflow(colCells, clues);
         const segs = evaluateClueSegments(colCells, clues, colComplete);
         return `
-        <div class="clue-col ${colComplete ? 'clue-done' : ''}" data-clue-col="${c}">
+        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${colOverflow ? 'clue-overflow' : ''}" data-clue-col="${c}">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
       `;
@@ -864,9 +898,10 @@ export class SolveScreen implements ScreenView {
     const rowCluesHtml = tile.rowClues
       .map((clues, r) => {
         const rowComplete = Boolean(status.rowsComplete[r]);
+        const rowOverflow = settings.solveMode === 'pure' && isLineOverflow(this.grid[r]!, clues);
         const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
         return `
-        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${rowOverflow ? 'clue-overflow' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
       `;

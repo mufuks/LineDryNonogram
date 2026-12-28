@@ -10,6 +10,7 @@ from tools.grid_utils import (
     set_8fold,
     set_px,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -244,13 +245,24 @@ def build_lace_03() -> PieceSpec:
                 overrides[(px, py)] = "0"
 
     color_grid = to_strings(g)
+    # Subtle inlaid tabletop molding dashes on the outermost parlor-table rim (cols/rows 0 & 49, mid-edges 10..39)
+    for i in range(10, size - 10):
+        inlay = "1" if i % 4 in (1, 2) else "0"
+        for coord in ((i, 0), (i, size - 1), (0, i), (size - 1, i)):
+            if coord not in overrides:
+                overrides[coord] = inlay
     dark_keys = {"W", "w", "P", "R", "r", "G", "o"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    protected_props = (
+        {(x, y) for y in range(2, 7) for x in range(2, 7)}
+        | {(x, y) for y in range(42, 48) for x in range(2, 8)}
+    )
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask, protected_cells=protected_props)
 
     return PieceSpec(
         id="lace-03",
         season=1,
-        order_index=5,
+        order_index=9,
         kind="giant_textile",
         category="lace",
         title={"en": "Parlor Lace Cover", "tr": "Büyük Salon Dantel Örtüsü"},

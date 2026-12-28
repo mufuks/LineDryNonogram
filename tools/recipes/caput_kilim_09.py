@@ -8,6 +8,7 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -215,13 +216,28 @@ def build_caput_kilim_09() -> PieceSpec:
                     overrides[(px, py)] = "1" if ch in ("B", "W") else "0"
 
     color_grid = to_strings(g)
+    # Woven cotton selvedge cord (cols 1 & 38) + authentic hand-loomed 3px weft slub dashes on sage/pine rag bands
+    for y in range(2, rug_h - 2):
+        for sx in (1, width - 2):
+            if (sx, y) not in overrides and color_grid[y][sx] != "X":
+                overrides[(sx, y)] = "1" if y % 5 != 1 else "0"
+    for y in range(3, rug_h - 3):
+        band_slice = color_grid[y][2 : width - 2]
+        s_hi = band_slice.count("S")
+        s_lo = band_slice.count("s")
+        if s_hi + s_lo >= 24:
+            slub_code = "s" if s_hi >= s_lo else "S"
+            for x in range(2, width - 2):
+                if color_grid[y][x] == slub_code and (x, y) not in overrides:
+                    overrides[(x, y)] = "1"
     dark_keys = {"G", "W", "w", "t", "R", "C", "F", "b"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask)
 
     return PieceSpec(
         id="caput-kilim-09",
         season=1,
-        order_index=15,
+        order_index=24,
         kind="giant_textile",
         category="kilim",
         title={"en": "Balcony Rag Kilim", "tr": "Balkon Çaput Kilimi"},

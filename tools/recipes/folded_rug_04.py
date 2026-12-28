@@ -9,6 +9,7 @@ from tools.grid_utils import (
     set_px,
     stamp_ascii,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -128,22 +129,22 @@ def build_folded_rug_04() -> PieceSpec:
     set_px(g, 9, 50, "t")
     overrides[(9, 50)] = "1"
 
-    # Hidden antique iron cellar key cleanly positioned on wide wooden plank (cols 2..7, rows 49..56)
+    # Hidden antique brass-glinted cellar key cleanly positioned on wide wooden plank (cols 2..7, rows 49..56)
     key_sprite = [
-        ".DDD.",
-        "DbWbD",
-        ".DDD.",
-        "..D..",
+        ".GGG.",
+        "GbWbG",
+        ".GGG.",
         "..b..",
-        "..DDD",
-        "..D..",
-        "..DD.",
+        "..b..",
+        "..bGG",
+        "..b..",
+        "..GG.",
     ]
     stamp_with_shadow(g, 2, 49, key_sprite, shadow_code="f", shadow_offset=(1, 1))
     for dy, row in enumerate(key_sprite):
         for dx, ch in enumerate(row):
             if ch != ".":
-                overrides[(2 + dx, 49 + dy)] = "1" if ch in ("D", "b") else "0"
+                overrides[(2 + dx, 49 + dy)] = "1" if ch in ("G", "b") else "0"
 
     # Hidden yellowed wax-sealed envelope with clean continuous V-flap & centered crimson wax seal (zero snout dots!)
     env_sprite = [
@@ -160,13 +161,31 @@ def build_folded_rug_04() -> PieceSpec:
                 overrides[(8 + dx, 54 + dy)] = "1" if ch in ("d", "R") else "0"
 
     color_grid = to_strings(g)
+    # Activate knotted top & bottom fringes ('w') and woven walnut selvedge cord (outside folded corner)
+    for x in range(2, width - 2, 2):
+        for sy in (0, height - 1):
+            if (x, sy) not in overrides and color_grid[sy][x] == "w":
+                overrides[(x, sy)] = "1"
+    for y in range(2, height - 2):
+        if y < 42 and (1, y) not in overrides and color_grid[y][1] != "X":
+            overrides[(1, y)] = "1" if y % 3 != 0 else "0"
+        if (width - 2, y) not in overrides and color_grid[y][width - 2] != "X":
+            overrides[(width - 2, y)] = "1" if y % 3 != 0 else "0"
+    for x in range(1, width - 1):
+        if (x, 2) not in overrides and color_grid[2][x] != "X":
+            overrides[(x, 2)] = "1" if x % 3 != 0 else "0"
+        if x >= 18 and (x, height - 3) not in overrides and color_grid[height - 3][x] != "X":
+            overrides[(x, height - 3)] = "1" if x % 3 != 0 else "0"
     dark_keys = {"R", "r", "W", "G", "o", "P", "S", "t"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(
+        color_grid, solve_mask, protected_cells={(3, 54), (7, 54)}
+    )
 
     return PieceSpec(
         id="folded-rug-04",
         season=1,
-        order_index=7,
+        order_index=12,
         kind="giant_textile",
         category="kilim",
         title={"en": "Turned-Corner Kilim", "tr": "Kıvrık Köşeli Kilim"},

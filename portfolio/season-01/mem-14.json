@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-14",
+  "season": 1,
+  "orderIndex": 11,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Brass House Key",
+    "tr": "Pirinç Kapı Anahtarı"
+  },
+  "subtitle": {
+    "en": "Hidden under the kilim",
+    "tr": "Kilimin altında saklı"
+  },
+  "hemTicket": {
+    "en": "Kept tucked under the turned-up corner of the hallway kilim for the neighbor who waters the plants.",
+    "tr": "Çiçekleri sulayan komşu için kıvrık kilim köşesinin altında bırakılan yedek pirinç anahtar."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Spare Brass Key",
+        "tr": "Yedek Anahtar"
+      },
+      "description": {
+        "en": "A heavy square-bowed brass door key with twin notched teeth gleaming against slate.",
+        "tr": "Kare halkalı, çift dişli ağır eski pirinç kapı anahtarı."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBBBBBBB",
+    "BWGGGGBBBB",
+    "BGoooGBBBB",
+    "BGoBoGBBBB",
+    "BGoooGGGGG",
+    "BGGGGGoGoG",
+    "BBBBBBBoBG",
+    "BBBBBBBoBG",
+    "BBBBBBBBBB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000000000",
+    "0111110000",
+    "0111110000",
+    "0110110000",
+    "0111111111",
+    "0111111111",
+    "0000000101",
+    "0000000101",
+    "0000000000",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          9
+        ],
+        [
+          9
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ],
+        [
+          2
+        ],
+        [
+          4
+        ]
+      ],
+      "fillPercent": 36,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:e4d11f12a230412d203d2bd7f17f5e78d36c7df5097afe21bcf3fbe515a7923f"
+}

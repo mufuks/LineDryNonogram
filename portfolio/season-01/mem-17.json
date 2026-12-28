@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-17",
+  "season": 1,
+  "orderIndex": 20,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Mother-of-Pearl Button",
+    "tr": "Sedef Gömlek Düğmesi"
+  },
+  "subtitle": {
+    "en": "Saved in the tin box",
+    "tr": "Teneke kutuda saklanan"
+  },
+  "hemTicket": {
+    "en": "Snipped from an old winter shirt before the cloth went into the patchwork quilt.",
+    "tr": "Kumaşı kırkyama yorgana eklenmeden önce eski kışlık gömlekten kesilip saklanan sedef düğme."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Four-Hole Button",
+        "tr": "Sedef Düğme"
+      },
+      "description": {
+        "en": "A luminous ivory four-hole shirt button kept from a worn-out favorite shirt.",
+        "tr": "Dört delikli, sıcak fildişi parıltılı eski gömlek düğmesi."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBBBBBBB",
+    "BBBWWWWBBB",
+    "BBWWwwWWBB",
+    "BWWdWWdWWB",
+    "BWWwwwwWWB",
+    "BWWwwwwWWB",
+    "BWWdWWdWWB",
+    "BBWWwwWWBB",
+    "BBBWWWWBBB",
+    "BBBBBBBBBB"
+  ],
+  "solveMask": [
+    "0000000000",
+    "0001111000",
+    "0011111100",
+    "0110110110",
+    "0111111110",
+    "0111111110",
+    "0110110110",
+    "0011111100",
+    "0001111000",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "fillPercent": 48,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:f69c96a23055542b674e045f341cf69e8c936b864de5cfa6e32795ca7adc8cf9"
+}

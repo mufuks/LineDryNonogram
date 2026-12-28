@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "mem-05",
   "season": 1,
-  "orderIndex": 14,
+  "orderIndex": 19,
   "kind": "memory",
   "category": "memory",
   "title": {
@@ -41,27 +41,27 @@
   },
   "colorGrid": [
     "BBBBBBBBBB",
-    "BBBBRRRBBB",
-    "BBBRRWRRBB",
-    "BBRBRRRRBB",
-    "BBRRRRWRBB",
-    "BBBRWWRrBB",
-    "BBBRRRRrBB",
-    "BBBGWWGGBB",
-    "BBBGoGoGBB",
-    "BBBGGGGGBB"
+    "BBBBBRRRBB",
+    "BBBBRRWRRB",
+    "BBBBRRRRWB",
+    "BBRBWRRRrB",
+    "BRRRRRWrrB",
+    "BBBRRRRRrB",
+    "BBBBGWWGGB",
+    "BBBBGoGoGB",
+    "BBBBGGGGGB"
   ],
   "solveMask": [
     "0000000000",
-    "0000111000",
-    "0001101100",
-    "0010111100",
-    "0011110100",
-    "0001001100",
-    "0001111100",
-    "0001001100",
-    "0001010100",
-    "0001111100"
+    "0000011100",
+    "0000110110",
+    "0000111100",
+    "0010011110",
+    "0111110110",
+    "0001111110",
+    "0000100110",
+    "0000101010",
+    "0000111110"
   ],
   "tiles": [
     {
@@ -80,19 +80,18 @@
           2
         ],
         [
+          4
+        ],
+        [
           1,
           4
         ],
         [
-          4,
-          1
-        ],
-        [
-          1,
+          5,
           2
         ],
         [
-          5
+          6
         ],
         [
           1,
@@ -112,18 +111,20 @@
           0
         ],
         [
-          0
+          1
         ],
         [
           2
         ],
         [
-          1,
-          6
+          2
         ],
         [
-          4,
-          1,
+          2,
+          5
+        ],
+        [
+          6,
           1
         ],
         [
@@ -133,24 +134,21 @@
           2
         ],
         [
-          3,
-          3,
+          7,
           1
         ],
         [
-          8
-        ],
-        [
-          0
+          1,
+          6
         ],
         [
           0
         ]
       ],
-      "fillPercent": 36,
+      "fillPercent": 40,
       "solverTier": "line_logic",
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:b709c050719906b2e82391682cfef07390853d8a966e19f8cd85865c11302a51"
+  "checksum": "sha256:2b400748e6527701bc9545135fdb0c3d9142a10520369dc5cda4b42f9bbc53ea"
 }

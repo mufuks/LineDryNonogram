@@ -49,7 +49,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Verify Phase 1 Season 1 portfolio (266 tiles)
+      - name: Verify Phase 1 Season 1 portfolio (28 pieces / 276 tiles)
         run: |
           python3 tools/build_portfolio.py --verify
           python3 -m unittest discover -s tools/tests

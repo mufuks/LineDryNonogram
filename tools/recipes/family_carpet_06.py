@@ -8,6 +8,7 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -174,19 +175,23 @@ def build_family_carpet_06() -> PieceSpec:
 
     overrides: dict[tuple[int, int], str] = {}
 
-    # Crisp monochrome breathing details: 1px white ('0') guard pinstripes + hollow jewel eyes inside all border rosettes!
+    # Crisp monochrome breathing details: beaded ivory guard pinstripes (2px woven ties) + hollow jewel eyes inside border rosettes!
     for x in range(3, width - 3):
-        overrides[(x, 4)] = "0"
-        overrides[(x, height - 5)] = "0"
+        bead = "1" if x % 7 in (0, 1) else "0"
+        overrides[(x, 4)] = bead
+        overrides[(x, height - 5)] = bead
     for y in range(4, height - 4):
-        overrides[(3, y)] = "0"
-        overrides[(width - 4, y)] = "0"
+        bead = "1" if y % 7 in (0, 1) else "0"
+        overrides[(3, y)] = bead
+        overrides[(width - 4, y)] = bead
     for x in range(10, width - 10):
-        overrides[(x, 11)] = "0"
-        overrides[(x, height - 12)] = "0"
+        bead = "1" if x % 6 in (1, 2) else "0"
+        overrides[(x, 11)] = bead
+        overrides[(x, height - 12)] = bead
     for y in range(11, height - 11):
-        overrides[(10, y)] = "0"
-        overrides[(width - 11, y)] = "0"
+        bead = "1" if y % 6 in (1, 2) else "0"
+        overrides[(10, y)] = bead
+        overrides[(width - 11, y)] = bead
     for x in range(7, width - 7, 7):
         for cy in (7, height - 8):
             overrides[(x, cy)] = "0"
@@ -246,6 +251,17 @@ def build_family_carpet_06() -> PieceSpec:
                         overrides[(px, py)] = "1" if ch in ("W", "S", "s") else "0"
 
     color_grid = to_strings(g)
+    # Woven overlock stitch along outer charcoal selvedge (skipping pillar cutout & parked slippers)
+    for y in range(3, height - 3):
+        if (1, y) not in overrides and color_grid[y][1] != "X":
+            overrides[(1, y)] = "1" if y % 5 != 1 else "0"
+        if y >= 8 and (width - 2, y) not in overrides and color_grid[y][width - 2] != "X":
+            overrides[(width - 2, y)] = "1" if y % 5 != 1 else "0"
+    for x in range(1, width - 1):
+        if x <= 41 and (x, 2) not in overrides and color_grid[2][x] != "X":
+            overrides[(x, 2)] = "1" if x % 3 != 0 else "0"
+        if x <= 32 and (x, height - 3) not in overrides and color_grid[height - 3][x] != "X":
+            overrides[(x, height - 3)] = "1" if x % 3 != 0 else "0"
     # Border ground 'r' reads as '0' in monochrome while ivory/gold/blue rosettes & crimson field medallions pop crisply!
     dark_keys = {"R", "W", "w", "G", "o", "P", "S", "s"}
     # Keep crimson outer/inner border motifs & deep wine medallion rings crisp
@@ -259,11 +275,12 @@ def build_family_carpet_06() -> PieceSpec:
                 overrides.setdefault((x, y), "1")
 
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask)
 
     return PieceSpec(
         id="family-carpet-06",
         season=1,
-        order_index=17,
+        order_index=27,
         kind="giant_textile",
         category="carpet",
         title={"en": "Upstairs Parlor Carpet", "tr": "Üst Katın Salon Halısı"},

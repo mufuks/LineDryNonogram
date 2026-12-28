@@ -166,6 +166,29 @@ export function evaluateLineStatus(
   return { rowsComplete, colsComplete };
 }
 
+export function isLineOverflow(line: readonly CellState[], clues: readonly number[]): boolean {
+  if (isZeroClue(clues)) {
+    return line.some((cell) => cell === 1);
+  }
+  let filled = 0;
+  let empty = 0;
+  for (const cell of line) {
+    if (cell === 1) filled += 1;
+    else if (cell === 0) empty += 1;
+  }
+  if (filled === 0) return false;
+
+  const clueSum = clues.reduce((acc, n) => acc + n, 0);
+  if (filled > clueSum) return true;
+
+  const maxClue = Math.max(...clues);
+  const runs = computeLineClues(line.map((cell) => cell === 1));
+  if (runs.some((run) => run > maxClue)) return true;
+
+  if (empty === 0 && !cluesEqual(runs, clues)) return true;
+  return false;
+}
+
 export function evaluateClueSegments(
   line: readonly CellState[],
   clues: readonly number[],
@@ -283,11 +306,10 @@ export function applyCellAction(
 
   if (settings.solveMode === 'soft') {
     if (action === 'fill' && !target) {
-      // Gentle zero-penalty nudge: convert accidental fill on empty cell into helpful cross and halt drag
-      next[r]![c] = 2;
+      // Gentle zero-penalty nudge: leave empty (never hand out a free permanent X) and halt drag
       return {
-        grid: next,
-        changed: true,
+        grid,
+        changed: false,
         rejected: true,
         haltDrag: true,
         autoCrossedCells: [],

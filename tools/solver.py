@@ -210,8 +210,9 @@ def validate_and_compile_piece(
     min_fill: int = 22,
     max_fill: int = 78,
     tile_size: int = 10,
+    max_giant_empty_lines: int = 1,
 ) -> tuple[dict[str, object] | None, list[str]]:
-    """Run all five verification gates on a PieceSpec and compile to engine-agnostic JSON."""
+    """Run all verification gates on a PieceSpec and compile to engine-agnostic JSON."""
     errors: list[str] = []
 
     if tile_size < 1 or tile_size > MAX_LINE_LENGTH:
@@ -332,6 +333,14 @@ def validate_and_compile_piece(
                     f"{spec.id}: tile {tile_index} ({tx},{ty}) fill density {exact_pct:.1f}% "
                     f"outside [{min_fill}%, {max_fill}%]"
                 )
+            if spec.kind == "giant_textile" and max_giant_empty_lines >= 0:
+                empty_rows = sum(1 for clue in result.row_clues if clue == [0])
+                empty_cols = sum(1 for clue in result.col_clues if clue == [0])
+                if empty_rows > max_giant_empty_lines or empty_cols > max_giant_empty_lines:
+                    errors.append(
+                        f"{spec.id}: tile {tile_index} ({tx},{ty}) has too many empty [0] lines "
+                        f"(rows={empty_rows}, cols={empty_cols}, max={max_giant_empty_lines})"
+                    )
 
             tiles_out.append(
                 {

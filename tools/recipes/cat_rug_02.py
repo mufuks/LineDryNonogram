@@ -8,6 +8,7 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_with_shadow,
+    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -156,19 +157,23 @@ def build_cat_rug_02() -> PieceSpec:
 
     overrides: dict[tuple[int, int], str] = {}
 
-    # Crisp monochrome breathing details: 1px ivory ('0') guard pinstripes + hollow rosette eyes!
+    # Crisp monochrome breathing details: beaded ivory guard pinstripes (2px woven ties) + hollow rosette eyes!
     for x in range(3, width - 3):
-        overrides[(x, 4)] = "0"
-        overrides[(x, rug_h - 5)] = "0"
+        bead = "1" if x % 7 in (0, 1) else "0"
+        overrides[(x, 4)] = bead
+        overrides[(x, rug_h - 5)] = bead
     for y in range(4, rug_h - 4):
-        overrides[(3, y)] = "0"
-        overrides[(width - 4, y)] = "0"
+        bead = "1" if y % 7 in (0, 1) else "0"
+        overrides[(3, y)] = bead
+        overrides[(width - 4, y)] = bead
     for x in range(9, width - 9):
-        overrides[(x, 10)] = "0"
-        overrides[(x, rug_h - 11)] = "0"
+        bead = "1" if x % 7 in (3, 4) else "0"
+        overrides[(x, 10)] = bead
+        overrides[(x, rug_h - 11)] = bead
     for y in range(10, rug_h - 10):
-        overrides[(9, y)] = "0"
-        overrides[(width - 10, y)] = "0"
+        bead = "1" if y % 7 in (3, 4) else "0"
+        overrides[(9, y)] = bead
+        overrides[(width - 10, y)] = bead
     for x in (6, 13, 20, 27, 34, 43):
         for cy_r in (7, rug_h - 8):
             overrides[(x, cy_r)] = "0"
@@ -282,13 +287,23 @@ def build_cat_rug_02() -> PieceSpec:
                 overrides[(37 + dx, 61 + dy)] = "0"
 
     color_grid = to_strings(g)
+    # Woven overlock stitch along outer charcoal selvedge (cols 1 & 48, rows 2 & 57) for crisp framed edge tiles
+    for y in range(2, rug_h - 2):
+        for sx in (1, width - 2):
+            if (sx, y) not in overrides and color_grid[y][sx] != "X":
+                overrides[(sx, y)] = "1" if y % 3 != 0 else "0"
+    for x in range(1, width - 1):
+        for sy in (2, rug_h - 3):
+            if (x, sy) not in overrides and color_grid[sy][x] != "X":
+                overrides[(x, sy)] = "1" if x % 3 != 0 else "0"
     dark_keys = {"R", "r", "W", "w", "G", "o", "P", "C", "c"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
+    solve_mask = tighten_giant_empty_lines(color_grid, solve_mask)
 
     return PieceSpec(
         id="cat-rug-02",
         season=1,
-        order_index=3,
+        order_index=6,
         kind="giant_textile",
         category="carpet",
         title={"en": "Afternoon Cat Carpet", "tr": "Kedi Uyuyan Salon Halısı"},

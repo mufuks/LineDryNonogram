@@ -5,7 +5,7 @@ import { PortfolioLoader } from '../data/portfolioLoader';
 import { computeLineClues, extractTargetBits } from '../engine/nonogram';
 
 describe('Phase 1 portfolio contract', () => {
-  it('loads palette (20 colors), manifest (18 pieces / 266 tiles), and all piece JSONs', async () => {
+  it('loads palette (20 colors), manifest (28 pieces / 276 tiles), and all piece JSONs', async () => {
     const portfolioRoot = path.resolve(__dirname, '../../../portfolio');
     const mockFetch = (async (input: RequestInfo | URL) => {
       const rel = String(input).replace(/^\.?\/?portfolio\//, '');
@@ -20,9 +20,9 @@ describe('Phase 1 portfolio contract', () => {
     expect(Object.keys(palette.colors)).toHaveLength(20);
     expect(palette.monochromeSurface.filled).toBe('#232629');
     expect(palette.monochromeSurface.cutout).toBe('#d2c7b3');
-    expect(manifest.totalPieces).toBe(18);
-    expect(manifest.totalTiles).toBe(266);
-    expect(manifest.pieces).toHaveLength(18);
+    expect(manifest.totalPieces).toBe(28);
+    expect(manifest.totalTiles).toBe(276);
+    expect(manifest.pieces).toHaveLength(28);
 
     let tileSum = 0;
     const seenOrders = new Set<number>();
@@ -50,8 +50,8 @@ describe('Phase 1 portfolio contract', () => {
       tileSum += piece.tiles.length;
     }
 
-    expect(seenOrders.size).toBe(18);
-    expect(tileSum).toBe(266);
+    expect(seenOrders.size).toBe(28);
+    expect(tileSum).toBe(276);
   });
 
   it('throws descriptive error when a portfolio JSON request fails', async () => {
