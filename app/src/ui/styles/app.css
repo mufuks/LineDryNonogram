@@ -108,8 +108,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid rgba(184, 170, 146, 0.55);
-  background: rgba(250, 246, 238, 0.84);
+  border-bottom: 1px solid var(--seam-glass);
+  background: var(--surface-glass);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -190,7 +190,7 @@ button {
 }
 
 .icon-btn.bordered {
-  background: rgba(250, 246, 238, 0.92);
+  background: var(--surface-glass-strong);
   border: 1px solid var(--seam);
 }
 
@@ -206,7 +206,7 @@ button {
   font-size: 11.5px;
   font-weight: 700;
   color: var(--slate);
-  background: rgba(250, 246, 238, 0.92);
+  background: var(--surface-glass-strong);
   border: 1px solid var(--seam);
   border-radius: 999px;
   padding: 5px 10px;
@@ -331,8 +331,8 @@ button {
   gap: 2px;
   padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(250, 246, 238, 0.84);
-  border: 1px solid rgba(184, 170, 146, 0.58);
+  background: var(--surface-glass);
+  border: 1px solid var(--seam-glass);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   pointer-events: auto;
@@ -620,10 +620,10 @@ button {
 .piece-footer {
   flex: 0 0 auto;
   padding: 10px 14px 14px;
-  background: rgba(250, 246, 238, 0.88);
+  background: var(--surface-glass-strong);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-top: 1px solid rgba(184, 170, 146, 0.6);
+  border-top: 1px solid var(--seam-glass);
   display: flex;
   gap: 8px;
 }
@@ -793,10 +793,6 @@ button {
   opacity: 0.32;
 }
 
-.clue-done {
-  /* Dimming is applied per-number via .clue-num-done so opacity never compounds */
-}
-
 .clue-active {
   background: rgba(212, 158, 70, 0.28);
   color: var(--madder-deep);
@@ -934,10 +930,10 @@ button {
 .solve-toolbar {
   flex: 0 0 auto;
   padding: 10px 14px 14px;
-  background: rgba(250, 246, 238, 0.90);
+  background: var(--surface-glass-strong);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-top: 1px solid rgba(184, 170, 146, 0.6);
+  border-top: 1px solid var(--seam-glass);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1206,6 +1202,16 @@ button {
   color: var(--madder-deep);
   font-size: 13px;
   font-weight: 700;
+}
+
+.settings-version {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  opacity: 0.78;
 }
 
 /* Story Discovery Sheet */

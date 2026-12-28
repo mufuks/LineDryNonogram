@@ -25,6 +25,27 @@ function getColorHex(palette: PaletteData, code: string, transparentCutout: bool
   return palette.colors[code]?.hex ?? palette.monochromeSurface.filled;
 }
 
+function drawRawClothTile(
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  tilePx: number,
+  scale: number,
+): void {
+  ctx.fillStyle = RAW_CLOTH_BG;
+  ctx.fillRect(px, py, tilePx, tilePx);
+
+  ctx.fillStyle = RAW_CLOTH_GRAIN;
+  const step = Math.max(2, scale * 2);
+  const grainW = Math.max(1, scale);
+  const grainH = Math.max(1, Math.floor(scale * 0.6));
+  for (let gy = 0; gy < tilePx; gy += step) {
+    for (let gx = gy % (step * 2) === 0 ? 0 : scale; gx < tilePx; gx += step * 2) {
+      ctx.fillRect(px + gx, py + gy, grainW, grainH);
+    }
+  }
+}
+
 export function renderTextileCanvas(
   canvas: HTMLCanvasElement,
   piece: PieceData,
@@ -73,16 +94,7 @@ export function renderTextileCanvas(
       }
     } else {
       // Unsolved tile: warm raw unbleached cloth with subtle woven weave grain
-      ctx.fillStyle = RAW_CLOTH_BG;
-      ctx.fillRect(px, py, tilePx, tilePx);
-
-      ctx.fillStyle = RAW_CLOTH_GRAIN;
-      const step = Math.max(2, scale * 2);
-      for (let gy = 0; gy < tilePx; gy += step) {
-        for (let gx = (gy % (step * 2) === 0 ? 0 : scale); gx < tilePx; gx += step * 2) {
-          ctx.fillRect(px + gx, py + gy, Math.max(1, scale), Math.max(1, Math.floor(scale * 0.6)));
-        }
-      }
+      drawRawClothTile(ctx, px, py, tilePx, scale);
 
       // Quiet slate corner stitch mark if the player has a saved draft here
       if (options.draftTiles?.has(tile.index)) {
@@ -297,15 +309,7 @@ export function renderStoryCropCanvas(
           }
         }
       } else {
-        ctx.fillStyle = RAW_CLOTH_BG;
-        ctx.fillRect(localPxX, localPxY, tilePx, tilePx);
-        ctx.fillStyle = RAW_CLOTH_GRAIN;
-        const step = Math.max(2, scale * 2);
-        for (let gy = 0; gy < tilePx; gy += step) {
-          for (let gx = (gy % (step * 2) === 0 ? 0 : scale); gx < tilePx; gx += step * 2) {
-            ctx.fillRect(localPxX + gx, localPxY + gy, Math.max(1, scale), Math.max(1, Math.floor(scale * 0.6)));
-          }
-        }
+        drawRawClothTile(ctx, localPxX, localPxY, tilePx, scale);
       }
     }
   }

@@ -95,6 +95,7 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
               `
               : `<button class="danger-btn" id="btn-reset-arm">${escapeHtml(t(lang, 'settingReset'))}</button>`
           }
+          <p class="settings-version">Line Dry · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
         </div>
       </div>
     `;

@@ -7,7 +7,7 @@ import {
 } from '../engine/progression';
 import { t } from '../i18n/strings';
 import { RooftopScene } from '../render/rooftopScene';
-import type { ManifestPieceEntry, PieceData } from '../types/portfolio';
+import type { ManifestPieceEntry } from '../types/portfolio';
 import { escapeHtml } from './html';
 import type { AppContext, ScreenView } from './router';
 
@@ -18,7 +18,6 @@ export class HomeScreen implements ScreenView {
   private scene: RooftopScene | null = null;
   private unsubscribe: (() => void) | null = null;
   private focusedPieceId = '';
-  private readonly loadedPieces = new Map<string, PieceData>();
   private mounted = false;
 
   constructor(ctx: AppContext, focusPieceId?: string) {
@@ -76,7 +75,7 @@ export class HomeScreen implements ScreenView {
           this.openFocusedPiece(pieceId);
         },
       });
-      this.scene.updateState(save, this.loadedPieces, this.focusedPieceId);
+      this.scene.updateState(save, (id) => this.ctx.loader.getCachedPiece(id), this.focusedPieceId);
       this.scene.scrollToPiece(this.focusedPieceId, true);
       this.scene.start();
     }
@@ -86,7 +85,11 @@ export class HomeScreen implements ScreenView {
 
     this.unsubscribe = this.ctx.store.subscribe(() => {
       if (!this.mounted) return;
-      this.scene?.updateState(this.ctx.store.getState(), this.loadedPieces, this.focusedPieceId);
+      this.scene?.updateState(
+        this.ctx.store.getState(),
+        (id) => this.ctx.loader.getCachedPiece(id),
+        this.focusedPieceId,
+      );
       this.renderChrome();
       void this.preloadUnlockedPieces();
     });
@@ -107,13 +110,16 @@ export class HomeScreen implements ScreenView {
     const ordered = [...this.ctx.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
 
     for (const entry of ordered) {
-      if (!unlocked.has(entry.id) || this.loadedPieces.has(entry.id)) continue;
+      if (!unlocked.has(entry.id) || this.ctx.loader.getCachedPiece(entry.id)) continue;
       try {
         const piece = await this.ctx.loader.loadPiece(entry.file);
         if (!this.mounted) return;
-        this.loadedPieces.set(piece.id, piece);
         this.ctx.store.ensurePieceReconciled(piece);
-        this.scene?.updateState(this.ctx.store.getState(), this.loadedPieces, this.focusedPieceId);
+        this.scene?.updateState(
+          this.ctx.store.getState(),
+          (id) => this.ctx.loader.getCachedPiece(id),
+          this.focusedPieceId,
+        );
         if (piece.id === this.focusedPieceId) {
           this.renderChrome();
         }
@@ -179,11 +185,13 @@ export class HomeScreen implements ScreenView {
         : '';
     }
 
+    const unlocked = computeUnlockedPieceIds(this.ctx.manifest, save);
+
     const dotsEl = this.root.querySelector('#home-dots');
     if (dotsEl) {
       dotsEl.innerHTML = ordered
         .map((entry) => {
-          const acc = getPieceAccessState(this.ctx.manifest, save, entry.id);
+          const acc = getPieceAccessState(this.ctx.manifest, save, entry.id, unlocked);
           const cls = ['home-dot'];
           if (acc === 'completed') cls.push('done');
           if (entry.id === this.focusedPieceId) cls.push('active');
@@ -208,8 +216,8 @@ export class HomeScreen implements ScreenView {
       ordered.find((p) => p.id === this.focusedPieceId) ?? ordered[0];
     if (!entry) return;
 
-    const access = getPieceAccessState(this.ctx.manifest, save, entry.id);
-    const loadedPiece = this.loadedPieces.get(entry.id);
+    const access = getPieceAccessState(this.ctx.manifest, save, entry.id, unlocked);
+    const loadedPiece = this.ctx.loader.getCachedPiece(entry.id);
     const meta = getDisplayMetadata(
       this.ctx.manifest,
       entry,

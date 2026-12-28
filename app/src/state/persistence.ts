@@ -98,6 +98,22 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+export function extractDraftTileIndices(
+  drafts: Readonly<Record<number, string>> | undefined,
+  maxExclusive: number = Number.MAX_SAFE_INTEGER,
+): number[] {
+  if (!drafts) return [];
+  const indices: number[] = [];
+  for (const key of Object.keys(drafts)) {
+    if (!DIGIT_KEY_RE.test(key)) continue;
+    const idx = Number(key);
+    if (Number.isInteger(idx) && idx >= 0 && idx < maxExclusive) {
+      indices.push(idx);
+    }
+  }
+  return indices.sort((a, b) => a - b);
+}
+
 function sanitizeDrafts(
   rawDrafts: unknown,
   maxTileExclusive: number,
@@ -189,34 +205,10 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
   if (!isPlainObject(raw)) return null;
   const obj = raw;
   if (typeof obj.checksum !== 'string') return null;
-  const solvedTiles = Array.isArray(obj.solvedTiles)
-    ? Array.from(
-        new Set(
-          obj.solvedTiles.filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0),
-        ),
-      ).sort((a, b) => a - b)
-    : [];
-  const discoveredStories = Array.isArray(obj.discoveredStories)
-    ? Array.from(
-        new Set(
-          obj.discoveredStories.filter(
-            (n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0,
-          ),
-        ),
-      ).sort((a, b) => a - b)
-    : [];
-
+  const solvedTiles = sanitizeUniqueIndices(obj.solvedTiles, Number.MAX_SAFE_INTEGER);
+  const discoveredStories = sanitizeUniqueIndices(obj.discoveredStories, Number.MAX_SAFE_INTEGER);
   const solvedSet = new Set(solvedTiles);
-  const drafts: Record<number, string> = {};
-  if (isPlainObject(obj.drafts)) {
-    for (const [k, v] of Object.entries(obj.drafts)) {
-      if (!DIGIT_KEY_RE.test(k)) continue;
-      const idx = Number(k);
-      if (Number.isInteger(idx) && idx >= 0 && !solvedSet.has(idx) && typeof v === 'string' && deserializeGrid(v) !== null) {
-        drafts[idx] = v;
-      }
-    }
-  }
+  const drafts = sanitizeDrafts(obj.drafts, Number.MAX_SAFE_INTEGER, solvedSet);
 
   return {
     checksum: obj.checksum,

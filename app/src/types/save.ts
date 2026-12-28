@@ -29,5 +29,5 @@ export interface SaveStateV1 {
 
 export type RouteState =
   | { screen: 'home'; focusPieceId?: string }
-  | { screen: 'piece'; pieceId: string; highlightTileIndex?: number }
+  | { screen: 'piece'; pieceId: string }
   | { screen: 'solve'; pieceId: string; tileIndex: number; isReplay: boolean };

@@ -5,6 +5,9 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const PORTFOLIO_SRC_DIR = path.resolve(__dirname, '../portfolio');
+const APP_PKG = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')) as {
+  version: string;
+};
 
 function listFilesRecursive(dir: string, baseDir: string = dir): string[] {
   const results: string[] = [];
@@ -169,6 +172,9 @@ self.addEventListener('fetch', (event) => {
 
 export default defineConfig({
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_PKG.version),
+  },
   plugins: [portfolioAndOfflineSwPlugin()],
   server: {
     port: 5173,

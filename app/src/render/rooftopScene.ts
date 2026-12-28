@@ -1,4 +1,8 @@
-import { getPieceAccessState, type PieceAccessState } from '../engine/progression';
+import {
+  computeUnlockedPieceIds,
+  getPieceAccessState,
+  type PieceAccessState,
+} from '../engine/progression';
 import type { ManifestData, ManifestPieceEntry, PaletteData, PieceData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
 import { renderTextileCanvas } from './textileCanvas';
@@ -76,7 +80,8 @@ export class RooftopScene {
   private readonly callbacks: RooftopSceneCallbacks;
 
   private save: SaveStateV1 | null = null;
-  private loadedPieces: ReadonlyMap<string, PieceData> = new Map();
+  private unlockedIds: ReadonlySet<string> = new Set();
+  private getLoadedPiece: (id: string) => PieceData | undefined = () => undefined;
   private focusedPieceId: string;
 
   private scrollX = 0;
@@ -141,26 +146,34 @@ export class RooftopScene {
   }
 
   private loadArtAssets(): void {
+    const onAssetLoaded = () => this.requestDraw();
     loadImage('./art/rooftop-panorama.webp', (img) => {
       this.art.panorama = img;
+      onAssetLoaded();
     });
     loadImage('./art/antenna-bird.png', (img) => {
       this.art.antennaBird = img;
+      onAssetLoaded();
     });
     loadImage('./art/antenna-plain.png', (img) => {
       this.art.antennaPlain = img;
+      onAssetLoaded();
     });
     loadImage('./art/pole-iron-post.png', (img) => {
       this.art.poleIron = img;
+      onAssetLoaded();
     });
     loadImage('./art/pole-wood-post.png', (img) => {
       this.art.poleWood = img;
+      onAssetLoaded();
     });
     loadImage('./art/clothespin.png', (img) => {
       this.art.clothespin = img;
+      onAssetLoaded();
     });
     loadImage('./art/locked-bundle.png', (img) => {
       this.art.lockedBundle = img;
+      onAssetLoaded();
     });
   }
 
@@ -180,6 +193,7 @@ export class RooftopScene {
         this.canvas.width = targetW;
         this.canvas.height = targetH;
       }
+      this.requestDraw();
     }
   }
 
@@ -213,6 +227,7 @@ export class RooftopScene {
 
     this.scrollX = Math.max(-36, Math.min(this.maxScrollX + 36, this.dragStartScrollX - dx));
     this.syncCenteredFocus();
+    this.requestDraw();
   };
 
   private onPointerUp = (e: PointerEvent) => {
@@ -247,6 +262,7 @@ export class RooftopScene {
       this.focusedPieceId = nextEntry.id;
       this.callbacks.onFocusChange?.(nextEntry.id);
     }
+    this.requestDraw();
   };
 
   private onPointerCancel = (e: PointerEvent) => {
@@ -262,6 +278,7 @@ export class RooftopScene {
       Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
     );
     this.targetScrollX = clampedIdx * SLOT_SPACING;
+    this.requestDraw();
   };
 
   private onWheel = (e: WheelEvent) => {
@@ -271,6 +288,7 @@ export class RooftopScene {
     this.targetScrollX = null;
     this.scrollX = Math.max(0, Math.min(this.maxScrollX, this.scrollX + delta * 0.7));
     this.syncCenteredFocus();
+    this.requestDraw();
   };
 
   private bindEvents(): void {
@@ -296,12 +314,14 @@ export class RooftopScene {
 
   updateState(
     save: SaveStateV1,
-    loadedPieces: ReadonlyMap<string, PieceData>,
+    getLoadedPiece: (id: string) => PieceData | undefined,
     focusedPieceId: string,
   ): void {
     this.save = save;
-    this.loadedPieces = loadedPieces;
+    this.unlockedIds = computeUnlockedPieceIds(this.manifest, save);
+    this.getLoadedPiece = getLoadedPiece;
     this.focusedPieceId = focusedPieceId;
+    this.requestDraw();
   }
 
   scrollToPiece(pieceId: string, instant: boolean = false): void {
@@ -315,6 +335,7 @@ export class RooftopScene {
     } else {
       this.targetScrollX = x;
     }
+    this.requestDraw();
   }
 
   getCenteredPieceId(): string {
@@ -337,17 +358,36 @@ export class RooftopScene {
     return null;
   }
 
+  private isPhysicsActive(): boolean {
+    return (
+      this.dragging ||
+      this.targetScrollX !== null ||
+      this.scrollX < 0 ||
+      this.scrollX > this.maxScrollX
+    );
+  }
+
+  private requestDraw(): void {
+    if (!this.running || this.rafId !== null) return;
+    this.rafId = requestAnimationFrame(this.frameLoop);
+  }
+
+  private readonly frameLoop = (now: number) => {
+    this.rafId = null;
+    if (!this.running) return;
+    this.stepPhysics();
+    this.draw(now);
+    // Pause continuous 60fps ticking when reduced-motion is on and scrolling is settled
+    if (!this.reducedMotion || this.isPhysicsActive()) {
+      this.rafId = requestAnimationFrame(this.frameLoop);
+    }
+  };
+
   start(): void {
     if (this.running) return;
     this.running = true;
     this.measure();
-    const loop = (now: number) => {
-      if (!this.running) return;
-      this.stepPhysics();
-      this.draw(now);
-      this.rafId = requestAnimationFrame(loop);
-    };
-    this.rafId = requestAnimationFrame(loop);
+    this.requestDraw();
   }
 
   stop(): void {
@@ -390,7 +430,7 @@ export class RooftopScene {
     entry: ManifestPieceEntry,
     access: PieceAccessState,
   ): HTMLCanvasElement | null {
-    const piece = this.loadedPieces.get(entry.id);
+    const piece = this.getLoadedPiece(entry.id);
     if (!piece) return null;
     if (access === 'locked') return null;
     if (entry.kind === 'memory' && access !== 'completed') return null;
@@ -515,7 +555,7 @@ export class RooftopScene {
       if (screenX < -140 || screenX > w + 140) continue;
 
       const access: PieceAccessState = this.save
-        ? getPieceAccessState(this.manifest, this.save, entry.id)
+        ? getPieceAccessState(this.manifest, this.save, entry.id, this.unlockedIds)
         : i === 0
           ? 'active'
           : 'locked';

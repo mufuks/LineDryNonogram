@@ -201,124 +201,165 @@ export class ProceduralAudioEngine implements AudioEngine {
     }
   }
 
+  private scheduleTone(
+    ctx: AudioContext,
+    opts: {
+      type?: OscillatorType;
+      start: number;
+      freq: number;
+      endFreq?: number;
+      endFreqAt?: number;
+      peak: number;
+      attack: number;
+      release: number;
+      stopAfter: number;
+    },
+  ): void {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = opts.type ?? 'sine';
+    osc.frequency.setValueAtTime(opts.freq, opts.start);
+    if (opts.endFreq !== undefined && opts.endFreqAt !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(opts.endFreq, opts.start + opts.endFreqAt);
+    }
+    gain.gain.setValueAtTime(0.001, opts.start);
+    gain.gain.linearRampToValueAtTime(opts.peak, opts.start + opts.attack);
+    gain.gain.exponentialRampToValueAtTime(0.0008, opts.start + opts.release);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    attachCleanup(osc, [osc, gain]);
+    osc.start(opts.start);
+    osc.stop(opts.start + opts.stopAfter);
+  }
+
+  private scheduleNoiseBurst(
+    ctx: AudioContext,
+    opts: {
+      start: number;
+      offset?: number;
+      filterType: BiquadFilterType;
+      freq: number;
+      freqRamps?: Array<[number, number]>;
+      q?: number;
+      peak: number;
+      attack?: number;
+      decay: number;
+      duration: number;
+    },
+  ): void {
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.ensureNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = opts.filterType;
+    filter.frequency.setValueAtTime(opts.freq, opts.start);
+    if (opts.freqRamps) {
+      for (const [targetFreq, dt] of opts.freqRamps) {
+        filter.frequency.exponentialRampToValueAtTime(targetFreq, opts.start + dt);
+      }
+    }
+    if (opts.q !== undefined) {
+      filter.Q.setValueAtTime(opts.q, opts.start);
+    }
+    const gain = ctx.createGain();
+    if (opts.attack !== undefined) {
+      gain.gain.setValueAtTime(0.001, opts.start);
+      gain.gain.linearRampToValueAtTime(opts.peak, opts.start + opts.attack);
+      gain.gain.exponentialRampToValueAtTime(0.0008, opts.start + opts.decay);
+    } else {
+      gain.gain.setValueAtTime(opts.peak, opts.start);
+      gain.gain.exponentialRampToValueAtTime(0.001, opts.start + opts.decay);
+    }
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    attachCleanup(noise, [noise, filter, gain]);
+    noise.start(opts.start, opts.offset ?? Math.random() * 0.5, opts.duration);
+  }
+
   playFill(): void {
     const ctx = this.getReadyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     const jitter = 0.96 + Math.random() * 0.08;
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(188 * jitter, now);
-    osc.frequency.exponentialRampToValueAtTime(132 * jitter, now + 0.055);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.11, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    attachCleanup(osc, [osc, gain]);
-    osc.start(now);
-    osc.stop(now + 0.07);
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.ensureNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(720 * jitter, now);
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.055, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-    noise.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(ctx.destination);
-    attachCleanup(noise, [noise, filter, nGain]);
-    noise.start(now, Math.random() * 0.5, 0.045);
+    this.scheduleTone(ctx, {
+      start: now,
+      freq: 188 * jitter,
+      endFreq: 132 * jitter,
+      endFreqAt: 0.055,
+      peak: 0.11,
+      attack: 0.006,
+      release: 0.065,
+      stopAfter: 0.07,
+    });
+    this.scheduleNoiseBurst(ctx, {
+      start: now,
+      filterType: 'lowpass',
+      freq: 720 * jitter,
+      peak: 0.055,
+      decay: 0.04,
+      duration: 0.045,
+    });
   }
 
   playCross(): void {
     const ctx = this.getReadyContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
     const jitter = 0.97 + Math.random() * 0.06;
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.ensureNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(920 * jitter, now);
-    filter.Q.setValueAtTime(2.6, now);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.075, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    attachCleanup(noise, [noise, filter, gain]);
-    noise.start(now, Math.random() * 0.5, 0.03);
+    this.scheduleNoiseBurst(ctx, {
+      start: ctx.currentTime,
+      filterType: 'bandpass',
+      freq: 920 * jitter,
+      q: 2.6,
+      peak: 0.075,
+      decay: 0.026,
+      duration: 0.03,
+    });
   }
 
   playErase(): void {
     const ctx = this.getReadyContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.ensureNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(520, now);
-    filter.Q.setValueAtTime(1.1, now);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    attachCleanup(noise, [noise, filter, gain]);
-    noise.start(now, Math.random() * 0.5, 0.055);
+    this.scheduleNoiseBurst(ctx, {
+      start: ctx.currentTime,
+      filterType: 'bandpass',
+      freq: 520,
+      q: 1.1,
+      peak: 0.045,
+      decay: 0.05,
+      duration: 0.055,
+    });
   }
 
   playSoftReject(): void {
     const ctx = this.getReadyContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(118, now);
-    osc.frequency.exponentialRampToValueAtTime(84, now + 0.11);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.085, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    attachCleanup(osc, [osc, gain]);
-    osc.start(now);
-    osc.stop(now + 0.13);
+    this.scheduleTone(ctx, {
+      type: 'triangle',
+      start: ctx.currentTime,
+      freq: 118,
+      endFreq: 84,
+      endFreqAt: 0.11,
+      peak: 0.085,
+      attack: 0.01,
+      release: 0.12,
+      stopAfter: 0.13,
+    });
   }
 
   playLineComplete(): void {
     const ctx = this.getReadyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-
-    const notes = [330, 495];
-    notes.forEach((freq, idx) => {
-      const t0 = now + idx * 0.045;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t0);
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(0.055, t0 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.24);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      attachCleanup(osc, [osc, gain]);
-      osc.start(t0);
-      osc.stop(t0 + 0.26);
+    [330, 495].forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        start: now + idx * 0.045,
+        freq,
+        peak: 0.055,
+        attack: 0.015,
+        release: 0.24,
+        stopAfter: 0.26,
+      });
     });
   }
 
@@ -327,38 +368,29 @@ export class ProceduralAudioEngine implements AudioEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    const noise = ctx.createBufferSource();
-    noise.buffer = this.ensureNoiseBuffer(ctx);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(280, now);
-    filter.frequency.exponentialRampToValueAtTime(1400, now + 0.34);
-    filter.frequency.exponentialRampToValueAtTime(340, now + 0.82);
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.001, now);
-    nGain.gain.linearRampToValueAtTime(0.14, now + 0.24);
-    nGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.86);
-    noise.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(ctx.destination);
-    attachCleanup(noise, [noise, filter, nGain]);
-    noise.start(now, 0, 0.9);
-
-    const triad = [293.66, 369.99, 440.0];
-    triad.forEach((freq, idx) => {
-      const t0 = now + 0.14 + idx * 0.075;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t0);
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(0.052, t0 + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.56);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      attachCleanup(osc, [osc, gain]);
-      osc.start(t0);
-      osc.stop(t0 + 0.58);
+    this.scheduleNoiseBurst(ctx, {
+      start: now,
+      offset: 0,
+      filterType: 'lowpass',
+      freq: 280,
+      freqRamps: [
+        [1400, 0.34],
+        [340, 0.82],
+      ],
+      peak: 0.14,
+      attack: 0.24,
+      decay: 0.86,
+      duration: 0.9,
+    });
+    [293.66, 369.99, 440.0].forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        start: now + 0.14 + idx * 0.075,
+        freq,
+        peak: 0.052,
+        attack: 0.04,
+        release: 0.56,
+        stopAfter: 0.58,
+      });
     });
   }
 
@@ -366,22 +398,15 @@ export class ProceduralAudioEngine implements AudioEngine {
     const ctx = this.getReadyContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-
-    const notes = [440.0, 587.33];
-    notes.forEach((freq, idx) => {
-      const t0 = now + idx * 0.11;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t0);
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(0.068, t0 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.52);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      attachCleanup(osc, [osc, gain]);
-      osc.start(t0);
-      osc.stop(t0 + 0.55);
+    [440.0, 587.33].forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        start: now + idx * 0.11,
+        freq,
+        peak: 0.068,
+        attack: 0.02,
+        release: 0.52,
+        stopAfter: 0.55,
+      });
     });
   }
 
@@ -390,36 +415,25 @@ export class ProceduralAudioEngine implements AudioEngine {
     if (!ctx) return;
     const now = ctx.currentTime;
 
-    const snap = ctx.createBufferSource();
-    snap.buffer = this.ensureNoiseBuffer(ctx);
-    const snapFilter = ctx.createBiquadFilter();
-    snapFilter.type = 'bandpass';
-    snapFilter.frequency.setValueAtTime(1350, now);
-    snapFilter.Q.setValueAtTime(3.2, now);
-    const snapGain = ctx.createGain();
-    snapGain.gain.setValueAtTime(0.11, now);
-    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
-    snap.connect(snapFilter);
-    snapFilter.connect(snapGain);
-    snapGain.connect(ctx.destination);
-    attachCleanup(snap, [snap, snapFilter, snapGain]);
-    snap.start(now, 0.1, 0.038);
-
-    const chord = [293.66, 369.99, 440.0, 587.33];
-    chord.forEach((freq, idx) => {
-      const t0 = now + 0.09 + idx * 0.095;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t0);
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(0.058, t0 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.72);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      attachCleanup(osc, [osc, gain]);
-      osc.start(t0);
-      osc.stop(t0 + 0.75);
+    this.scheduleNoiseBurst(ctx, {
+      start: now,
+      offset: 0.1,
+      filterType: 'bandpass',
+      freq: 1350,
+      q: 3.2,
+      peak: 0.11,
+      decay: 0.032,
+      duration: 0.038,
+    });
+    [293.66, 369.99, 440.0, 587.33].forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        start: now + 0.09 + idx * 0.095,
+        freq,
+        peak: 0.058,
+        attack: 0.03,
+        release: 0.72,
+        stopAfter: 0.75,
+      });
     });
   }
 

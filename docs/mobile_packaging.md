@@ -86,7 +86,7 @@ npx @capacitor/assets generate --android --iconBackgroundColor "#efe9dd" --splas
    ```powershell
    npx cap open android
    ```
-2. Update `versionCode` and `versionName` in `app/android/app/build.gradle`.
+2. Bump `"version"` in `app/package.json` (using pre-release `0.x.y` before store launch, e.g. `0.1.0` → `0.1.1` → `0.2.0`, and `1.0.0` for public release). `app/android/app/build.gradle` automatically derives `versionName` and monotonic `versionCode` (`major * 10000 + minor * 100 + patch`) directly from `app/package.json`, and GitHub Actions names APK/AAB outputs from the same version.
 3. Select **Build → Generate Signed Bundle / APK → Android App Bundle (.aab)** using your Play App Signing upload keystore (keep keystore files & passwords outside git!).
 4. Test on a physical Android device (verifying safe-area status bar `#efe9dd`, hardware Back button routing `Solve → Piece → Home → minimize`, Haptics, and offline airplane-mode launch).
 

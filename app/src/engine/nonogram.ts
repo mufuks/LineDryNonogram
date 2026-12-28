@@ -70,11 +70,11 @@ export function computeLineClues(filledBits: boolean[]): number[] {
   return runs.length > 0 ? runs : [0];
 }
 
-function isZeroClue(clues: number[] | undefined): boolean {
+function isZeroClue(clues: readonly number[] | undefined): boolean {
   return clues !== undefined && clues.length === 1 && clues[0] === 0;
 }
 
-function cluesEqual(a: number[], b: number[]): boolean {
+function cluesEqual(a: readonly number[], b: readonly number[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
     if (a[i] !== b[i]) return false;
@@ -106,6 +106,29 @@ export function initializeTileGrid(
   return grid;
 }
 
+function isLineComplete(
+  cells: readonly CellState[],
+  targetLine: readonly boolean[],
+  clue: readonly number[],
+  solveMode: SolveMode,
+): boolean {
+  if (isZeroClue(clue)) {
+    return cells.every((cell) => cell === 2);
+  }
+
+  if (solveMode === 'soft') {
+    for (let i = 0; i < GRID_SIZE; i++) {
+      if ((targetLine[i] ?? false) !== (cells[i] === 1)) return false;
+    }
+    return true;
+  }
+
+  return cluesEqual(
+    computeLineClues(cells.map((cell) => cell === 1)),
+    clue,
+  );
+}
+
 function isRowComplete(
   grid: Grid10,
   targetBits: TargetBits10,
@@ -113,25 +136,7 @@ function isRowComplete(
   r: number,
   solveMode: SolveMode,
 ): boolean {
-  const row = grid[r]!;
-  const targetRow = targetBits[r]!;
-  const clue = tile.rowClues[r] ?? [0];
-
-  if (isZeroClue(clue)) {
-    return row.every((cell) => cell === 2);
-  }
-
-  if (solveMode === 'soft') {
-    for (let c = 0; c < GRID_SIZE; c++) {
-      const wantFill = targetRow[c] ?? false;
-      const isFilled = row[c] === 1;
-      if (wantFill !== isFilled) return false;
-    }
-    return true;
-  }
-
-  const currentClues = computeLineClues(row.map((cell) => cell === 1));
-  return cluesEqual(currentClues, clue);
+  return isLineComplete(grid[r]!, targetBits[r]!, tile.rowClues[r] ?? [0], solveMode);
 }
 
 function isColComplete(
@@ -141,26 +146,9 @@ function isColComplete(
   c: number,
   solveMode: SolveMode,
 ): boolean {
-  const clue = tile.colClues[c] ?? [0];
-
-  if (isZeroClue(clue)) {
-    for (let r = 0; r < GRID_SIZE; r++) {
-      if (grid[r]![c] !== 2) return false;
-    }
-    return true;
-  }
-
-  if (solveMode === 'soft') {
-    for (let r = 0; r < GRID_SIZE; r++) {
-      const wantFill = targetBits[r]?.[c] ?? false;
-      const isFilled = grid[r]![c] === 1;
-      if (wantFill !== isFilled) return false;
-    }
-    return true;
-  }
-
-  const colBits = Array.from({ length: GRID_SIZE }, (_, r) => grid[r]![c] === 1);
-  return cluesEqual(computeLineClues(colBits), clue);
+  const colCells = Array.from({ length: GRID_SIZE }, (_, r) => grid[r]![c]!);
+  const colTarget = Array.from({ length: GRID_SIZE }, (_, r) => targetBits[r]?.[c] ?? false);
+  return isLineComplete(colCells, colTarget, tile.colClues[c] ?? [0], solveMode);
 }
 
 export function evaluateLineStatus(
@@ -289,7 +277,8 @@ export function applyCellAction(
   if (action === 'erase_fill' && current !== 1) return noop();
   if (action === 'erase_cross' && current !== 2) return noop();
 
-  const beforeStatus = evaluateLineStatus(grid, targetBits, tile, settings.solveMode);
+  const wasRowDone = isRowComplete(grid, targetBits, tile, r, settings.solveMode);
+  const wasColDone = isColComplete(grid, targetBits, tile, c, settings.solveMode);
   const next = cloneGrid(grid);
 
   if (settings.solveMode === 'soft') {
@@ -330,12 +319,13 @@ export function applyCellAction(
     next[r]![c] = 0;
   }
 
-  const afterStatus = evaluateLineStatus(next, targetBits, tile, settings.solveMode);
+  const isRowDone = isRowComplete(next, targetBits, tile, r, settings.solveMode);
+  const isColDone = isColComplete(next, targetBits, tile, c, settings.solveMode);
   const completedRows: number[] = [];
   const completedCols: number[] = [];
   const autoCrossedCells: Array<{ r: number; c: number }> = [];
 
-  if (!beforeStatus.rowsComplete[r] && afterStatus.rowsComplete[r]) {
+  if (!wasRowDone && isRowDone) {
     completedRows.push(r);
     if (settings.solveMode === 'soft' && settings.autoCross) {
       for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -347,7 +337,7 @@ export function applyCellAction(
     }
   }
 
-  if (!beforeStatus.colsComplete[c] && afterStatus.colsComplete[c]) {
+  if (!wasColDone && isColDone) {
     completedCols.push(c);
     if (settings.solveMode === 'soft' && settings.autoCross) {
       for (let rr = 0; rr < GRID_SIZE; rr++) {

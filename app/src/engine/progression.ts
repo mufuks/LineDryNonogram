@@ -1,4 +1,5 @@
 import { t } from '../i18n/strings';
+import { extractDraftTileIndices } from '../state/persistence';
 import type { Language, ManifestData, ManifestPieceEntry, PieceData } from '../types/portfolio';
 import type { PieceSaveRecord, SaveStateV1 } from '../types/save';
 
@@ -52,9 +53,10 @@ export function getPieceAccessState(
   manifest: ManifestData,
   save: SaveStateV1,
   pieceId: string,
+  precomputedUnlocked?: ReadonlySet<string>,
 ): PieceAccessState {
   if (save.pieces[pieceId]?.completed) return 'completed';
-  const unlocked = computeUnlockedPieceIds(manifest, save);
+  const unlocked = precomputedUnlocked ?? computeUnlockedPieceIds(manifest, save);
   return unlocked.has(pieceId) ? 'active' : 'locked';
 }
 
@@ -168,15 +170,11 @@ export function pickNextUnsolvedTile(
   const solvedSet = new Set(record?.solvedTiles ?? []);
 
   // Prioritize an unsolved tile with a saved in-progress draft
-  if (record) {
-    const draftedIndices = Object.keys(record.drafts)
-      .filter((k) => /^\d+$/.test(k))
-      .map((k) => Number(k))
-      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < piece.tiles.length && !solvedSet.has(idx))
-      .sort((a, b) => a - b);
-    if (draftedIndices.length > 0) {
-      return draftedIndices[0]!;
-    }
+  const draftedIndices = extractDraftTileIndices(record?.drafts, piece.tiles.length).filter(
+    (idx) => !solvedSet.has(idx),
+  );
+  if (draftedIndices.length > 0) {
+    return draftedIndices[0]!;
   }
 
   for (const tile of piece.tiles) {

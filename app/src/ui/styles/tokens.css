@@ -4,9 +4,12 @@
   --bg-linen: #efe9dd;
   --surface: #faf6ee;
   --surface-alt: #f3ede2;
+  --surface-glass: rgba(250, 246, 238, 0.84);
+  --surface-glass-strong: rgba(250, 246, 238, 0.92);
   --well: #e5dccb;
   --seam: #d5cab6;
   --seam-strong: #b8aa92;
+  --seam-glass: rgba(184, 170, 146, 0.6);
 
   --ink: #1e242b;
   --muted: #5b636b;

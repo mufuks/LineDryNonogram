@@ -1,7 +1,8 @@
 import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
 import { t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
-import type { PieceData } from '../types/portfolio';
+import { extractDraftTileIndices } from '../state/persistence';
+import type { Language, PieceData } from '../types/portfolio';
 import { escapeHtml } from './html';
 import type { AppContext, ScreenView } from './router';
 
@@ -12,6 +13,8 @@ export class PieceScreen implements ScreenView {
   private piece: PieceData | null = null;
   private unsubscribe: (() => void) | null = null;
   private mounted = false;
+  private shellRendered = false;
+  private lastLang: Language | null = null;
 
   private zoomed = false;
   private activeStoryIdx: number | null = null;
@@ -34,7 +37,7 @@ export class PieceScreen implements ScreenView {
 
     this.unsubscribe = this.ctx.store.subscribe(() => {
       if (!this.mounted || !this.piece) return;
-      this.render();
+      this.syncView();
     });
 
     void this.loadAndRender();
@@ -42,6 +45,7 @@ export class PieceScreen implements ScreenView {
 
   unmount(): void {
     this.mounted = false;
+    this.shellRendered = false;
     this.stopTimelapse();
     this.unsubscribe?.();
     this.unsubscribe = null;
@@ -65,7 +69,8 @@ export class PieceScreen implements ScreenView {
       if (piece.kind === 'memory' && rec.completed && piece.storyDetails.length > 0) {
         this.activeStoryIdx = 0;
       }
-      this.render();
+      this.renderShell();
+      this.syncView();
     } catch {
       if (!this.mounted || !this.root) return;
       const lang = this.ctx.store.getState().settings.language;
@@ -89,13 +94,108 @@ export class PieceScreen implements ScreenView {
       this.timelapseCount += 1;
       if (this.timelapseCount >= total) {
         this.stopTimelapse();
-        this.render();
+        this.syncView();
         return;
       }
       this.renderCanvasOnly();
     }, 85);
 
-    this.render();
+    this.syncView();
+  }
+
+  private getSolvedSet(piece: PieceData): Set<number> {
+    const rec = this.ctx.store.getState().pieces[piece.id];
+    if (rec?.completed) {
+      return new Set(piece.tiles.map((ti) => ti.index));
+    }
+    return new Set(rec?.solvedTiles ?? []);
+  }
+
+  private renderShell(): void {
+    if (!this.root || !this.piece) return;
+    const piece = this.piece;
+    const lang = this.ctx.store.getState().settings.language;
+    const isMemory = piece.kind === 'memory';
+    this.lastLang = lang;
+    this.shellRendered = true;
+
+    this.root.innerHTML = `
+      <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn bordered" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">←</button>
+        </div>
+        <div class="topbar-center">
+          <h1 class="screen-title" id="piece-title"></h1>
+          <p class="screen-sub" id="piece-sub"></p>
+        </div>
+        <div class="topbar-right">
+          ${
+            !isMemory
+              ? `<button class="icon-btn bordered" id="btn-piece-zoom"></button>`
+              : `<button class="icon-btn bordered" id="btn-piece-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}"><img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" /></button>`
+          }
+        </div>
+      </header>
+
+      <div class="piece-body">
+        <div class="textile-well">
+          <div class="textile-stage">
+            <canvas id="piece-canvas" class="pixel-canvas"></canvas>
+            ${
+              !isMemory
+                ? `<div class="tile-hit-grid" id="piece-tile-grid" style="grid-template-columns: repeat(${piece.dimensions.tileCols}, 1fr); grid-template-rows: repeat(${piece.dimensions.tileRows}, 1fr);">
+                    ${piece.tiles
+                      .map(
+                        (ti) =>
+                          `<button class="tile-hit-btn" data-tidx="${ti.index}" aria-label="${escapeHtml(t(lang, 'tileCoord', { col: ti.tx + 1, row: ti.ty + 1 }))}"></button>`,
+                      )
+                      .join('')}
+                  </div>`
+                : ''
+            }
+          </div>
+        </div>
+        <div id="piece-popover-slot"></div>
+        <div id="piece-story-slot"></div>
+        <div id="piece-hem-slot"></div>
+      </div>
+
+      <footer class="piece-footer" id="piece-footer"></footer>
+    `;
+
+    this.root.querySelector('#btn-piece-back')?.addEventListener('click', () => {
+      this.ctx.haptics.tapLight();
+      this.ctx.navigate({ screen: 'home', focusPieceId: piece.id });
+    });
+
+    this.root.querySelector('#btn-piece-zoom')?.addEventListener('click', () => {
+      this.ctx.haptics.tapLight();
+      this.zoomed = !this.zoomed;
+      this.syncView();
+    });
+
+    this.root.querySelector('#btn-piece-settings')?.addEventListener('click', () => {
+      this.ctx.haptics.tapLight();
+      this.ctx.openSettings();
+    });
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-tidx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.ctx.audio.unlock();
+        this.ctx.haptics.tapLight();
+        this.stopTimelapse();
+        const tidx = Number(btn.dataset.tidx);
+        const solvedSet = this.getSolvedSet(piece);
+        if (solvedSet.has(tidx)) {
+          this.selectedSolvedTile = this.selectedSolvedTile === tidx ? null : tidx;
+          this.activeStoryIdx = null;
+          this.syncView();
+        } else {
+          this.ctx.navigate({ screen: 'solve', pieceId: piece.id, tileIndex: tidx, isReplay: false });
+        }
+      });
+    });
   }
 
   private renderCanvasOnly(): void {
@@ -111,16 +211,8 @@ export class PieceScreen implements ScreenView {
     const solvedSet =
       this.timelapseCount !== null
         ? new Set(Array.from({ length: this.timelapseCount }, (_, i) => i))
-        : new Set(
-            isCompleted
-              ? this.piece.tiles.map((ti) => ti.index)
-              : (rec?.solvedTiles ?? []),
-          );
-    const draftSet = new Set(
-      Object.keys(rec?.drafts ?? {})
-        .filter((k) => /^\d+$/.test(k))
-        .map(Number),
-    );
+        : this.getSolvedSet(this.piece);
+    const draftSet = new Set(extractDraftTileIndices(rec?.drafts, this.piece.tiles.length));
     const highlightedSet = new Set<number>();
     if (this.activeStoryIdx !== null) {
       const sd = this.piece.storyDetails[this.activeStoryIdx];
@@ -160,20 +252,24 @@ export class PieceScreen implements ScreenView {
     canvas.style.height = `${this.piece.dimensions.height * baseScale}px`;
   }
 
-  private render(): void {
+  private syncView(): void {
     if (!this.root || !this.piece) return;
     const piece = this.piece;
     const save = this.ctx.store.getState();
     const lang = save.settings.language;
+
+    // Re-render static aria labels only when active language changes
+    if (!this.shellRendered || this.lastLang !== lang) {
+      this.renderShell();
+    }
+
     const rec = save.pieces[piece.id];
     const entry = this.ctx.manifest.pieces.find((p) => p.id === piece.id)!;
     const meta = getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length);
 
     const isMemory = piece.kind === 'memory';
     const isCompleted = Boolean(rec?.completed);
-    const solvedSet = new Set(
-      isCompleted ? piece.tiles.map((ti) => ti.index) : (rec?.solvedTiles ?? []),
-    );
+    const solvedSet = this.getSolvedSet(piece);
     const discoveredSet = new Set(
       isCompleted
         ? piece.storyDetails.map((_, idx) => idx)
@@ -181,36 +277,79 @@ export class PieceScreen implements ScreenView {
     );
     const nextTile = pickNextUnsolvedTile(piece, rec);
 
-    const popoverHtml = (() => {
-      if (this.selectedSolvedTile === null || isMemory) return '';
-      const tile = piece.tiles[this.selectedSolvedTile];
-      if (!tile) return '';
-      const linkedStory = piece.storyDetails.find(
-        (sd, idx) => discoveredSet.has(idx) && sd.tiles.includes(tile.index),
-      );
-      return `
-        <div class="tile-popover">
-          <div class="tile-popover-text">
-            <p class="tile-popover-title">${escapeHtml(t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 }))}</p>
-            <p class="tile-popover-desc">${escapeHtml(linkedStory ? linkedStory.label[lang] : t(lang, 'tilePopoverNoStory'))}</p>
-          </div>
-          <button class="secondary-btn" id="btn-popover-replay">${escapeHtml(t(lang, 'btnReplayTile'))}</button>
-        </div>
-      `;
-    })();
+    // 1. Update header labels & zoom button in place
+    const titleEl = this.root.querySelector('#piece-title');
+    if (titleEl) titleEl.textContent = meta.title;
+    const subEl = this.root.querySelector('#piece-sub');
+    if (subEl) subEl.textContent = t(lang, 'tilesCount', { solved: solvedSet.size, total: piece.tiles.length });
 
-    const discoveredList = piece.storyDetails
-      .map((sd, idx) => ({ sd, idx }))
-      .filter(({ idx }) => discoveredSet.has(idx));
+    const zoomBtn = this.root.querySelector<HTMLButtonElement>('#btn-piece-zoom');
+    if (zoomBtn) {
+      zoomBtn.textContent = this.zoomed ? '1×' : '1.6×';
+      zoomBtn.setAttribute('aria-label', this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'));
+    }
 
-    const activeStory =
-      this.activeStoryIdx !== null && discoveredSet.has(this.activeStoryIdx)
-        ? piece.storyDetails[this.activeStoryIdx]
+    // 2. Update canvas & recommended tile highlight without resetting .textile-well scroll
+    this.renderCanvasOnly();
+    const recIdx =
+      !isMemory &&
+      !isCompleted &&
+      this.activeStoryIdx === null &&
+      this.selectedSolvedTile === null
+        ? nextTile
         : null;
+    this.root.querySelectorAll<HTMLButtonElement>('[data-tidx]').forEach((btn) => {
+      btn.classList.toggle('recommended', recIdx !== null && Number(btn.dataset.tidx) === recIdx);
+    });
 
-    const storyBarHtml =
-      piece.storyDetails.length > 0
-        ? `
+    // 3. Update tile popover slot
+    const popoverSlot = this.root.querySelector('#piece-popover-slot');
+    if (popoverSlot) {
+      if (this.selectedSolvedTile !== null && !isMemory) {
+        const tile = piece.tiles[this.selectedSolvedTile];
+        if (tile) {
+          const linkedStory = piece.storyDetails.find(
+            (sd, idx) => discoveredSet.has(idx) && sd.tiles.includes(tile.index),
+          );
+          popoverSlot.innerHTML = `
+            <div class="tile-popover">
+              <div class="tile-popover-text">
+                <p class="tile-popover-title">${escapeHtml(t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 }))}</p>
+                <p class="tile-popover-desc">${escapeHtml(linkedStory ? linkedStory.label[lang] : t(lang, 'tilePopoverNoStory'))}</p>
+              </div>
+              <button class="secondary-btn" id="btn-popover-replay">${escapeHtml(t(lang, 'btnReplayTile'))}</button>
+            </div>
+          `;
+          popoverSlot.querySelector('#btn-popover-replay')?.addEventListener('click', () => {
+            if (this.selectedSolvedTile === null) return;
+            this.ctx.haptics.tapLight();
+            this.ctx.navigate({
+              screen: 'solve',
+              pieceId: piece.id,
+              tileIndex: this.selectedSolvedTile,
+              isReplay: true,
+            });
+          });
+        } else {
+          popoverSlot.innerHTML = '';
+        }
+      } else {
+        popoverSlot.innerHTML = '';
+      }
+    }
+
+    // 4. Update discovered story pills slot
+    const storySlot = this.root.querySelector('#piece-story-slot');
+    if (storySlot) {
+      if (piece.storyDetails.length > 0) {
+        const discoveredList = piece.storyDetails
+          .map((sd, idx) => ({ sd, idx }))
+          .filter(({ idx }) => discoveredSet.has(idx));
+        const activeStory =
+          this.activeStoryIdx !== null && discoveredSet.has(this.activeStoryIdx)
+            ? piece.storyDetails[this.activeStoryIdx]
+            : null;
+        storySlot.innerHTML = `
           <div class="story-bar">
             <div class="story-bar-head">
               ${escapeHtml(
@@ -241,161 +380,75 @@ export class PieceScreen implements ScreenView {
                 : ''
             }
           </div>
-        `
-        : '';
+        `;
+        storySlot.querySelectorAll<HTMLButtonElement>('[data-story-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.ctx.haptics.tapLight();
+            const idx = Number(btn.dataset.storyIdx);
+            this.selectedSolvedTile = null;
+            this.activeStoryIdx = this.activeStoryIdx === idx ? null : idx;
+            this.syncView();
+          });
+        });
+      } else {
+        storySlot.innerHTML = '';
+      }
+    }
 
-    const hemTicketHtml = `
-      <div class="hem-ticket-card">
-        <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
-        ${
-          meta.showHemTicket
-            ? `<p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>`
-            : `<p class="hem-ticket-locked">${escapeHtml(t(lang, 'hemTicketLockedHint'))}</p>`
-        }
-      </div>
-    `;
-
-    const footerHtml = isMemory
-      ? `<button class="primary-btn" id="btn-memory-replay">${escapeHtml(t(lang, 'btnReplayMemory'))}</button>`
-      : isCompleted
-        ? `
-            <button class="secondary-btn" style="flex:1;" id="btn-timelapse">
-              ${escapeHtml(this.timelapseTimer !== null ? t(lang, 'btnStopReplay') : t(lang, 'btnWatchRinse'))}
-            </button>
-          `
-        : `
-            <button class="primary-btn accent" id="btn-next-tile" ${nextTile === null ? 'disabled' : ''}>
-              ${escapeHtml(t(lang, 'btnNextTile'))}
-            </button>
-          `;
-
-    this.root.innerHTML = `
-      <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn bordered" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">←</button>
-        </div>
-        <div class="topbar-center">
-          <h1 class="screen-title">${escapeHtml(meta.title)}</h1>
-          <p class="screen-sub">${escapeHtml(t(lang, 'tilesCount', { solved: solvedSet.size, total: piece.tiles.length }))}</p>
-        </div>
-        <div class="topbar-right">
+    // 5. Update stitched hem ticket slot
+    const hemSlot = this.root.querySelector('#piece-hem-slot');
+    if (hemSlot) {
+      hemSlot.innerHTML = `
+        <div class="hem-ticket-card">
+          <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
           ${
-            !isMemory
-              ? `<button class="icon-btn bordered" id="btn-piece-zoom" aria-label="${escapeHtml(this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'))}">${this.zoomed ? '1×' : '1.6×'}</button>`
-              : `<button class="icon-btn bordered" id="btn-piece-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}"><img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" /></button>`
+            meta.showHemTicket
+              ? `<p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>`
+              : `<p class="hem-ticket-locked">${escapeHtml(t(lang, 'hemTicketLockedHint'))}</p>`
           }
         </div>
-      </header>
+      `;
+    }
 
-      <div class="piece-body">
-        <div class="textile-well">
-          <div class="textile-stage">
-            <canvas id="piece-canvas" class="pixel-canvas"></canvas>
-            ${
-              !isMemory
-                ? `<div class="tile-hit-grid" id="piece-tile-grid" style="grid-template-columns: repeat(${piece.dimensions.tileCols}, 1fr); grid-template-rows: repeat(${piece.dimensions.tileRows}, 1fr);">
-                    ${piece.tiles
-                      .map((ti) => {
-                        const isRec =
-                          !isCompleted &&
-                          this.activeStoryIdx === null &&
-                          this.selectedSolvedTile === null &&
-                          nextTile === ti.index;
-                        return `<button class="tile-hit-btn${isRec ? ' recommended' : ''}" data-tidx="${ti.index}" aria-label="${escapeHtml(t(lang, 'tileCoord', { col: ti.tx + 1, row: ti.ty + 1 }))}"></button>`;
-                      })
-                      .join('')}
-                  </div>`
-                : ''
-            }
-          </div>
-        </div>
-        ${popoverHtml}
-        ${storyBarHtml}
-        ${hemTicketHtml}
-      </div>
+    // 6. Update footer action slot
+    const footer = this.root.querySelector('#piece-footer');
+    if (footer) {
+      footer.innerHTML = isMemory
+        ? `<button class="primary-btn" id="btn-memory-replay">${escapeHtml(t(lang, 'btnReplayMemory'))}</button>`
+        : isCompleted
+          ? `
+              <button class="secondary-btn" style="flex:1;" id="btn-timelapse">
+                ${escapeHtml(this.timelapseTimer !== null ? t(lang, 'btnStopReplay') : t(lang, 'btnWatchRinse'))}
+              </button>
+            `
+          : `
+              <button class="primary-btn accent" id="btn-next-tile" ${nextTile === null ? 'disabled' : ''}>
+                ${escapeHtml(t(lang, 'btnNextTile'))}
+              </button>
+            `;
 
-      <footer class="piece-footer">
-        ${footerHtml}
-      </footer>
-    `;
-
-    this.renderCanvasOnly();
-
-    this.root.querySelector('#btn-piece-back')?.addEventListener('click', () => {
-      this.ctx.haptics.tapLight();
-      this.ctx.navigate({ screen: 'home', focusPieceId: piece.id });
-    });
-
-    this.root.querySelector('#btn-piece-zoom')?.addEventListener('click', () => {
-      this.ctx.haptics.tapLight();
-      this.zoomed = !this.zoomed;
-      this.render();
-    });
-
-    this.root.querySelector('#btn-piece-settings')?.addEventListener('click', () => {
-      this.ctx.haptics.tapLight();
-      this.ctx.openSettings();
-    });
-
-    this.root.querySelectorAll<HTMLButtonElement>('[data-tidx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      footer.querySelector('#btn-next-tile')?.addEventListener('click', () => {
+        if (nextTile === null) return;
         this.ctx.audio.unlock();
         this.ctx.haptics.tapLight();
-        this.stopTimelapse();
-        const tidx = Number(btn.dataset.tidx);
-        if (solvedSet.has(tidx)) {
-          this.selectedSolvedTile = this.selectedSolvedTile === tidx ? null : tidx;
-          this.activeStoryIdx = null;
-          this.render();
+        this.ctx.navigate({ screen: 'solve', pieceId: piece.id, tileIndex: nextTile, isReplay: false });
+      });
+
+      footer.querySelector('#btn-timelapse')?.addEventListener('click', () => {
+        this.ctx.haptics.tapLight();
+        if (this.timelapseTimer !== null) {
+          this.stopTimelapse();
+          this.syncView();
         } else {
-          this.ctx.navigate({ screen: 'solve', pieceId: piece.id, tileIndex: tidx, isReplay: false });
+          this.startTimelapse();
         }
       });
-    });
 
-    this.root.querySelector('#btn-popover-replay')?.addEventListener('click', () => {
-      if (this.selectedSolvedTile === null) return;
-      this.ctx.haptics.tapLight();
-      this.ctx.navigate({
-        screen: 'solve',
-        pieceId: piece.id,
-        tileIndex: this.selectedSolvedTile,
-        isReplay: true,
-      });
-    });
-
-    this.root.querySelectorAll<HTMLButtonElement>('[data-story-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      footer.querySelector('#btn-memory-replay')?.addEventListener('click', () => {
+        this.ctx.audio.unlock();
         this.ctx.haptics.tapLight();
-        const idx = Number(btn.dataset.storyIdx);
-        this.selectedSolvedTile = null;
-        this.activeStoryIdx = this.activeStoryIdx === idx ? null : idx;
-        this.render();
+        this.ctx.navigate({ screen: 'solve', pieceId: piece.id, tileIndex: 0, isReplay: true });
       });
-    });
-
-    this.root.querySelector('#btn-next-tile')?.addEventListener('click', () => {
-      if (nextTile === null) return;
-      this.ctx.audio.unlock();
-      this.ctx.haptics.tapLight();
-      this.ctx.navigate({ screen: 'solve', pieceId: piece.id, tileIndex: nextTile, isReplay: false });
-    });
-
-    this.root.querySelector('#btn-timelapse')?.addEventListener('click', () => {
-      this.ctx.haptics.tapLight();
-      if (this.timelapseTimer !== null) {
-        this.stopTimelapse();
-        this.render();
-      } else {
-        this.startTimelapse();
-      }
-    });
-
-    this.root.querySelector('#btn-memory-replay')?.addEventListener('click', () => {
-      this.ctx.audio.unlock();
-      this.ctx.haptics.tapLight();
-      this.ctx.navigate({ screen: 'solve', pieceId: piece.id, tileIndex: 0, isReplay: true });
-    });
+    }
   }
 }

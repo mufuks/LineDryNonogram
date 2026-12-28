@@ -70,6 +70,15 @@ export class SolveScreen implements ScreenView {
   private colHeaderPx = 72;
   private lastSettingsKey = '';
 
+  // Cached board DOM refs populated in renderShell() for O(1) drag updates
+  private cellEls: HTMLElement[][] = [];
+  private rowClueEls: HTMLElement[] = [];
+  private colClueEls: HTMLElement[] = [];
+  private rowClueNumEls: HTMLElement[][] = [];
+  private colClueNumEls: HTMLElement[][] = [];
+  private strokePillEl: HTMLElement | null = null;
+  private gridWrapEl: HTMLElement | null = null;
+
   constructor(ctx: AppContext, pieceId: string, tileIndex: number, isReplay: boolean) {
     this.ctx = ctx;
     this.pieceId = pieceId;
@@ -284,7 +293,7 @@ export class SolveScreen implements ScreenView {
     clientX: number,
     clientY: number,
   ): { r: number; c: number } | null {
-    const gridEl = this.root?.querySelector<HTMLElement>('#nono-grid-cells');
+    const gridEl = this.gridWrapEl;
     if (!gridEl) return null;
     const rect = gridEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -637,7 +646,7 @@ export class SolveScreen implements ScreenView {
   }
 
   private flashCellNudge(r: number, c: number): void {
-    const cell = this.root?.querySelector<HTMLElement>(`.nono-cell[data-r="${r}"][data-c="${c}"]`);
+    const cell = this.cellEls[r]?.[c];
     if (!cell) return;
     cell.classList.remove('soft-nudge');
     void cell.offsetWidth;
@@ -645,66 +654,68 @@ export class SolveScreen implements ScreenView {
   }
 
   private syncCellsAndClues(autoCrossed: Array<{ r: number; c: number }>): void {
-    if (!this.root || !this.tile) return;
+    if (!this.root || !this.tile || this.cellEls.length === 0) return;
     const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
     const solveMode = this.ctx.store.getState().settings.solveMode;
     const status = evaluateLineStatus(this.grid, this.targetBits, this.tile, solveMode);
 
     for (let r = 0; r < 10; r++) {
-      const rowClueEl = this.root.querySelector(`[data-clue-row="${r}"]`);
       const rowComplete = Boolean(status.rowsComplete[r]);
-      rowClueEl?.classList.toggle('clue-done', rowComplete);
+      this.rowClueEls[r]?.classList.toggle('clue-done', rowComplete);
       const segs = evaluateClueSegments(this.grid[r]!, this.tile.rowClues[r] ?? [0], rowComplete);
-      rowClueEl?.querySelectorAll<HTMLElement>('.clue-num').forEach((span, idx) => {
-        span.classList.toggle('clue-num-done', Boolean(segs[idx]));
-      });
+      const spans = this.rowClueNumEls[r] ?? [];
+      for (let idx = 0; idx < spans.length; idx++) {
+        spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
+      }
     }
     for (let c = 0; c < 10; c++) {
-      const colClueEl = this.root.querySelector(`[data-clue-col="${c}"]`);
       const colComplete = Boolean(status.colsComplete[c]);
-      colClueEl?.classList.toggle('clue-done', colComplete);
+      this.colClueEls[c]?.classList.toggle('clue-done', colComplete);
       const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
       const segs = evaluateClueSegments(colCells, this.tile.colClues[c] ?? [0], colComplete);
-      colClueEl?.querySelectorAll<HTMLElement>('.clue-num').forEach((span, idx) => {
-        span.classList.toggle('clue-num-done', Boolean(segs[idx]));
-      });
+      const spans = this.colClueNumEls[c] ?? [];
+      for (let idx = 0; idx < spans.length; idx++) {
+        spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
+      }
     }
 
-    this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
-      const r = Number(cell.dataset.r);
-      const c = Number(cell.dataset.c);
-      const val = this.grid[r]![c]!;
-      const key = `${r},${c}`;
-      cell.classList.toggle('filled', val === 1);
-      cell.textContent = val === 2 ? '×' : '';
-      cell.classList.toggle('conflict-pulse', this.conflictKeys.has(key));
-      cell.classList.toggle('hint-pulse', this.hintKey === key);
-      if (autoSet.has(key)) {
-        cell.classList.remove('auto-crossed');
-        void cell.offsetWidth;
-        cell.classList.add('auto-crossed');
+    for (let r = 0; r < 10; r++) {
+      const rowEls = this.cellEls[r]!;
+      const rowGrid = this.grid[r]!;
+      for (let c = 0; c < 10; c++) {
+        const cell = rowEls[c]!;
+        const val = rowGrid[c]!;
+        const key = `${r},${c}`;
+        cell.classList.toggle('filled', val === 1);
+        cell.textContent = val === 2 ? '×' : '';
+        cell.classList.toggle('conflict-pulse', this.conflictKeys.has(key));
+        cell.classList.toggle('hint-pulse', this.hintKey === key);
+        if (autoSet.has(key)) {
+          cell.classList.remove('auto-crossed');
+          void cell.offsetWidth;
+          cell.classList.add('auto-crossed');
+        }
       }
-    });
+    }
   }
 
   private syncCrosshairAndPill(): void {
-    if (!this.root) return;
+    if (!this.root || this.cellEls.length === 0) return;
     const activeR = this.activeCrosshairR;
     const activeC = this.activeCrosshairC;
 
-    this.root.querySelectorAll<HTMLElement>('[data-clue-row]').forEach((el) => {
-      el.classList.toggle('clue-active', Number(el.dataset.clueRow) === activeR);
-    });
-    this.root.querySelectorAll<HTMLElement>('[data-clue-col]').forEach((el) => {
-      el.classList.toggle('clue-active', Number(el.dataset.clueCol) === activeC);
-    });
-    this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
-      const r = Number(cell.dataset.r);
-      const c = Number(cell.dataset.c);
-      cell.classList.toggle('crosshair', activeR >= 0 && (r === activeR || c === activeC));
-    });
+    for (let i = 0; i < 10; i++) {
+      this.rowClueEls[i]?.classList.toggle('clue-active', i === activeR);
+      this.colClueEls[i]?.classList.toggle('clue-active', i === activeC);
+    }
+    for (let r = 0; r < 10; r++) {
+      const rowEls = this.cellEls[r]!;
+      for (let c = 0; c < 10; c++) {
+        rowEls[c]!.classList.toggle('crosshair', activeR >= 0 && (r === activeR || c === activeC));
+      }
+    }
 
-    const pill = this.root.querySelector<HTMLElement>('#stroke-pill');
+    const pill = this.strokePillEl;
     if (pill) {
       const span =
         this.lockedAxis === 'row'
@@ -968,6 +979,33 @@ export class SolveScreen implements ScreenView {
     });
 
     const gridEl = this.root.querySelector<HTMLElement>('#nono-grid-cells');
+    this.gridWrapEl = gridEl;
+    this.strokePillEl = this.root.querySelector<HTMLElement>('#stroke-pill');
+    this.cellEls = Array.from({ length: 10 }, () => Array<HTMLElement>(10));
+    this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      if (r >= 0 && r < 10 && c >= 0 && c < 10) {
+        this.cellEls[r]![c] = cell;
+      }
+    });
+    this.rowClueEls = [];
+    this.rowClueNumEls = [];
+    this.colClueEls = [];
+    this.colClueNumEls = [];
+    for (let i = 0; i < 10; i++) {
+      const rEl = this.root.querySelector<HTMLElement>(`[data-clue-row="${i}"]`);
+      if (rEl) {
+        this.rowClueEls[i] = rEl;
+        this.rowClueNumEls[i] = Array.from(rEl.querySelectorAll<HTMLElement>('.clue-num'));
+      }
+      const cEl = this.root.querySelector<HTMLElement>(`[data-clue-col="${i}"]`);
+      if (cEl) {
+        this.colClueEls[i] = cEl;
+        this.colClueNumEls[i] = Array.from(cEl.querySelectorAll<HTMLElement>('.clue-num'));
+      }
+    }
+
     if (gridEl) {
       gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
       gridEl.addEventListener('pointerdown', this.handlePointerDown);
