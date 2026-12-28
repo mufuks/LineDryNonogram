@@ -272,8 +272,8 @@ export class PieceScreen implements ScreenView {
         <div class="topbar-right">
           ${
             !isMemory
-              ? `<button class="icon-btn bordered" id="btn-piece-zoom">${this.zoomed ? '1×' : '1.6×'}</button>`
-              : `<button class="icon-btn bordered" id="btn-piece-settings" aria-label="Settings">⚙</button>`
+              ? `<button class="icon-btn bordered" id="btn-piece-zoom" aria-label="${escapeHtml(this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'))}">${this.zoomed ? '1×' : '1.6×'}</button>`
+              : `<button class="icon-btn bordered" id="btn-piece-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">⚙</button>`
           }
         </div>
       </header>

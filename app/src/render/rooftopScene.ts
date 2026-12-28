@@ -62,6 +62,7 @@ export class RooftopScene {
   private reducedMotion = false;
   private readonly thumbCache = new Map<string, SlotVisualCache>();
   private readonly slotRects = new Map<string, { x: number; y: number; w: number; h: number }>();
+  private readonly poleSlots: number[];
   private resizeObserver: ResizeObserver | null = null;
 
   constructor(
@@ -76,6 +77,14 @@ export class RooftopScene {
     this.callbacks = callbacks;
     this.orderedEntries = [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
     this.focusedPieceId = this.orderedEntries[0]?.id ?? '';
+
+    const lastSlot = Math.max(0, this.orderedEntries.length - 1);
+    const poles: number[] = [-0.82];
+    for (let s = 2.5; s <= lastSlot - 1.5; s += 3) {
+      poles.push(s);
+    }
+    poles.push(lastSlot + 0.82);
+    this.poleSlots = poles;
     this.reducedMotion =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -385,24 +394,26 @@ export class RooftopScene {
     this.drawSkyline(ctx, w, parapetY, this.scrollX * 0.16, '#d9cfc0', 46, 0);
     this.drawSkyline(ctx, w, parapetY, this.scrollX * 0.34, '#c7bca9', 26, 1);
 
-    // 3. Bent aluminum TV antennas standing behind the line
+    // 3. Bent aluminum TV antennas anchoring the clothesline (visible from launch slot #1 to finale)
     const lineBaseY = Math.round(h * 0.22);
     const centerScreenX = w * 0.5;
-    for (let postSlot = -1; postSlot <= this.orderedEntries.length; postSlot += 4) {
-      const postX = centerScreenX + postSlot * SLOT_SPACING - this.scrollX - SLOT_SPACING * 0.5;
+    for (let pIdx = 0; pIdx < this.poleSlots.length; pIdx++) {
+      const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - this.scrollX;
       if (postX < -80 || postX > w + 80) continue;
-      this.drawTvAntennaPole(ctx, postX, lineBaseY, parapetY, postSlot);
+      this.drawTvAntennaPole(ctx, postX, lineBaseY, parapetY, pIdx);
     }
 
-    // 4. Taut catenary clothesline wire across all 18 slots
-    const firstWireX = centerScreenX - SLOT_SPACING - this.scrollX;
-    const lastWireX = centerScreenX + this.orderedEntries.length * SLOT_SPACING - this.scrollX;
+    // 4. Taut catenary clothesline wire anchored directly between the first and last TV antenna poles
+    const firstWireX = centerScreenX + this.poleSlots[0]! * SLOT_SPACING - this.scrollX;
+    const lastWireX = centerScreenX + this.poleSlots[this.poleSlots.length - 1]! * SLOT_SPACING - this.scrollX;
     ctx.strokeStyle = '#585c60';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    const wireSamples = 40;
+    const wireSamples = 48;
+    const drawStartX = Math.max(-20, firstWireX);
+    const drawEndX = Math.min(w + 20, lastWireX);
     for (let i = 0; i <= wireSamples; i++) {
-      const wx = lerp(Math.max(-20, firstWireX), Math.min(w + 20, lastWireX), i / wireSamples);
+      const wx = lerp(drawStartX, drawEndX, i / wireSamples);
       const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY);
       if (i === 0) ctx.moveTo(wx, wy);
       else ctx.lineTo(wx, wy);
@@ -495,11 +506,16 @@ export class RooftopScene {
   }
 
   private getWireYAtScreenX(screenX: number, centerScreenX: number, baseY: number): number {
-    const worldX = screenX - centerScreenX + this.scrollX;
-    const span = SLOT_SPACING * 4;
-    const local = ((((worldX + SLOT_SPACING * 0.5) % span) + span) % span) / span;
-    const sag = Math.sin(local * Math.PI) * 16;
-    return baseY + sag;
+    const slotCoord = (screenX - centerScreenX + this.scrollX) / SLOT_SPACING;
+    for (let i = 0; i < this.poleSlots.length - 1; i++) {
+      const a = this.poleSlots[i]!;
+      const b = this.poleSlots[i + 1]!;
+      if (slotCoord <= b || i === this.poleSlots.length - 2) {
+        const local = Math.max(0, Math.min(1, (slotCoord - a) / (b - a)));
+        return baseY + Math.sin(local * Math.PI) * 14;
+      }
+    }
+    return baseY;
   }
 
   private drawSkyline(

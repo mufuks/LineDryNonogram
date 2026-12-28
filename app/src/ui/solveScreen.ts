@@ -768,7 +768,7 @@ export class SolveScreen implements ScreenView {
     this.root.innerHTML = `
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn" id="btn-solve-back" aria-label="Back">←</button>
+          <button class="icon-btn" id="btn-solve-back" aria-label="${escapeHtml(piece.kind === 'memory' && !this.isReplay ? t(lang, 'btnBackToRooftop') : t(lang, 'btnBackToTextile'))}">←</button>
         </div>
         <div class="topbar-center">
           <h1 class="screen-title">${escapeHtml(meta.title)}</h1>
@@ -776,7 +776,7 @@ export class SolveScreen implements ScreenView {
         </div>
         <div class="topbar-right">
           <button class="icon-btn bordered" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">✦ ${escapeHtml(t(lang, 'btnHint'))}</button>
-          <button class="icon-btn bordered" id="btn-solve-settings" aria-label="Settings">⚙</button>
+          <button class="icon-btn bordered" id="btn-solve-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">⚙</button>
         </div>
       </header>
 

@@ -152,6 +152,9 @@ export class HomeScreen implements ScreenView {
     const brandEl = this.root.querySelector('#home-brand');
     if (brandEl) brandEl.textContent = t(lang, 'appName');
 
+    const settingsBtn = this.root.querySelector('#btn-home-settings');
+    settingsBtn?.setAttribute('aria-label', t(lang, 'settingsTitle'));
+
     const pillEl = this.root.querySelector('#home-progress-pill');
     if (pillEl) {
       pillEl.textContent = t(lang, 'seasonProgressPill', {

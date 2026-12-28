@@ -4,7 +4,8 @@
 
 **Line Dry: Nonogram** (short home-screen title: **Line Dry**) is a zero-pressure, meditative mobile nonogram game targeting global Google Play & App Store release (`en` + `tr`). Players solve thumb-friendly monochrome `10×10` tiles; each completed tile dissolves via a soft rinse wave into warm **Classic Wool (`Klasik Yün`, 20 curated hue-shifted yarn codes)** colors and locks into a monumental woven textile (`40×50` to `50×70` / `60×60`) hung on an apartment rooftop clothesline between bent aluminum TV antennas.
 
-Phase 1 (this repository) delivers the **engine-agnostic, mathematically verified Season 1 puzzle portfolio** (18 pieces, 266 verified `10×10` tiles) and authoring pipeline so any future mobile runtime (PWA/Capacitor, Flutter, Unity, Godot) can consume verified static JSON directly without risking unsolvable puzzles.
+- **Phase 1 (`tools/`, `portfolio/`, `viewer/`):** Engine-agnostic, mathematically verified Season 1 puzzle portfolio (**18 pieces, 266 verified `line_logic` `10×10` tiles**) and offline authoring/inspection pipeline.
+- **Phase 2 (`app/`):** Complete offline-first mobile game runtime built with **Vite + TypeScript + HTML5 Canvas + Web Audio API + Capacitor 7** (`en` + `tr`, `393×851` one-handed mobile ergonomics, 4-screen loop, procedural foley + rooftop breeze, native Haptics, checksum-safe offline save state, and web-only PWA precache Service Worker).
 
 ---
 
@@ -14,13 +15,16 @@ Phase 1 (this repository) delivers the **engine-agnostic, mathematically verifie
 C:\MUFUKS\Code\LineDryNonogram\
 ├── docs/
 │   ├── walkthrough_master.md                                             # This master reference
+│   ├── mobile_packaging.md                                               # Android (.aab) & iOS (.ipa) Capacitor packaging guide
 │   └── superpowers/
 │       ├── specs/
 │       │   ├── 2026-12-28-line-dry-portfolio-design.md
-│       │   └── 2026-12-28-season-01-pixel-art-overhaul-and-expansion-design.md
+│       │   ├── 2026-12-28-season-01-pixel-art-overhaul-and-expansion-design.md
+│       │   └── 2026-12-28-line-dry-phase-02-mobile-game-design.md
 │       └── plans/
 │           ├── 2026-12-28-line-dry-season-01-portfolio.md
-│           └── 2026-12-28-season-01-pixel-art-overhaul-and-expansion.md
+│           ├── 2026-12-28-season-01-pixel-art-overhaul-and-expansion.md
+│           └── 2026-12-28-line-dry-phase-02-mobile-game.md
 ├── tools/
 │   ├── palette.py                                                        # Canonical 20-code Classic Wool palette
 │   ├── grid_utils.py                                                     # Drawing, shadow, 8-fold symmetry, sunbeam, clues, SHA-256
@@ -49,9 +53,24 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   ├── palette.json                                                      # Canonical 20-code Classic Wool palette export
 │   ├── manifest.json                                                     # Ordered Season 1 catalog index (18 pieces / 266 tiles)
 │   └── season-01/*.json                                                  # 18 engine-agnostic bilingual piece JSON files
-└── viewer/
-    ├── index.html                                                        # Zero-server offline Portfolio Viewer & 10x10 Play-Tester
-    └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/
+├── viewer/
+│   ├── index.html                                                        # Zero-server offline Portfolio Viewer & 10x10 Play-Tester
+│   └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/
+└── app/                                                                  # Phase 2 Mobile Game Runtime (Vite + TS + Canvas + Capacitor 7)
+    ├── package.json / tsconfig.json / capacitor.config.ts / vite.config.ts
+    ├── index.html / public/manifest.webmanifest / public/icons/*
+    └── src/
+        ├── main.ts                                                       # Bootstrap, lifecycle wiring & web-only SW registration
+        ├── types/ (portfolio.ts, save.ts)                                # Strict TS contracts mirroring Phase 1 JSON & SaveStateV1
+        ├── data/portfolioLoader.ts                                       # Cached offline JSON loader
+        ├── engine/ (nonogram.ts, progression.ts)                         # Pure 10x10 rules, Soft-Touch/Pure, spoiler-free progression
+        ├── state/ (persistence.ts, gameStore.ts)                         # Preferences/localStorage adapter & checksum reconciliation
+        ├── i18n/strings.ts                                               # Complete EN + TR localization & locale detection
+        ├── audio/ (audioEngine.ts, proceduralAudio.ts)                   # Zero-asset Web Audio foley & toggleable rooftop breeze
+        ├── platform/ (haptics.ts, lifecycle.ts)                          # Capacitor Haptics, StatusBar, SplashScreen, Android Back
+        ├── render/ (textileCanvas.ts, rinseEffect.ts, rooftopScene.ts)   # Pixel textile, diagonal rinse wave, swaying rooftop line
+        ├── ui/ (router.ts, overlays.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/*)
+        └── tests/                                                        # 5 Vitest suites (25 tests, including 266-tile Phase 1 contract check)
 ```
 
 ---
@@ -117,7 +136,42 @@ file:///C:/MUFUKS/Code/LineDryNonogram/viewer/index.html
 
 ---
 
-## 6. Authoring Season 2 & Engine Integration
+## 6. Phase 2 Mobile Game Runtime (`app/`)
+
+Built with zero UI framework overhead (~31 kB gzipped JS) on **Vite 6 + TypeScript 5 + HTML5 Canvas + Web Audio + Capacitor 7**, reading Phase 1's `portfolio/` directly as the single source of truth:
+
+- **4-Screen Meditative Loop (`393×851` portrait primary, safe-area aware):**
+  1. **Rooftop Clothesline (`HomeScreen`):** Panoramic swaying clothesline between bent aluminum TV antennas with morning-to-dusk sky gradient, live hybrid previews, sequential unlock (`orderIndex 1..18`), and 3-stage spoiler-free titles/subtitles.
+  2. **Textile Overview (`PieceScreen`):** Seamless Classic Wool stitching across solved tiles, raw-cloth unsolved tiles with draft markers, `1×`/`1.6×` zoom, free tile solve order, discoverable `storyDetails` pills + ochre pulse, locked/revealed stitched `hemTicket`, and Rinse Replay timelapse. Unsolved `10×10` memories jump straight into the solver; completed memories open a framed keepsake card.
+  3. **One-Handed `10×10` Solver (`SolveScreen`):** Axis-locked drag painting with unclamped edge-row/col support, floating stroke-length counter pill, crosshair highlighting, Soft-Touch default (zero hearts/penalties, gentle nudge + auto-cross on completed & `[0]` lines) + Pure Paper-and-Pencil toggle (`Soft Check`), 50-step stroke Undo, and calm unlimited `Hint`.
+  4. **Rinse Wave & Hang Ceremony:** Diagonal water-sheen dissolve into Classic Wool colors, spoiler-safe zoomed Story Discovery sheet, and swaying Piece Hang modal revealing the full `hemTicket` quote.
+- **Offline & Mobile Packaging:**
+  - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 20 portfolio JSONs into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.
+  - `src/main.ts` registers `./sw.js` **strictly in production web/PWA mode** (`!Capacitor.isNativePlatform()`), keeping native WebViews cleanly on bundled `dist/` assets.
+  - Offline save state (`line_dry_save_v1`, `@capacitor/preferences` on native / `localStorage` on web) reconciles `piece.checksum` safely across content updates without losing completed pieces or corrupting drafts.
+  - See [docs/mobile_packaging.md](./mobile_packaging.md) for Android (`.aab`) and iOS (`.ipa`) store packaging steps.
+
+### Phase 2 Commands (Node.js 22+)
+
+```powershell
+Set-Location C:\MUFUKS\Code\LineDryNonogram\app
+
+# Run all 5 Vitest unit & 266-tile contract test suites
+npm test
+
+# Strict TypeScript check + production build (dist/portfolio + dist/sw.js)
+npm run build
+
+# Live local development server (reads ../portfolio live)
+npm run dev
+
+# Preview production offline build locally
+.\node_modules\.bin\vite.cmd preview --host 127.0.0.1 --port 4173 --strictPort
+```
+
+---
+
+## 7. Authoring Season 2 & Engine Integration
 
 - **Adding a new piece**: Add a recipe returning `PieceSpec` under `tools/recipes/`, register it in `load_season_01_specs()` (or a new season loader), use non-10-divisible border/field repeat periods (such as `6`, `7`, `11`, `13` px) and hue-shifted Classic Wool shades (`r, b, s, o, t, d`) to prevent duplicate `10×10` tiles and monochrome blobs, and run `python tools/build_portfolio.py --verify` until every tile passes `line_logic`.
-- **Consuming from a mobile runtime (Flutter / PWA / Unity / Godot)**: Read `portfolio/palette.json` (20 Classic Wool codes) and `portfolio/manifest.json`, then load each `portfolio/season-01/<id>.json`. Use `solveMask` and precomputed `tiles[*].rowClues`/`colClues` for gameplay, `colorGrid` for the post-rinse reveal, and `checksum` to guard player save states across content updates.
+- **Automatic Phase 2 consumption**: Run `python tools/build_portfolio.py` to update `portfolio/`; `app/` consumes the updated JSONs automatically in dev and bundles/precaches them cleanly on `npm run build`, while `persistence.ts` safely reconciles updated `checksum` hashes for existing players.
