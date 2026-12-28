@@ -2,24 +2,30 @@
 
 from __future__ import annotations
 
+from tools.recipes.caput_kilim_09 import build_caput_kilim_09
 from tools.recipes.cat_rug_02 import build_cat_rug_02
 from tools.recipes.family_carpet_06 import build_family_carpet_06
 from tools.recipes.folded_rug_04 import build_folded_rug_04
+from tools.recipes.kanavice_08 import build_kanavice_08
 from tools.recipes.lace_03 import build_lace_03
 from tools.recipes.memories import build_memories
 from tools.recipes.quilt_05 import build_quilt_05
 from tools.recipes.runner_01 import build_runner_01
+from tools.recipes.usak_rug_07 import build_usak_rug_07
 from tools.solver import PieceSpec
 
 
 def load_season_01_specs() -> list[PieceSpec]:
-    """Return all 12 Season 1 piece specs sorted by order_index (1..12)."""
+    """Return all 18 Season 1 piece specs sorted by order_index (1..18)."""
     specs: list[PieceSpec] = [
         build_runner_01(),
         build_cat_rug_02(),
         build_lace_03(),
         build_folded_rug_04(),
+        build_usak_rug_07(),
+        build_kanavice_08(),
         build_quilt_05(),
+        build_caput_kilim_09(),
         build_family_carpet_06(),
         *build_memories(),
     ]

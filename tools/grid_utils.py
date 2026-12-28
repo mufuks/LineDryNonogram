@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from typing import Callable
 
 
 def make_blank(width: int, height: int, fill: str = "B") -> list[list[str]]:
@@ -59,6 +60,74 @@ def stamp_ascii(
         for dx, ch in enumerate(row):
             if ch != transparent:
                 set_px(grid, x + dx, y + dy, ch)
+
+
+def stamp_with_shadow(
+    grid: list[list[str]],
+    x: int,
+    y: int,
+    rows: list[str],
+    shadow_code: str = "d",
+    shadow_offset: tuple[int, int] = (1, 1),
+    transparent: str = ".",
+    skip_shadow_on: set[str] | None = None,
+) -> None:
+    """Stamp an ASCII sprite with a soft drop shadow cast underneath non-transparent pixels."""
+    skip = skip_shadow_on if skip_shadow_on is not None else {"X"}
+    ox, oy = shadow_offset
+    height = len(grid)
+    width = len(grid[0])
+    # Shadow pass first so sprite pixels paint cleanly on top
+    for dy, row in enumerate(rows):
+        for dx, ch in enumerate(row):
+            if ch != transparent:
+                sx, sy = x + dx + ox, y + dy + oy
+                if 0 <= sy < height and 0 <= sx < width and grid[sy][sx] not in skip:
+                    grid[sy][sx] = shadow_code
+    stamp_ascii(grid, x, y, rows, transparent=transparent)
+
+
+def set_8fold(
+    grid: list[list[str]],
+    cx: float,
+    cy: float,
+    dx: int,
+    dy: int,
+    code: str,
+) -> None:
+    """Plot exact 8-fold symmetric pixels around center (cx, cy) without float drift."""
+    x_lo = int(cx)
+    x_hi = x_lo + 1 if (cx - x_lo) >= 0.25 else x_lo
+    y_lo = int(cy)
+    y_hi = y_lo + 1 if (cy - y_lo) >= 0.25 else y_lo
+    points = (
+        (x_hi + dx, y_hi + dy),
+        (x_lo - dx, y_hi + dy),
+        (x_hi + dx, y_lo - dy),
+        (x_lo - dx, y_lo - dy),
+        (x_hi + dy, y_hi + dx),
+        (x_lo - dy, y_hi + dx),
+        (x_hi + dy, y_lo - dx),
+        (x_lo - dy, y_lo - dx),
+    )
+    for px, py in points:
+        set_px(grid, px, py, code)
+
+
+def apply_sunbeam_map(
+    grid: list[list[str]],
+    mask_fn: Callable[[int, int], bool],
+    remap: dict[str, str],
+) -> None:
+    """Remap wool colors inside a lighting predicate (e.g. diagonal afternoon sunbeam)."""
+    height = len(grid)
+    width = len(grid[0])
+    for y in range(height):
+        for x in range(width):
+            if mask_fn(x, y):
+                ch = grid[y][x]
+                if ch in remap:
+                    grid[y][x] = remap[ch]
 
 
 def to_strings(grid: list[list[str]]) -> list[str]:

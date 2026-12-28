@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "mem-08",
+  "season": 1,
+  "orderIndex": 12,
+  "kind": "memory",
+  "category": "memory",
+  "title": {
+    "en": "Wooden Embroidery Hoop",
+    "tr": "Ahşap Nakış Kasnağı"
+  },
+  "subtitle": {
+    "en": "Needle tucked in the rim",
+    "tr": "Kenarına batılı iğne"
+  },
+  "hemTicket": {
+    "en": "The needle was still tucked right into the rim of the wooden hoop.",
+    "tr": "İğne hâlâ kasnağın kenarına batılı duruyordu."
+  },
+  "storyDetails": [
+    {
+      "label": {
+        "en": "Tension Hoop",
+        "tr": "Nakış Kasnağı"
+      },
+      "description": {
+        "en": "A round wooden embroidery hoop with a brass screw, tucked needle, and stitched crimson rosebud.",
+        "tr": "Pirinç vidalı, kenarına iğnesi batılı ahşap kasnak içinde işlenmiş kırmızı gül motifi."
+      },
+      "tiles": [
+        0
+      ]
+    }
+  ],
+  "dimensions": {
+    "width": 10,
+    "height": 10,
+    "tileCols": 1,
+    "tileRows": 1,
+    "tileSize": 10
+  },
+  "colorGrid": [
+    "BBBBGGBBBb",
+    "BBBFooFBbR",
+    "BBFFWWFFBB",
+    "BFWWRRWWFB",
+    "BFWPRRPWFB",
+    "BFWSRRSWFB",
+    "BFWWSSWWFB",
+    "BBFFwwFFBB",
+    "BBBFFFFBBB",
+    "BBBBddBBBB"
+  ],
+  "solveMask": [
+    "0000110001",
+    "0001111011",
+    "0011001100",
+    "0100110010",
+    "0101111010",
+    "0101111010",
+    "0100110010",
+    "0011001100",
+    "0001111000",
+    "0000000000"
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "tx": 0,
+      "ty": 0,
+      "rowClues": [
+        [
+          2,
+          1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          4,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          0
+        ]
+      ],
+      "colClues": [
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          4,
+          1
+        ],
+        [
+          2,
+          4,
+          1
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2
+        ]
+      ],
+      "fillPercent": 41,
+      "solverTier": "line_logic",
+      "isStoryTile": true
+    }
+  ],
+  "checksum": "sha256:a3c0b2e7685ad4f115e96745aa8ccf8014094c54dd918e46814c41a97fe41a20"
+}

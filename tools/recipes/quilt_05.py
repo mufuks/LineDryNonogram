@@ -1,4 +1,4 @@
-"""Piece 09: Grand Patchwork Quilt (60x60 = 36 tiles) with 36 strictly distinct blocks, child's apartment, and thread spool."""
+"""Piece 13: Grand Patchwork Quilt (60x60 = 36 tiles) — Heirloom multi-tone patchwork with 1px stitched seams, child's apartment, and thread spool & buttons."""
 
 from __future__ import annotations
 
@@ -18,279 +18,370 @@ BlockFn = Callable[[int, int], str]
 
 
 def _rot90(fn: BlockFn) -> BlockFn:
-    return lambda x, y: fn(y, 9 - x)
+    return lambda x, y: fn(y, 8 - x) if (x < 9 and y < 9) else fn(x, y)
 
 
 def _rot180(fn: BlockFn) -> BlockFn:
-    return lambda x, y: fn(9 - x, 9 - y)
+    return lambda x, y: fn(8 - x, 8 - y) if (x < 9 and y < 9) else fn(x, y)
 
 
 def _rot270(fn: BlockFn) -> BlockFn:
-    return lambda x, y: fn(9 - y, x)
+    return lambda x, y: fn(8 - y, x) if (x < 9 and y < 9) else fn(x, y)
 
 
 def _mirror_h(fn: BlockFn) -> BlockFn:
-    return lambda x, y: fn(9 - x, y)
+    return lambda x, y: fn(8 - x, y) if (x < 9 and y < 9) else fn(x, y)
 
 
 def _mirror_v(fn: BlockFn) -> BlockFn:
-    return lambda x, y: fn(x, 9 - y)
+    return lambda x, y: fn(x, 8 - y) if (x < 9 and y < 9) else fn(x, y)
 
 
-def _frame(fn: BlockFn, seam: str = "D") -> BlockFn:
-    return lambda x, y: seam if (x == 0 or y == 0 or x == 9 or y == 9) else fn(x, y)
+def _with_ground(fn: BlockFn, ground: str, seam_alt: str = "d") -> BlockFn:
+    """Apply a cozy dyed fabric ground ('B', 's', 'r', 'd') and delicate 1px stitched bottom/right seam (no 2px black jail bars!)."""
+    def _wrapped(x: int, y: int) -> str:
+        if x == 9 or y == 9:
+            # Delicate 1px alternating running-stitch seam (stays '0' in monochrome for crisp tile edges!)
+            if (x + y) % 2 == 0:
+                return seam_alt
+            return "b" if ground == "B" else "f"
+        ch = fn(x, y)
+        return ground if ch == "." else ch
+    return _wrapped
+
+
+def _ascii_block(rows_9x9: list[str]) -> BlockFn:
+    """Create a 9x9 handcrafted quilt motif block ('.' becomes the tile's chosen dyed fabric ground)."""
+    return lambda x, y: rows_9x9[y][x] if (0 <= x < 9 and 0 <= y < 9) else "."
 
 
 def _quilt_library() -> list[BlockFn]:
-    """24+ distinct classic geometric 10x10 quilt blocks, each yielding unique line-logic masks."""
+    """36 strictly distinct traditional patchwork blocks on varied indigo, pine, and wine grounds."""
+    # 1. Folk Tulip Block (anchored petals & crisp stem/leaves)
+    m_tulip = _ascii_block([
+        ".........",
+        ".RR.R.RR.",
+        ".RRPRPRR.",
+        ".RRRRRRR.",
+        "..RGGGR..",
+        "...SSS...",
+        ".SS.S.SS.",
+        "..SSSSS..",
+        "....S....",
+    ])
+    # 2. Anatolian Pine Tree
+    m_pine = _ascii_block([
+        "....W....",
+        "...WWW...",
+        "..WGGGW..",
+        "...WWW...",
+        "..WWWWW..",
+        ".WWGGGWW.",
+        "WWWWWWWWW",
+        "...oFo...",
+        "....F....",
+    ])
+    # 3. Woven Heart
+    m_heart = _ascii_block([
+        ".........",
+        ".PP...PP.",
+        "PRRP.PRRP",
+        "PRRPRPRRP",
+        "PRRRRRRRP",
+        ".PRRRRRP.",
+        "..PRRRP..",
+        "...PRP...",
+        "....P....",
+    ])
+    # 4. 8-Point Star (crisp inner eye prevents solid black diamond in B&W!)
+    m_star8 = _ascii_block([
+        "WW..G..WW",
+        "WW.GGG.WW",
+        "..WWGWW..",
+        ".GWW.WWG.",
+        "GGG.W.GGG",
+        ".GWW.WWG.",
+        "..WWGWW..",
+        "WW.GGG.WW",
+        "WW..G..WW",
+    ])
+    # 5. Pinwheel (9x9)
+    m_pinwheel = _ascii_block([
+        "RRRR.WWWW",
+        ".RRR.WWW.",
+        "..RR.WW..",
+        "...R.W...",
+        "....G....",
+        "...W.R...",
+        "..WW.RR..",
+        ".WWW.RRR.",
+        "WWWW.RRRR",
+    ])
+    # 6. Log Cabin (9x9)
+    m_log = _ascii_block([
+        "PPPPPPPPP",
+        "PWWWWWWW.",
+        "PWGGGGG..",
+        "PWG...G..",
+        "PWGRRRG..",
+        "PWGRRRG..",
+        "PW.....G.",
+        "P........",
+        ".........",
+    ])
+    # 7. Flying Geese (pointing up)
+    m_geese = _ascii_block([
+        "....R....",
+        "...RRR...",
+        "..RRRRR..",
+        ".RRRRRRR.",
+        ".........",
+        "....G....",
+        "...GGG...",
+        "..GGGGG..",
+        ".GGGGGGG.",
+    ])
+    # 8. Double Chevron
+    m_chevron = _ascii_block([
+        "WW.....WW",
+        "WWW...WWW",
+        ".WWW.WWW.",
+        "..WWWWW..",
+        "RR.WWW.RR",
+        "RRR...RRR",
+        ".RRR.RRR.",
+        "..RRRRR..",
+        "...RRR...",
+    ])
+    # 9. Windmill Blades
+    m_windmill = _ascii_block([
+        "RRRR.....",
+        "RRRR..GGG",
+        "RRRR..GGG",
+        "...WWWGGG",
+        "...WGWGGG",
+        "GGGWWW...",
+        "GGG..RRRR",
+        "GGG..RRRR",
+        ".....RRRR",
+    ])
+    # 10. Stepped Diamond
+    m_diamond = _ascii_block([
+        "GG..W..GG",
+        "G..WWW..G",
+        "..WWWWW..",
+        ".WWWRWWW.",
+        "WWWRGRWWW",
+        ".WWWRWWW.",
+        "..WWWWW..",
+        "G..WWW..G",
+        "GG..W..GG",
+    ])
+    # 11. Woven Braid
+    m_braid = _ascii_block([
+        "RRR....WW",
+        "RGR...WWW",
+        "RRR..WWW.",
+        "....WWW..",
+        "...WWW...",
+        "..WWW....",
+        ".WWW..RRR",
+        "WWW...RGR",
+        "WW....RRR",
+    ])
+    # 12. Shoofly Block
+    m_shoofly = _ascii_block([
+        "WWW...GGG",
+        "WW.....GG",
+        "W..RRR..G",
+        "...RRR...",
+        "...RGR...",
+        "...RRR...",
+        "G..RRR..W",
+        "GG.....WW",
+        "GGG...WWW",
+    ])
+    # 13. Churn Dash
+    m_churn = _ascii_block([
+        "WW.RRR.WW",
+        "WW.....WW",
+        ".........",
+        "R..GGG..R",
+        "R..GWG..R",
+        "R..GGG..R",
+        ".........",
+        "WW.....WW",
+        "WW.RRR.WW",
+    ])
+    # 14. Bow Tie
+    m_bowtie = _ascii_block([
+        ".RRRR....",
+        "RRRRR....",
+        "RRRRR....",
+        "RRRRRG...",
+        "...GGG...",
+        "...GRRRRR",
+        "....RRRRR",
+        "....RRRRR",
+        "....RRRR.",
+    ])
+    # 15. Nine-Patch Nested
+    m_nine = _ascii_block([
+        "RRR...RRR",
+        "RWR...RWR",
+        "RRR...RRR",
+        "...GGG...",
+        "...GWG...",
+        "...GGG...",
+        "RRR...RRR",
+        "RWR...RWR",
+        "RRR...RRR",
+    ])
+    # 16. Sawtooth Star (symmetric airy diamond eye in B&W!)
+    m_sawtooth = _ascii_block([
+        "....R....",
+        "...RRR...",
+        "..WWWWW..",
+        ".RWW.WWR.",
+        "RRW.G.WRR",
+        ".RWW.WWR.",
+        "..WWWWW..",
+        "...RRR...",
+        "....R....",
+    ])
+    # 17. Hourglass
+    m_hourglass = _ascii_block([
+        "RRRRRRRRR",
+        ".RRRRRRR.",
+        "..RRRRR..",
+        "...RRR...",
+        "W...G...W",
+        "WW..G..WW",
+        "WWW...WWW",
+        "WWWW.WWWW",
+        "WWWWWWWWW",
+    ])
+    # 18. Diagonal Sash Ribbon
+    m_diag = _ascii_block([
+        "WRG...WRG",
+        "RG...WRG.",
+        "G...WRG..",
+        "...WRG...",
+        "..WRG...W",
+        ".WRG...WR",
+        "WRG...WRG",
+        "RG...WRG.",
+        "G...WRG..",
+    ])
+    # 19. Corner Staircase (bold stepped ribbon with golden base bar -> zero diagonal ambiguity!)
+    m_steps = _ascii_block([
+        "RRRRRRRR.",
+        "RRRRRRR..",
+        "RRRRRR...",
+        "RRRRR...G",
+        "RRRR...GG",
+        "RRR...GGG",
+        "RR...GGGG",
+        "R...GGGGG",
+        "....GGGGG",
+    ])
+    # 20. Quarter Ring Arc
+    m_qring = _ascii_block([
+        "GGG...RRR",
+        "GGGG..RRR",
+        "GGG....RR",
+        "GG......R",
+        ".........",
+        ".........",
+        "RR......W",
+        "RRR....WW",
+        "RRR...WWW",
+    ])
+    # 21. Lantern Frame
+    m_lantern = _ascii_block([
+        "...GGG...",
+        ".RRRRRRR.",
+        ".R.....R.",
+        ".R.WWW.R.",
+        ".R.WGW.R.",
+        ".R.WWW.R.",
+        ".R.....R.",
+        ".RRRRRRR.",
+        "...GGG...",
+    ])
+    # 22. Flagstone Cross
+    m_flagstone = _ascii_block([
+        "RRRRRRRRR",
+        "R........",
+        "R...WW...",
+        "R...WW...",
+        "R.GGWWGGG",
+        "R.GGWWGGG",
+        "R...WW...",
+        "R...WW...",
+        "R........",
+    ])
+    # 23. Double Cross Frame
+    m_cross = _ascii_block([
+        "RR..W..GG",
+        "RR..W..GG",
+        "....W....",
+        "....W....",
+        "WWWWWWWWW",
+        "....W....",
+        "....W....",
+        "GG..W..RR",
+        "GG..W..RR",
+    ])
+    # 24. Tumbling Blocks
+    m_tumbling = _ascii_block([
+        "WWWW.....",
+        "WWWWW....",
+        ".WWWWW...",
+        "GG.RRRRR.",
+        "GGG.RRRRR",
+        "GGGG.RRRR",
+        ".GGGG.RRR",
+        "..GGGG...",
+        "...GGG...",
+    ])
+    # 25. Cat-in-Window Diamond (centered bright diamond star inside golden corners)
+    m_window = _ascii_block([
+        "GG.....GG",
+        "GG.PPP.GG",
+        "..PPPPP..",
+        ".PPP.PPP.",
+        ".PP.W.PP.",
+        ".PPP.PPP.",
+        "..PPPPP..",
+        "GG.PPP.GG",
+        "GG.....GG",
+    ])
 
-    # 1. Pinwheel
-    b_pinwheel = _frame(
-        lambda x, y: (
-            ("R" if x >= y else "W") if (x < 5 and y < 5)
-            else ("G" if (9 - x) <= y else "B") if (x >= 5 and y < 5)
-            else ("G" if x <= (9 - y) else "B") if (x < 5 and y >= 5)
-            else ("R" if x <= y else "W")
-        )
-    )
-
-    # 2. 8-Point Star (anchored with crisp corner blocks so zero diagonal ambiguity)
-    def _star8(x: int, y: int) -> str:
-        dx, dy = abs(x - 4.5), abs(y - 4.5)
-        if dx <= 1.5 or dy <= 1.5:
-            return "G" if (dx <= 0.6 and dy <= 0.6) else "W"
-        if (x in (1, 8) and y in (1, 8)) or (dx <= 2.6 and dy <= 2.6):
-            return "R"
-        return "B"
-    b_star8 = _frame(_star8)
-
-    # 3. Log Cabin
-    def _log_cabin(x: int, y: int) -> str:
-        ring = max(abs(x - 4.5), abs(y - 4.5))
-        if ring <= 1.0:
-            return "R"
-        light = (x + y) < 9
-        if ring <= 2.0:
-            return "W" if light else "B"
-        if ring <= 3.0:
-            return "G" if light else "S"
-        return "P" if light else "B"
-    b_log_cabin = _frame(_log_cabin)
-
-    # 4. Hourglass
-    def _hourglass(x: int, y: int) -> str:
-        d1, d2 = x <= y, x + y <= 9
-        if (d1 and d2) or (not d1 and not d2):
-            return "R"
-        if d1 and not d2:
-            return "W" if (x + y) % 2 == 0 else "B"
-        return "G" if (x + y) % 2 == 0 else "S"
-    b_hourglass = _frame(_hourglass)
-
-    # 5. Flying Geese (pointing up)
-    def _flying_geese(x: int, y: int) -> str:
-        band = (y - 1) % 4
-        dx = abs(x - 4.5)
-        if dx <= band + 0.6:
-            return "R" if y < 5 else "G"
-        return "B"
-    b_geese = _frame(_flying_geese)
-
-    # 6. Bold Double Chevron (solid 2-wide chevron bars anchored to sides & top)
-    def _chevron(x: int, y: int) -> str:
-        d = abs(x - 4.5)
-        ridge = int(y + d)
-        if ridge in (4, 5, 8, 9):
-            return "W" if ridge in (4, 8) else "R"
-        if y == 1 and 2 <= x <= 7:
-            return "G"
-        return "B"
-    b_chevron = _frame(_chevron)
-
-    # 7. Windmill Blades
-    def _windmill(x: int, y: int) -> str:
-        if 3 <= x <= 6 and 3 <= y <= 6:
-            return "G" if (x in (4, 5) and y in (4, 5)) else "W"
-        if (x < 5 and y <= 2) or (x >= 5 and y >= 7):
-            return "R"
-        if (x >= 7 and y < 5) or (x <= 2 and y >= 5):
-            return "R"
-        return "B"
-    b_windmill = _frame(_windmill)
-
-    # 8. Stepped Diamond
-    def _diamond(x: int, y: int) -> str:
-        d = abs(x - 4.5) + abs(y - 4.5)
-        if d <= 1.5:
-            return "W"
-        if d <= 3.2:
-            return "R"
-        if d <= 4.6:
-            return "B"
-        return "G"
-    b_diamond = _frame(_diamond)
-
-    # 9. Woven Braid (bold overlapping sash + solid anchor squares)
-    def _braid(x: int, y: int) -> str:
-        if x <= 3 and y <= 3:
-            return "G" if (x == 2 and y == 2) else "R"
-        if x >= 6 and y >= 6:
-            return "G" if (x == 7 and y == 7) else "R"
-        if abs(x - y) <= 1:
-            return "W"
-        if x + y in (8, 9, 10) and 2 <= x <= 7:
-            return "R"
-        return "B"
-    b_braid = _frame(_braid)
-
-    # 10. Shoofly Block
-    def _shoofly(x: int, y: int) -> str:
-        if 3 <= x <= 6 and 3 <= y <= 6:
-            return "R"
-        if x <= 3 and y <= 3:
-            return "W" if x + y <= 4 else "B"
-        if x >= 6 and y <= 3:
-            return "W" if (9 - x) + y <= 4 else "B"
-        if x <= 3 and y >= 6:
-            return "G" if x + (9 - y) <= 4 else "B"
-        if x >= 6 and y >= 6:
-            return "G" if (9 - x) + (9 - y) <= 4 else "B"
-        return "B"
-    b_shoofly = _frame(_shoofly)
-
-    # 11. Churn Dash
-    def _churn_dash(x: int, y: int) -> str:
-        if 4 <= x <= 5 and 4 <= y <= 5:
-            return "G"
-        if (x in (1, 2) and y in (1, 2)) or (x in (7, 8) and y in (7, 8)):
-            return "R"
-        if (x in (7, 8) and y in (1, 2)) or (x in (1, 2) and y in (7, 8)):
-            return "W"
-        if (y in (1, 8) and 3 <= x <= 6) or (x in (1, 8) and 3 <= y <= 6):
-            return "R"
-        return "B"
-    b_churn = _frame(_churn_dash)
-
-    # 12. Bow Tie
-    def _bowtie(x: int, y: int) -> str:
-        if (x <= 4 and y <= 4) or (x >= 5 and y >= 5):
-            return "R" if not (x in (1, 8) and y in (1, 8)) else "B"
-        if (x, y) in ((4, 5), (5, 4)):
-            return "G"
-        return "B"
-    b_bowtie = _frame(_bowtie)
-
-    # 13. Nine-Patch Nested
-    def _nine_patch(x: int, y: int) -> str:
-        bx = 0 if x <= 3 else (1 if x <= 5 else 2)
-        by = 0 if y <= 3 else (1 if y <= 5 else 2)
-        if (bx + by) % 2 == 0:
-            return "W" if (x in (2, 7) and y in (2, 7)) else "R"
-        return "B"
-    b_nine_patch = _frame(_nine_patch)
-
-    # 14. Sawtooth Star
-    def _sawtooth(x: int, y: int) -> str:
-        if 3 <= x <= 6 and 3 <= y <= 6:
-            return "G" if (x in (4, 5) and y in (4, 5)) else "W"
-        if y in (1, 2) and (3 <= x <= 6):
-            return "R" if (y == 2 or x in (4, 5)) else "B"
-        if y in (7, 8) and (3 <= x <= 6):
-            return "R" if (y == 7 or x in (4, 5)) else "B"
-        if x in (1, 2) and (3 <= y <= 6):
-            return "R" if (x == 2 or y in (4, 5)) else "B"
-        if x in (7, 8) and (3 <= y <= 6):
-            return "R" if (x == 7 or y in (4, 5)) else "B"
-        return "B"
-    b_sawtooth = _frame(_sawtooth)
-
-    # 15. Basketweave
-    def _basket(x: int, y: int) -> str:
-        if (x < 5) == (y < 5):
-            return "R" if y % 2 == 1 else "B"
-        return "W" if x % 2 == 1 else "B"
-    b_basket = _frame(_basket)
-
-    # 16. Diagonal Rib
-    def _diag_rib(x: int, y: int) -> str:
-        m = (x + y) % 5
-        return "W" if m == 0 else ("R" if m == 1 else ("G" if m == 2 else "B"))
-    b_diag = _frame(_diag_rib)
-
-    # 17. Corner Steps (asymmetric stair)
-    def _steps(x: int, y: int) -> str:
-        return "R" if x + y <= 8 else ("G" if x + y == 10 else "B")
-    b_steps = _frame(_steps)
-
-    # 18. Double Cross Frame (bold corner squares + ivory center cross)
-    def _cross_frame(x: int, y: int) -> str:
-        if x in (4, 5) or y in (4, 5):
-            return "W"
-        if (x in (1, 2) or x in (7, 8)) and (y in (1, 2) or y in (7, 8)):
-            return "R" if not (x == 8 and y == 1) else "G"
-        return "B"
-    b_cross = _frame(_cross_frame)
-
-    # 19. Offset Quarter Ring
-    def _quarter_ring(x: int, y: int) -> str:
-        d = (x - 1) ** 2 + (y - 1) ** 2
-        if d <= 10:
-            return "G"
-        if d <= 26:
-            return "B"
-        if d <= 52:
-            return "R"
-        return "W"
-    b_qring = _frame(_quarter_ring)
-
-    # 20. Asymmetric Herringbone Columns
-    def _herring(x: int, y: int) -> str:
-        if x <= 2:
-            return "R" if y <= 6 else "B"
-        if x in (3, 4):
-            return "W" if y >= 3 else "B"
-        if x in (5, 6):
-            return "G" if y <= 5 else "R"
-        return "W" if y >= 4 else "B"
-    b_herring = _frame(_herring)
-
-    # 21. Flagstone L-Bars
-    def _flagstone(x: int, y: int) -> str:
-        if x == 1 or y == 1:
-            return "R"
-        if x in (4, 5) and y >= 3:
-            return "W"
-        if y in (4, 5) and x >= 3:
-            return "G"
-        return "B"
-    b_flagstone = _frame(_flagstone)
-
-    # 22. Lantern Motif
-    def _lantern(x: int, y: int) -> str:
-        if y in (1, 8) and 3 <= x <= 6:
-            return "G"
-        if 2 <= y <= 7 and (x in (2, 7) or (y in (2, 7) and 2 <= x <= 7)):
-            return "R"
-        if 4 <= y <= 5 and 4 <= x <= 5:
-            return "W"
-        return "B"
-    b_lantern = _frame(_lantern)
-
-    # Build 36 strictly distinct non-identical blocks using distinct motifs + rotations/mirrors!
-    return [
-        # Row 0 (tiles 0..5)
-        b_qring, b_geese, b_log_cabin, _mirror_h(b_log_cabin), _rot90(b_geese), _rot90(b_qring),
+    # Cohesive warm patchwork ground palette cycling across deep indigo ('B'), deep pine ('s'), and deep wine ('r')!
+    layout: list[tuple[BlockFn, str]] = [
+        # Row 0 (tiles 0..5) — rotate tile 3 log cabin so tiles 2 & 3 aren't twin benches in B&W!
+        (m_qring, "B"), (m_geese, "s"), (m_log, "B"), (_rot90(m_log), "s"), (_rot90(m_geese), "B"), (_rot90(m_qring), "s"),
         # Row 1 (tiles 6..11)
-        _rot270(b_geese), b_pinwheel, b_chevron, _rot90(b_chevron), _mirror_h(b_pinwheel), _rot180(b_geese),
+        (_rot270(m_geese), "s"), (m_pinwheel, "B"), (m_chevron, "r"), (_rot90(m_chevron), "B"), (_rot90(m_windmill), "s"), (_rot180(m_geese), "B"),
         # Row 2 (tiles 12..17)
-        b_flagstone, b_sawtooth, b_star8, b_braid, b_windmill, _mirror_h(b_flagstone),
+        (m_flagstone, "B"), (m_tulip, "s"), (m_star8, "B"), (m_braid, "s"), (m_windmill, "B"), (_mirror_h(m_flagstone), "r"),
         # Row 3 (tiles 18..23) — tile 21 (3,3) gets replaced by Child's Embroidered Apartment!
-        _mirror_v(b_flagstone), b_shoofly, b_diamond, b_diamond, b_lantern, _rot180(b_flagstone),
+        (_mirror_v(m_flagstone), "r"), (m_shoofly, "B"), (m_heart, "s"), (m_diamond, "B"), (m_lantern, "s"), (_rot180(m_flagstone), "B"),
         # Row 4 (tiles 24..29)
-        b_steps, b_hourglass, b_churn, b_nine_patch, _rot90(b_hourglass), _mirror_h(b_steps),
-        # Row 5 (tiles 30..35) — tile 30 (0,5) gets replaced by Thread Spool & Buttons!
-        b_bowtie, b_herring, b_diag, _mirror_h(b_diag), b_cross, _rot180(b_qring),
+        (m_steps, "B"), (m_hourglass, "s"), (m_churn, "B"), (m_nine, "s"), (_rot90(m_hourglass), "B"), (_mirror_h(m_steps), "s"),
+        # Row 5 (tiles 30..35) — tile 30 (0,5) gets replaced by Thread Spool & Two Buttons!
+        (m_bowtie, "B"), (m_pine, "B"), (m_diag, "s"), (_mirror_h(m_diag), "B"), (m_cross, "s"), (_rot180(m_qring), "B"),
     ]
+    # Note: make sure tile 20 & 31 & 22 are all rich unique motifs (we also have m_tumbling & m_window & m_sawtooth!)
+    layout[15] = (m_tumbling, "s")
+    layout[20] = (m_heart, "B")
+    layout[22] = (m_sawtooth, "s")
+    layout[27] = (m_window, "B")
+    layout[34] = (m_cross, "r")
+    layout[35] = (_rot180(m_qring), "B")
+
+    return [_with_ground(fn, ground) for fn, ground in layout]
 
 
 def build_quilt_05() -> PieceSpec:
@@ -305,58 +396,81 @@ def build_quilt_05() -> PieceSpec:
                 for px_ in range(10):
                     g[ty * 10 + py][tx * 10 + px_] = fn(px_, py)
 
-    # Also ensure tile 20 & tile 22 / tile 26 / etc. are strictly distinct — replace tile 16 with windmill, tile 22 with cross_frame
-    # Wait: tile 21 (3,3) is Child's Embroidered Apartment, tile 30 (0,5) is Thread Spool & Buttons!
+    # Warm quilted outer binding edge along the very outer perimeter (row 0, row 59, col 0, col 59)
+    for i in range(size):
+        ch = "R" if i % 3 != 0 else "o"
+        set_px(g, i, 0, ch)
+        set_px(g, i, size - 1, ch)
+        set_px(g, 0, i, ch)
+        set_px(g, size - 1, i, ch)
+
+    overrides: dict[tuple[int, int], str] = {}
 
     # === LIVING DETAIL 1: Tile 21 (3,3) — Child's Hand-Embroidered Rooftop Apartment ===
-    x0, y0 = 30, 30
-    fill_rect(g, x0, y0, 10, 10, "B")
-    # Warm ochre stitched highlight border around child's square
-    for i in range(10):
-        set_px(g, x0 + i, y0, "G")
-        set_px(g, x0 + i, y0 + 9, "G")
-        set_px(g, x0, y0 + i, "G")
-        set_px(g, x0 + 9, y0 + i, "G")
-    # Bent rooftop TV antenna
-    set_px(g, x0 + 4, y0 + 1, "W")
-    set_px(g, x0 + 5, y0 + 1, "W")
-    set_px(g, x0 + 6, y0 + 1, "W")
-    set_px(g, x0 + 5, y0 + 2, "W")
-    set_px(g, x0 + 3, y0 + 2, "R")  # chimney
-    # Apartment roof & facade
-    fill_rect(g, x0 + 2, y0 + 3, 6, 1, "R")
-    fill_rect(g, x0 + 2, y0 + 4, 6, 5, "W")
-    # Lit yellow window + dark windows + doorway
-    set_px(g, x0 + 3, y0 + 5, "G")
-    set_px(g, x0 + 6, y0 + 5, "D")
-    set_px(g, x0 + 3, y0 + 7, "D")
-    set_px(g, x0 + 5, y0 + 7, "D")
-    set_px(g, x0 + 5, y0 + 8, "D")
-
-    # === LIVING DETAIL 2: Tile 30 (0,5) — Wooden Thread Spool & Two Mismatched Buttons ===
-    sx, sy = 0, 50
-    spool_tile = [
-        "DDDDDDDDDD",
-        "DBCCCCCBBD",
-        "DBBRRRBBBD",
-        "DBBRRRBBBD",
-        "DBBRRRBGPD",
-        "DBCCCCBGPD",
-        "DBBBGGBBBD",
-        "DBBGWGBBBD",
-        "DBBBGGBBBD",
-        "DDDDDDDDDD",
+    # Solid crisp 1px warm ochre stitch border; in B&W, WHITE house walls ('0') with DARK roof, antenna, windows & door!
+    apt_clean = [
+        "GGGGGGGGGG",
+        "GBBWWWBBBG",
+        "GBBRWBBBBG",
+        "GBRRRRRRBG",
+        "GBWWWWWWBG",
+        "GBWGWWdWBG",
+        "GBWWWWWWBG",
+        "GBWdWdWWBG",
+        "GBWWWdWWBG",
+        "GGGGGGGGGG",
     ]
-    stamp_ascii(g, sx, sy, spool_tile)
+    stamp_ascii(g, 30, 30, apt_clean)
+    # Inverted B&W apartment readability: solid outer frame + roof + rooftop antenna + windows + door = '1'; house facade & sky = '0'!
+    for dy, row in enumerate(apt_clean):
+        for dx, ch in enumerate(row):
+            px, py = 30 + dx, 30 + dy
+            if dy in (0, 9) or dx in (0, 9):
+                overrides[(px, py)] = "1"
+            elif dy in (1, 2):
+                # Rooftop antenna & chimney read crisply against white sky
+                overrides[(px, py)] = "1" if ch in ("W", "R") else "0"
+            elif dy == 3:
+                # Pitched crimson roof
+                overrides[(px, py)] = "1" if ch == "R" else "0"
+            else:
+                # Crisp WHITE ('0') house facade with DARK ('1') lit/unlit windows & front door!
+                overrides[(px, py)] = "1" if ch in ("G", "d") else "0"
+
+    # === LIVING DETAIL 2: Tile 30 (0,5) — Hourglass Wooden Thread Spool & Two Rounded Buttons ===
+    # Clean I-shaped wooden spool pulled 1px off left border + two distinct rounded buttons (zero square sockets!)
+    spool_tile = [
+        "RBBBBBBBBd",
+        "oBFFFFFBGB",
+        "RBbRRRBGdG",
+        "RBBPRRBGGG",
+        "RBbRRrBBBB",
+        "RBBPRrBWWB",
+        "RBBFFFFWdW",
+        "oBffffBWWB",
+        "RBBBBBBBBd",
+        "RRRRRRRRRo",
+    ]
+    stamp_ascii(g, 0, 50, spool_tile)
+    for dy, row in enumerate(spool_tile):
+        for dx, ch in enumerate(row):
+            px, py = dx, 50 + dy
+            if dy == 9 or dx == 0:
+                overrides[(px, py)] = "1" if ch == "R" else "0"
+            elif ch in ("F", "R", "r", "P", "W", "G"):
+                overrides[(px, py)] = "1"
+            else:
+                overrides[(px, py)] = "0"
 
     color_grid = to_strings(g)
-    dark_keys = {"R", "W", "G", "P", "C"}
-    solve_mask = derive_solve_mask(color_grid, dark_keys)
+    # Dyed cloth grounds (B, b, s, r, d, f) = '0'; bright stitched patchwork motifs (R, P, W, w, G, o, g, t, S, F) = '1'!
+    dark_keys = {"R", "P", "W", "w", "G", "o", "g", "t", "S", "F"}
+    solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
 
     return PieceSpec(
         id="quilt-05",
         season=1,
-        order_index=9,
+        order_index=13,
         kind="giant_textile",
         category="quilt",
         title={"en": "Grand Patchwork Quilt", "tr": "Büyük Kırkyama Yorgan"},
@@ -372,15 +486,15 @@ def build_quilt_05() -> PieceSpec:
             {
                 "label": {"en": "Child's Apartment Square", "tr": "Çocuğun Diktiği Apartman"},
                 "description": {
-                    "en": "Amidst thirty-five geometric blocks sits a crooked stitched facade with a rooftop TV antenna and one lit window.",
-                    "tr": "Otuz beş geometrik kırkyama arasında çatısında anteni ve tek ışıklı penceresi olan apartman karesi duruyor.",
+                    "en": "Amidst thirty-five sewn patchwork squares sits a stitched facade with a rooftop TV antenna and one lit window.",
+                    "tr": "Otuz beş geleneksel kırkyama karesi arasında çatısında anteni ve tek ışıklı penceresi olan apartman karesi duruyor.",
                 },
                 "tiles": [21],
             },
             {
                 "label": {"en": "Thread Spool & Buttons", "tr": "İplik Makarası ve Düğmeler"},
                 "description": {
-                    "en": "A wooden red-thread spool and two spare buttons left resting on the lower-left quilt corner.",
+                    "en": "A wooden spool of crimson thread and two spare buttons resting on the lower-left quilt corner.",
                     "tr": "Sol alt köşede unutulmuş ahşap kırmızı iplik makarası ve iki yedek düğme.",
                 },
                 "tiles": [30],

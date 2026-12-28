@@ -7,11 +7,15 @@ from tools.solver import validate_and_compile_piece
 
 
 class TestRecipesPart1(unittest.TestCase):
-    def test_six_standalone_memories_pass_all_gates(self):
+    def test_nine_standalone_memories_pass_all_gates(self):
         specs = build_memories()
-        self.assertEqual(len(specs), 6)
-        self.assertEqual([s.id for s in specs], [f"mem-0{i}" for i in range(1, 7)])
-        self.assertEqual([s.order_index for s in specs], [2, 4, 6, 8, 10, 12])
+        self.assertEqual(len(specs), 9)
+        self.assertEqual(
+            [s.id for s in specs],
+            ["mem-01", "mem-02", "mem-03", "mem-04", "mem-07", "mem-08", "mem-05", "mem-09", "mem-06"],
+        )
+        self.assertEqual([s.order_index for s in specs], [2, 4, 6, 8, 10, 12, 14, 16, 18])
+        compiled_by_id = {}
         for spec in specs:
             compiled, errors = validate_and_compile_piece(spec)
             self.assertEqual(errors, [], f"{spec.id} failed: {errors}")
@@ -19,8 +23,23 @@ class TestRecipesPart1(unittest.TestCase):
             self.assertEqual(compiled["dimensions"]["width"], 10)
             self.assertEqual(compiled["dimensions"]["height"], 10)
             self.assertEqual(len(compiled["tiles"]), 1)
+            compiled_by_id[spec.id] = compiled
+
         mem_04 = next(s for s in specs if s.id == "mem-04")
         self.assertEqual(mem_04.story_details[0]["label"]["tr"], "Adressiz Zarf")
+
+        # Anti-blob craft check: mitten (mem-05) must show internal detail/stripe runs in monochrome
+        mitten_clues = compiled_by_id["mem-05"]["tiles"][0]["rowClues"]
+        self.assertTrue(
+            any(len(row_clue) >= 2 for row_clue in mitten_clues),
+            f"mem-05 mitten collapsed to solid monochrome blob: {mitten_clues}",
+        )
+        # Ticket stub (mem-01) must show distinct left/right notched body + perforation runs
+        ticket_clues = compiled_by_id["mem-01"]["tiles"][0]["rowClues"]
+        self.assertTrue(
+            any(len(row_clue) >= 2 for row_clue in ticket_clues),
+            f"mem-01 ticket missing internal notch/perforation structure: {ticket_clues}",
+        )
 
     def test_runner_01_40x60_passes_all_gates_with_patch_and_slipper(self):
         spec = build_runner_01()
@@ -38,8 +57,18 @@ class TestRecipesPart1(unittest.TestCase):
         # Scorch rim must not spill left of col 30 (tile column 3) into tiles 18/22
         for y in range(47, 57):
             self.assertNotEqual(spec.color_grid[y][29], "D")
+            self.assertNotEqual(spec.color_grid[y][29], "d")
+        # Distinct crimson-wine ground (breaks navy-field monotony)
+        field_cells = [
+            spec.color_grid[y][x]
+            for y in range(14, 46)
+            for x in range(12, 28)
+        ]
+        crimson_count = sum(1 for c in field_cells if c in ("R", "r"))
+        indigo_count = sum(1 for c in field_cells if c in ("B", "b"))
+        self.assertGreater(crimson_count, indigo_count, "runner-01 field should be crimson-wine, not navy")
 
-    def test_cat_rug_02_50x60_passes_all_gates_with_sleeping_cat_and_glasses(self):
+    def test_cat_rug_02_50x70_passes_all_gates_with_sleeping_cat_floor_glasses_and_toy(self):
         spec = build_cat_rug_02()
         self.assertEqual(spec.id, "cat-rug-02")
         self.assertEqual(spec.order_index, 3)
@@ -47,12 +76,19 @@ class TestRecipesPart1(unittest.TestCase):
         self.assertEqual(errors, [], f"cat-rug-02 failed: {errors}")
         self.assertIsNotNone(compiled)
         self.assertEqual(compiled["dimensions"]["width"], 50)
-        self.assertEqual(compiled["dimensions"]["height"], 60)
-        self.assertEqual(len(compiled["tiles"]), 30)
-        self.assertEqual(len(compiled["storyDetails"]), 2)
+        self.assertEqual(compiled["dimensions"]["height"], 70)
+        self.assertEqual(len(compiled["tiles"]), 35)
+        self.assertEqual(len(compiled["storyDetails"]), 3)
         story_tiles = [t["index"] for t in compiled["tiles"] if t["isStoryTile"]]
-        for expected_idx in (17, 18, 22, 23, 25, 26):
+        for expected_idx in (17, 18, 22, 23, 30, 31, 32, 33, 34):
             self.assertIn(expected_idx, story_tiles)
+        # Cat uses warm walnut contour ('d') rather than harsh pure charcoal interior stair-stepping
+        cat_region = "".join(spec.color_grid[y][20:40] for y in range(30, 44))
+        self.assertIn("d", cat_region)
+        # Extended wooden parlor floor below the fringe (rows 60..69) holds glasses & yarn toy cleanly!
+        floor_strip = "".join(spec.color_grid[y] for y in range(60, 70))
+        wood_cells = sum(floor_strip.count(c) for c in ("F", "f", "o"))
+        self.assertGreater(wood_cells, 320)
 
 
 if __name__ == "__main__":

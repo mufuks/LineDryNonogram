@@ -21,15 +21,19 @@
     {
       "label": {
         "en": "Faded Rose Yarn Shift & Spool",
-        "tr": "Gülkurusu Yumak ve Renk Kayması"
+        "tr": "Gülkurusu Yumak ve Kenar Oyası"
       },
       "description": {
-        "en": "Cream yarn runs out along the bottom-right rim; the half-used rose spool still feeds the last scallop rows.",
-        "tr": "Alt sağ kenarda krem yumak bitip gülkurusuna dönüyor; yarım kalmış gülkurusu yumak hâlâ köşede duruyor."
+        "en": "Cream yarn ran out partway through the final scalloped edging round; the remaining outer arches finish in faded rose fed by the corner yarn ball.",
+        "tr": "En dış kenar oyasını örerken krem yumak bitmiş; düğümden itibaren kalan dış fırfır sırası köşedeki gülkurusu yumakla tamamlanmış."
       },
       "tiles": [
+        9,
+        14,
         18,
         19,
+        21,
+        22,
         23,
         24
       ]
@@ -40,8 +44,8 @@
         "tr": "Masa Kenarı Eşyaları"
       },
       "description": {
-        "en": "A teacup saucer, crochet hook with thimble, and a folded linen napkin frame the circular lace.",
-        "tr": "Yuvarlak dantelin köşelerinde çay tabağı, tığ ile yüksük ve katlı bez peçete duruyor."
+        "en": "A handled porcelain teacup on its saucer, crochet hook with brass thimble, and diagonally folded linen napkin frame the lace.",
+        "tr": "Yuvarlak dantelin köşelerinde kulplu çay fincanı, tığ ile yüksük ve üçgen katlı keten peçete duruyor."
       },
       "tiles": [
         0,
@@ -58,106 +62,106 @@
     "tileSize": 10
   },
   "colorGrid": [
-    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
-    "BBBWWWWBBBBBBBBBBBBBBBBWWWWBBBBBBBBBBBBBBWWBBBGGGB",
-    "BBWPPPPWBBBBBBBBWBBBBBWWWWWWBBBBBWBBBBBBBWwWBGWWGB",
-    "BWPRRRRWWBBBBBBWWWWBBWWWBBWWWBBWWWWBBBBBBBBwWGGGGB",
-    "BWPRGGRWWBBBBBWWWBWwwwwwwwwwwwwWBWWWBBBBBBBBwGGGGB",
-    "BWPRRRRWWBBBBBWWBwwwBBBBWWBBBBwwwBWWBBBBBBBBBwWBBB",
-    "BBWPPPPWBBBBBWwwwBBBBBBBWWBBBBBBBwwwWBBBBBBBBBwWBB",
-    "BBBWWWWBWWWWWwwBBWWWwwwwWWwwwwWWWBBwwWWWWWBBBBBwWB",
-    "BBBBBBBWWWWwwBBWWWWWWwBBWWBBwWWWWWWBBwwWWWWBBBBBBB",
-    "BBBBBBBWWBBwBBBwWWWWWBBBWWBBBWWWWWwBBBwBWWWBBBBBBB",
-    "BBBBBBBWWBwWBBwwwWWBBBBBWWBBBBBWWwwwBBWwBWWBBBBBBB",
-    "BBBBBBBWwwWWWwwBBBBBWWWWWWWWWWBBBBBwwWWWwwWBBBBBBB",
-    "BBBBBBBWwBBWWWBBBBWWWwBBwwBBwWWWBBBBWWWBBwWBBBBBBB",
-    "BBBBBBWwBBBwWWWBWWWwwwBBwwBBwwwWWWBWWWwBBBwWBBBBBB",
-    "BBBBWWwwBBwwBWWWWwBwwwwwWWwwwwwBwWWWWBwwBBwwWWBBBB",
-    "BBBWWWwBWwwBBBWWwBBBWWWWWWWWWWBBBwWWBBBwwWBwWWWBBB",
-    "BBWWWBwBWWwBBWWwwwwWWBBWWWWBBWWwwwwWWBBwWWBwBWWWBB",
-    "BBBWBwBWWWWBBWwBwwWWBBBWWWWBBBWWwwBwWBBWWWWBwBWBBB",
-    "BBBWWwBWWWWBWWBBwWWWBBBWWWWBBBWWWwBBWWBWWWWBwWWBBB",
-    "BBBBwwBWWWBBWwwBWWWWWwwWWWWwwWWWWWBwwWBBWWWBwwBBBB",
-    "BBBBwBBwWWBWWwwWWBBWWWBWWWWBWWWBBWWwwWWBWWwBBwBBBB",
-    "BBBWwBBwwBBWwwwWBBBwWWWWWWWWWWwBBBWwwwWBBwwBBwWBBB",
-    "BBWWwBBwBBBWBBwWBBBwBWWWBBWWWBwBBBWwBBWBBBwBBwWWBB",
-    "BWWWwBBwBBBWBBwWWWWWWWWBBBBWWWWWWWWwBBWBBBwBBwWWWB",
-    "BWWBwWWWWWWWwwWWWWWWWWBBBBBBWWWWWWWWwwWWWWWWWwBWWB",
-    "BWWBwWWWWWWWwwWWWWWWWWBBBBBBWWWWWWWWwwWWWWWWWwBWWB",
-    "BWWWwBBwBBBWBBwWWWWWWWWBBBBWWWWWWWWwBBWBBBwBBwWWWB",
-    "BBWWwBBwBBBWBBwWBBBwBWWWBBWWWBwBBBWwBBWBBBwBBwWWBB",
-    "BBBWwBBwwBBWwwwWBBBwWWWWWWWWWWwBBBWwwwWBBwwBBwWBBB",
-    "BBBBwBBwWWBWWwwWWBBWWWBWWWWBWWWBBWWwwWWBWWwBBwBBBB",
-    "BBBBwwBWWWBBWwwBWWWWWwwWWWWwwWWWWWBwwWBBWWWBwwBBBB",
-    "BBBWWwBWWWWBWWBBwWWWBBBWWWWBBBWWWwBBWWBWWWWBwWWBBB",
-    "BBBWBwBWWWWBBWwBwwWWBBBWWWWBBBWWwwBwWBBWWWWBwBWBBB",
-    "BBWWWBwBWWwBBWWwwwwWWBBWWWWBBWWwwwwWWBBwWWBwBWWWBB",
-    "BBBWWWwBWwwBBBWWwBBBWWWWWWWWWWBBBwWWBBBwwWBwWWWBBB",
-    "BBBBWWwwBBwwBWWWWwBwwwwwWWwwwwRBRPPPPBRRBBRRPPBBBB",
-    "BBBBBBWwBBBwWWWBWWWwwwBBwwBBwwRPPPBPPPRBBBRPBBBBBB",
-    "BBBBBBBWwBBWWWBBBBWWWwBBwwBBwWPPBBBBPPPBBRPBBBBBBB",
-    "BBBBBBBWwwWWWwwBBBBBWWWWWWWWWWBBBBBRRPPPRRPBBBBBBB",
-    "BBBBBBBWWBwWBBwwwWWBBBBBWWBBBBBPPRRRBBPRBPPBBBBBBB",
-    "BBBBBBBWWBBwBBBwWWWWWBBBWWBBBWPPPPRBBBRBPPPBBBBBBB",
-    "BWWWWWWWWWWwwBBWWWWWWwBBWWBBwWPPPPPBBRRPPRPBBBBBBB",
-    "BWwwwwwwWWWWWwwBBWWWwwwwWWwwwwGGPBBRRPPPPPBPPPPPBB",
-    "BWwwRRRRWBBBBWwwwBBBBBBBWWBBBBGBBRRRPBBBBBBPRPPPRB",
-    "BWwwwwwRWBBBBBWWBwwwBBBBWWBBBBRRRBPPBBBBBBPPPRRPPP",
-    "BWwwRRwRWBBBBBWWWBWwwwwwwwwwwwRPBPPPBBBBBBPRPPPRPP",
-    "BWwwwwwRWBBBBBBWWWWBBWWWBBWWWBBPPPPBBBBBBBPPPPRPPP",
-    "BWwwwwwwWBBBBBBBWBBBBBWWWWWWBBBBBPBBBBBBBBBPRPPPRB",
-    "BWWWWWWWWBBBBBBBBBBBBBBWWWWBBBBBBBBBBBBBBBBBPPPPBB",
-    "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+    "BBBWWWWBBBBBBBBBBBBBBBBWWWWBBBBBBBBBBBBBBBWWBBGGBB",
+    "BBWwwwwWBBBBBBBBwWWwwWWWWWWWWwwWWwBBBBBBBWBWWBGoGB",
+    "BWwWRRWwWWBBBBwWWWWWWWWwwwwWWWWWWWWwBBBBBBDWWDGGGD",
+    "BWwRrrRWwWDbBwWWWwBWWWWWWWWWWWWbwWWWwBBBBbBBWWoooD",
+    "BWwWRRWwWWDWWWWWWWWBBBBwWWwBBBBWWWWWWWWBBBBBBWWDDD",
+    "BBWwwwwWDDDWWWBBBWWBBBBwWWwBBBBWWBBBWWWWBBBBBBWWBB",
+    "BBBWWWWDDWWWWWBBBBWWwwwwWWwwwwWWBBBBWWWWWBBBBBBWWB",
+    "BBBBDDDDWWWwBBBBBwwwBBBwWWwBBBwwwBBBBBwWWWBBBBBBDD",
+    "DDDDDDDWWWwwDDDwwDWWDDDwWWwDDDWWDwwDDDwwWWWDDDDDDD",
+    "BBBBBBWWWwWwwBwBBBBBBBBwWWwBBBBBBBBwBwwWwWWWBBBBBB",
+    "BBBBBWWWwwwWWwBBBBBBWWWWWWWWWWBBBBBBwWWwwwWWWBBBBB",
+    "BBBBBWWWBBwWWWwBBBwwwwwWWWWwwwwwBBBwWWWwBBWWWBBBBB",
+    "BBbBwWWWBBBwWWWwwwwwwwwWWWWwwwwwwwwWWWwBBBWWWwBbBB",
+    "BBBwWWBBBBwBwWWWWWBBWWWWWWWWWWBBWWWWWwBwBBBBWWwBBB",
+    "BBBWWWBBBwBBBwWWwwwwwBBwWWwBBwwwwwWWwBBBwBBBWWWBBB",
+    "BBwWWWBBBwBBBwWwWwBBBBBwWWwBBBBBwWwWwBBBwBBBWWWwBB",
+    "BBWWwWWBwBBBBwWwwWwBBBBWWWWBBBBwWwwWwBBBBwBWWwWWBB",
+    "DDWWDWWWwWDDwwDwDwWwwwwWWWWwwwwWwDwDwwDDWwWWWDPPDD",
+    "BBwWWBBWwWBBwwBwBBwWwWWWWWWWWwWwBBwBwwBBWwWBBPPRBB",
+    "BBwWWBBwBBBWwwWwBBwwWwBWWWWBwWwwBBwWwwWBBBwBBPPRBB",
+    "BBWWWBBwBBBWwwWBBBwWwWwWWWWwWwWwBBBWwwWBBBwBBPPPBB",
+    "BBWWWBBwbBBWwwWBBBwWBwWwWWwWwBWwBbBWwwWBBBwbBPPPbB",
+    "BWWwWwwwwwwWWWWwwWWWWWwBBBBwWWWWWwwWWWWwwwwwRPRPPB",
+    "BWWwWWWWWWWWWWWWWWWWWWWBBBBWWWWWWWWWWWWWWWWWPPRPPB",
+    "BWWwWWWWWWWWWWWWWWWWWWWBBBBWWWWWWWWWWWWWWWWWPPRPPB",
+    "BWWwWwwwwwwWWWWwwWWWWWwBBBBwWWWWWwwWWWWwwwwwRPRPPB",
+    "DDWWWDDwDDDWwwWDDDwWDwWwWWwWwDWwDDDWwwWDDDwDDPPPDD",
+    "BBWWWBBwBBBWwwWBBBwWwWwWWWWwWwWwBBBWwwWBBBwBBPPPBB",
+    "BBwWWBBwBBBWwwWwBBwwWwBWWWWBwWwwBBwWwwWBBBwBBPPRBB",
+    "BBwWWBBWwWBBwwBwBBwWwWWWWWWWWwWwBBwBwwBBWwWBBPPRBB",
+    "BBWWbWWWwWBBwwbwBwWwwwwWWWWwwwwWwBwBwwBbWwWPPBPPBb",
+    "BBWWwWWBwBBBBwWwwWwBBBBWWWWBBBBwWwwWwBBBBwBPPRPPBB",
+    "BBwWWWBBBwBBBwWwWwBBBBBwWWwBBBBBwWwWwBBBwBBBPPPRBB",
+    "BBBWWWBBBwBBBwWWwwwwwBBwWWwBBwwwwwWWwBBBwBBBPPPBBB",
+    "BBBwWWBBBBwBwWWWWWBBWWWWWWWWWWBBWWWWWwBwBBBBPPRBBB",
+    "DDDDwWWWDDDwWWWwwwwwwwwWWWWwwwwwwwwWWWwDDDPPPRDDDD",
+    "BBBBBWWWBBwWWWwBBBwwwwwWWWWwwwwwBBBwWWWwBBPPPBBBBB",
+    "BBBBBWWWwwwWWwBBBBBBWWWWWWWWWWBBBBBBwWWRRRPPPBBBBB",
+    "BBBBBBWWWwWwwBwBBBBBBBBwWWwBBBBBBBBwBwRPRPPPBBBBBB",
+    "bBBBBbBWWWwwBBBwwBWWbBBwWWwBBBWWBwwbBBRRPPPBBbBBBB",
+    "BWWWWWWWWWWwBBBBBwwwBBBwWWwBBBwwwBBBBBRRPPBBBBBBBB",
+    "BWwwwwwRWDWPPGBBBBWWwwwwWWwwwwWWBBBBPPPPPPBBPPPPBB",
+    "BWwwwwRWWDPPPPBBBPPBBBBwWWwBBBBPPBBBPPPPBBBPRrPPPB",
+    "BWwwwRWwWDBPPPPPPPPBBBBRPPRBBBBPPPPPPPPBBBPPPrPPPR",
+    "DWwwRWwwWDDDDRPPPRDPPPPPPPPPPPPDRPPPRDDDDDPrPPPrPP",
+    "BWwRWwwwWDBBBBRPPPPPPPPRRRRPPPPPPPPRBBBBBBPPrPPPrP",
+    "BWRWwwwwWDBBBBBBRPPRRPPPPPPPPRRPPRBBBBBBBBBPPPPrPD",
+    "BWWWWWWWWDBBBBBBBBBBBBBPPPPBBBBBBBBBBBBBBBBBPPPPDD",
+    "BbDDDDDDDDBbBBBBbBBBBbBBBBbBBBBbBBBBbBBBBbBBBDDDDB"
   ],
   "solveMask": [
     "00000000000000000000000000000000000000000000000000",
-    "00011110000000000000000111100000000000000110001110",
-    "00111111000000001000001111110000010000000111011110",
-    "01111111100000011110011100111001111000000001111110",
-    "01111111100000111011111111111111011100000000111110",
-    "01111111100000110111000011000011101100000000011000",
-    "00111111000001111000000011000000011110000000001100",
-    "00011110111111100111111111111111100111111100000110",
-    "00000001111110011111110011001111111001111110000000",
-    "00000001100100011111100011000111111000101110000000",
-    "00000001101100111110000011000001111100110110000000",
-    "00000001111111100000111111111100000111111110000000",
-    "00000001100111000011110011001111000011100110000000",
-    "00000011000111101111110011001111110111100011000000",
-    "00001111001101111101111111111110111110110011110000",
-    "00011110111000111000111111111100011100011101111000",
-    "00111010111001111111100111100111111110011101011100",
-    "00010101111001101111000111100011110110011110101000",
-    "00011101111011001111000111100011110011011110111000",
-    "00001101110011101111111111111111110111001110110000",
-    "00001001110111111001110111101110011111101110010000",
-    "00011001100111110001111111111110001111100110011000",
-    "00111001000100110001011100111010001100100010011100",
-    "01111001000100111111111000011111111100100010011110",
-    "01101111111111111111110000001111111111111111110110",
-    "01101111111111111111110000001111111111111111110110",
-    "01111001000100111111111000011111111100100010011110",
-    "00111001000100110001011100111010001100100010011100",
-    "00011001100111110001111111111110001111100110011000",
-    "00001001110111111001110111101110011111101110010000",
-    "00001101110011101111111111111111110111001110110000",
-    "00011101111011001111000111100011110011011110111000",
-    "00010101111001101111000111100011110110011110101000",
-    "00111010111001111111100111100111111110011101011100",
-    "00011110111000111000111111111100011100011101111000",
-    "00001111001101111101111111111110111110110011110000",
-    "00000011000111101111110011001111110111100011000000",
-    "00000001100111000011110011001111000011100110000000",
-    "00000001111111100000111111111100000111111110000000",
-    "00000001101100111110000011000001111100110110000000",
-    "00000001100100011111100011000111111000101110000000",
-    "01111111111110011111110011001111111001111110000000",
-    "01111111111111100111111111111111100111111101111100",
-    "01111111100001111000000011000010011110000001111110",
-    "01111111100000110111000011000011101100000011111111",
-    "01111111100000111011111111111111011100000011111111",
-    "01111111100000011110011100111001111000000011111111",
-    "01111111100000001000001111110000010000000001111110",
+    "00011110000000000000000111100000000000000011001100",
+    "00100001000000001111111111111111110000000101101010",
+    "01011110110000111111111000011111111100000001101110",
+    "01011111010001110001111111111110001110000000111110",
+    "01011110110111111110000111100001111111100000011000",
+    "00100001000111000110000100100001100011110000001100",
+    "00011110010011000011111111111111000011001000000110",
+    "00000000111100000111000100100011100000111100000000",
+    "00000001111100011011000111100011011000111110000000",
+    "00000010110110100000000111100000000101101101000000",
+    "00000110111111000000111111111100000011111101100000",
+    "00000111001101100011111100111111000110110011100000",
+    "00001111000111111110110100101101111111100011110000",
+    "00011100001011111100111111111100111111010000111000",
+    "00011100010001100111100111100111100110001000111000",
+    "00110100010001101100000100100000110110001000101100",
+    "00110110100001111010000111100001011110000101101100",
+    "00110111110011010111011100111011101011001111101100",
+    "00111001110010010010111111111101001001001110011100",
+    "00111001000111110001110100101110001111100010011100",
+    "00111001000111100011111111111111000111100010011100",
+    "00111001000110100011011111111011000101100010011100",
+    "01101111111111111111111000011111111111111111110110",
+    "01101101011100110101011000011010101100111010110110",
+    "01101101011100110101011000011010101100111010110110",
+    "01101111111111111111111000011111111111111111110110",
+    "00111001000110100011011111111011000101100010011100",
+    "00111001000111100011111111111111000111100010011100",
+    "00111001000111110001110100101110001111100010011100",
+    "00111001110010010010111111111101001001001110011100",
+    "00110111110011010111011100111011101011001111101100",
+    "00110110100001111010000111100001011110000101101100",
+    "00110100010001101100000100100000110110001000101100",
+    "00011100010001100111100111100111100110001000111000",
+    "00011100001011111100111111111100111111010000111000",
+    "00001111000111111110110100101101111111100011110000",
+    "00000111001101100011111100111111000110110011100000",
+    "00000110111111000000111111111100000011111101100000",
+    "00000010110110100000000111100000000101101101000000",
+    "00000001111100011011000111100011011000111110000000",
+    "01111111111100000111000100100011100000111100000000",
+    "01000001100011000011111111111111000011001100111100",
+    "01000011101111000110000100100001100011110001101110",
+    "01000110100111111110000111100001111111100011101111",
+    "01001100100001110001111111111110001110000010111011",
+    "01011000100000111111111000011111111100000011011101",
+    "01110000100000001111111111111111110000000001111010",
     "01111111100000000000000111100000000000000000111100",
     "00000000000000000000000000000000000000000000000000"
   ],
@@ -174,29 +178,37 @@
           4
         ],
         [
-          6
+          1,
+          1
         ],
         [
-          8
-        ],
-        [
-          8
-        ],
-        [
-          8
-        ],
-        [
-          6
-        ],
-        [
+          1,
           4,
           2
         ],
         [
-          3
+          1,
+          5,
+          1
+        ],
+        [
+          1,
+          4,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          4,
+          1
         ],
         [
           2
+        ],
+        [
+          3
         ]
       ],
       "colClues": [
@@ -207,33 +219,46 @@
           3
         ],
         [
-          5
+          1,
+          1
         ],
         [
-          7
+          1,
+          3,
+          1
         ],
         [
-          7
+          1,
+          3,
+          1
         ],
         [
-          7
+          1,
+          3,
+          1
         ],
         [
-          7
+          1,
+          3,
+          1
         ],
         [
-          5,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
           2
         ],
         [
           3,
           3
-        ],
-        [
-          2
         ]
       ],
-      "fillPercent": 51,
+      "fillPercent": 39,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -249,10 +274,17 @@
           0
         ],
         [
+          4
+        ],
+        [
+          6
+        ],
+        [
+          3,
           1
         ],
         [
-          4
+          8
         ],
         [
           3,
@@ -260,22 +292,16 @@
         ],
         [
           2,
+          2
+        ],
+        [
+          2,
           3
         ],
         [
-          4
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          1,
-          5
+          2,
+          2,
+          2
         ]
       ],
       "colClues": [
@@ -283,41 +309,42 @@
           2
         ],
         [
+          2,
+          2
+        ],
+        [
           3
-        ],
-        [
-          2
-        ],
-        [
-          2
         ],
         [
           4
         ],
         [
-          4,
-          2
-        ],
-        [
-          3,
-          1,
-          2
-        ],
-        [
-          1,
-          1,
           3
         ],
         [
           3,
-          3
+          1
         ],
         [
           2,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
           3
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 42,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -333,7 +360,7 @@
           4
         ],
         [
-          6
+          10
         ],
         [
           3,
@@ -343,52 +370,30 @@
           10
         ],
         [
-          2
+          4
         ],
         [
-          2
+          1,
+          1
         ],
         [
           10
         ],
         [
-          2,
-          2,
-          2
+          1,
+          1
         ],
         [
-          1,
-          2,
-          1
+          4
         ]
       ],
       "colClues": [
         [
-          1,
-          3
-        ],
-        [
-          2,
-          2
-        ],
-        [
           3,
           1
         ],
         [
-          4,
-          1
-        ],
-        [
-          2,
-          6
-        ],
-        [
-          2,
-          6
-        ],
-        [
-          4,
+          3,
           1
         ],
         [
@@ -397,14 +402,38 @@
         ],
         [
           2,
-          2
+          6
         ],
         [
+          2,
+          2,
           1,
-          3
+          1
+        ],
+        [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          1
         ]
       ],
-      "fillPercent": 50,
+      "fillPercent": 52,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -420,75 +449,78 @@
           0
         ],
         [
-          1
+          4
         ],
         [
+          6
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          2,
           4
         ],
         [
           2,
-          3
+          2
         ],
         [
           3,
           2
         ],
         [
-          4
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          5,
-          1
+          2,
+          2,
+          2
         ]
       ],
       "colClues": [
         [
+          3,
+          3
+        ],
+        [
           2,
-          3
+          5
+        ],
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          1,
+          1
         ],
         [
           3,
+          1
+        ],
+        [
           3
-        ],
-        [
-          1,
-          1,
-          3
-        ],
-        [
-          3,
-          1,
-          2
-        ],
-        [
-          4,
-          2
         ],
         [
           4
         ],
         [
-          2
-        ],
-        [
-          2
-        ],
-        [
           3
         ],
         [
+          2,
+          2
+        ],
+        [
+          1,
           2
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 43,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -502,14 +534,17 @@
         ],
         [
           2,
+          2
+        ],
+        [
+          1,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
           3
-        ],
-        [
-          3,
-          4
-        ],
-        [
-          6
         ],
         [
           5
@@ -521,11 +556,11 @@
           2
         ],
         [
-          2,
+          1,
           2
         ],
         [
-          3
+          2
         ],
         [
           3
@@ -536,38 +571,39 @@
           3
         ],
         [
-          2,
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
           3
         ],
         [
-          2,
-          2
+          3
         ],
         [
           2
-        ],
-        [
-          2
-        ],
-        [
-          4
         ],
         [
           6
         ],
         [
-          4,
+          1,
+          2,
           2
         ],
         [
-          4,
+          3,
           1
         ],
         [
           0
         ]
       ],
-      "fillPercent": 37,
+      "fillPercent": 31,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -577,40 +613,42 @@
       "ty": 1,
       "rowClues": [
         [
+          1,
+          2
+        ],
+        [
+          2,
           2
         ],
         [
           3
-        ],
-        [
-          2
-        ],
-        [
-          2
         ],
         [
           4
         ],
         [
-          4,
-          2
-        ],
-        [
-          3,
-          1,
-          2
-        ],
-        [
-          1,
-          1,
           3
         ],
         [
           3,
-          3
+          1
         ],
         [
           2,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
           3
         ]
       ],
@@ -622,13 +660,24 @@
           0
         ],
         [
-          1
-        ],
-        [
           4
         ],
         [
+          6
+        ],
+        [
           3,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          2,
           2
         ],
         [
@@ -636,22 +685,12 @@
           3
         ],
         [
-          4
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          1,
-          5
+          2,
+          2,
+          2
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 43,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -662,92 +701,90 @@
       "rowClues": [
         [
           2,
-          5
+          1
         ],
         [
-          5
-        ],
-        [
-          3,
-          2
-        ],
-        [
-          4,
           4
         ],
         [
           2,
-          5,
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4,
           1
         ],
         [
+          2,
           1,
           3
         ],
         [
           1,
-          7
-        ],
-        [
           1,
-          2,
-          4
-        ],
-        [
-          1,
-          2,
-          4
-        ],
-        [
-          3,
-          4
+          1
         ]
       ],
       "colClues": [
         [
           2,
-          5
+          1
         ],
         [
-          5
-        ],
-        [
-          3,
-          2
-        ],
-        [
-          4,
           4
         ],
         [
           2,
-          5,
+          2,
+          2
+        ],
+        [
+          8
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          4,
           1
         ],
         [
+          2,
           1,
           3
         ],
         [
           1,
-          7
-        ],
-        [
           1,
-          2,
-          4
-        ],
-        [
-          1,
-          2,
-          4
-        ],
-        [
-          3,
-          4
+          1
         ]
       ],
-      "fillPercent": 66,
+      "fillPercent": 51,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -757,23 +794,20 @@
       "ty": 1,
       "rowClues": [
         [
-          2
+          4
         ],
         [
           10
         ],
         [
-          2,
-          2,
-          2
+          4,
+          4
         ],
         [
           2,
-          2,
+          1,
+          1,
           2
-        ],
-        [
-          10
         ],
         [
           10
@@ -784,10 +818,15 @@
           1
         ],
         [
-          4
+          1,
+          1
         ],
         [
           4
+        ],
+        [
+          3,
+          3
         ],
         [
           10
@@ -795,47 +834,51 @@
       ],
       "colClues": [
         [
-          6,
-          1
-        ],
-        [
           5,
           1
         ],
         [
-          1,
-          2,
-          1
+          4,
+          2
         ],
         [
+          2,
           1,
-          6
+          2
         ],
         [
           10
         ],
         [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
           10
         ],
         [
+          2,
           1,
-          6
+          2
         ],
         [
-          1,
-          2,
-          1
+          4,
+          2
         ],
         [
           5,
-          1
-        ],
-        [
-          6,
           1
         ]
       ],
-      "fillPercent": 68,
+      "fillPercent": 66,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -845,93 +888,91 @@
       "ty": 1,
       "rowClues": [
         [
-          5,
+          1,
           2
         ],
         [
-          5
-        ],
-        [
-          2,
-          3
-        ],
-        [
-          4,
           4
         ],
         [
-          1,
-          5,
+          2,
+          2,
           2
         ],
         [
+          8
+        ],
+        [
+          6,
+          1
+        ],
+        [
           3,
-          1
+          2
         ],
         [
-          7,
-          1
-        ],
-        [
-          4,
           2,
-          1
+          2
         ],
         [
-          4,
-          2,
-          1
+          1,
+          4
         ],
         [
-          4,
-          3
+          3,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          1
         ]
       ],
       "colClues": [
         [
-          3,
-          4
+          1,
+          1,
+          1
         ],
         [
-          1,
           2,
-          4
-        ],
-        [
-          1,
-          2,
-          4
-        ],
-        [
-          1,
-          7
-        ],
-        [
           1,
           3
         ],
         [
-          2,
-          5,
+          4,
           1
         ],
         [
-          4,
-          4
-        ],
-        [
-          3,
+          2,
           2
         ],
         [
-          5
+          2,
+          3
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          8
         ],
         [
           2,
-          5
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          1
         ]
       ],
-      "fillPercent": 66,
+      "fillPercent": 51,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -941,72 +982,75 @@
       "ty": 1,
       "rowClues": [
         [
-          2
-        ],
-        [
-          3
-        ],
-        [
-          2
-        ],
-        [
-          2
-        ],
-        [
-          4
-        ],
-        [
           2,
-          4
-        ],
-        [
-          2,
-          1,
-          3
-        ],
-        [
-          3,
-          1,
           1
         ],
         [
-          3,
+          2,
+          2
+        ],
+        [
           3
         ],
         [
-          3,
+          4
+        ],
+        [
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          1,
           2
+        ],
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          3,
+          3
         ]
       ],
       "colClues": [
         [
-          1,
-          5
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          4
+          2,
+          2,
+          2
         ],
         [
           2,
           3
         ],
         [
-          3,
+          2,
           2
         ],
         [
-          4
+          4,
+          2
         ],
         [
+          8
+        ],
+        [
+          3,
           1
+        ],
+        [
+          6
+        ],
+        [
+          4
         ],
         [
           0
@@ -1015,9 +1059,9 @@
           0
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 43,
       "solverTier": "line_logic",
-      "isStoryTile": false
+      "isStoryTile": true
     },
     {
       "index": 10,
@@ -1025,31 +1069,11 @@
       "ty": 2,
       "rowClues": [
         [
-          1,
-          3
-        ],
-        [
-          2,
-          2
-        ],
-        [
           3,
           1
         ],
         [
-          4,
-          1
-        ],
-        [
-          2,
-          6
-        ],
-        [
-          2,
-          6
-        ],
-        [
-          4,
+          3,
           1
         ],
         [
@@ -1058,11 +1082,35 @@
         ],
         [
           2,
-          2
+          6
         ],
         [
+          2,
+          2,
           1,
-          3
+          1
+        ],
+        [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          1
         ]
       ],
       "colClues": [
@@ -1073,7 +1121,7 @@
           4
         ],
         [
-          6
+          10
         ],
         [
           3,
@@ -1083,26 +1131,24 @@
           10
         ],
         [
-          2
+          4
         ],
         [
-          2
+          1,
+          1
         ],
         [
           10
         ],
         [
-          2,
-          2,
-          2
+          1,
+          1
         ],
         [
-          1,
-          2,
-          1
+          4
         ]
       ],
-      "fillPercent": 50,
+      "fillPercent": 52,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -1112,65 +1158,66 @@
       "ty": 2,
       "rowClues": [
         [
-          6,
-          1
-        ],
-        [
           5,
           1
         ],
         [
-          1,
-          2,
-          1
+          4,
+          2
         ],
         [
+          2,
           1,
-          6
+          2
         ],
         [
           10
         ],
         [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1,
+          1
+        ],
+        [
           10
         ],
         [
+          2,
           1,
-          6
+          2
         ],
         [
-          1,
-          2,
-          1
+          4,
+          2
         ],
         [
           5,
-          1
-        ],
-        [
-          6,
           1
         ]
       ],
       "colClues": [
         [
-          2
+          4
         ],
         [
           10
         ],
         [
-          2,
-          2,
-          2
+          4,
+          4
         ],
         [
           2,
-          2,
+          1,
+          1,
           2
-        ],
-        [
-          10
         ],
         [
           10
@@ -1181,16 +1228,21 @@
           1
         ],
         [
-          4
+          1,
+          1
         ],
         [
           4
+        ],
+        [
+          3,
+          3
         ],
         [
           10
         ]
       ],
-      "fillPercent": 68,
+      "fillPercent": 66,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -1201,15 +1253,15 @@
       "rowClues": [
         [
           2,
-          4,
+          1,
+          1,
           2
         ],
         [
           10
         ],
         [
-          3,
-          3
+          8
         ],
         [
           3,
@@ -1228,30 +1280,30 @@
           3
         ],
         [
-          3,
-          3
+          8
         ],
         [
           10
         ],
         [
           2,
-          4,
+          1,
+          1,
           2
         ]
       ],
       "colClues": [
         [
           2,
-          4,
+          1,
+          1,
           2
         ],
         [
           10
         ],
         [
-          3,
-          3
+          8
         ],
         [
           3,
@@ -1270,15 +1322,15 @@
           3
         ],
         [
-          3,
-          3
+          8
         ],
         [
           10
         ],
         [
           2,
-          4,
+          1,
+          1,
           2
         ]
       ],
@@ -1293,43 +1345,47 @@
       "rowClues": [
         [
           1,
-          6
-        ],
-        [
-          1,
           5
         ],
         [
-          1,
           2,
-          1
+          4
         ],
         [
-          6,
-          1
+          2,
+          1,
+          2
         ],
         [
           10
         ],
         [
-          10
-        ],
-        [
-          6,
-          1
+          1,
+          1,
+          2,
+          2
         ],
         [
           1,
+          1,
           2,
-          1
+          2
+        ],
+        [
+          10
+        ],
+        [
+          2,
+          1,
+          2
+        ],
+        [
+          2,
+          4
         ],
         [
           1,
           5
-        ],
-        [
-          1,
-          6
         ]
       ],
       "colClues": [
@@ -1337,10 +1393,15 @@
           10
         ],
         [
-          4
+          3,
+          3
         ],
         [
           4
+        ],
+        [
+          1,
+          1
         ],
         [
           1,
@@ -1351,26 +1412,23 @@
           10
         ],
         [
+          2,
+          1,
+          1,
+          2
+        ],
+        [
+          4,
+          4
+        ],
+        [
           10
         ],
         [
-          2,
-          2,
-          2
-        ],
-        [
-          2,
-          2,
-          2
-        ],
-        [
-          10
-        ],
-        [
-          2
+          4
         ]
       ],
-      "fillPercent": 68,
+      "fillPercent": 66,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -1380,11 +1438,35 @@
       "ty": 2,
       "rowClues": [
         [
-          3,
-          1
+          1,
+          3
         ],
         [
+          1,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          1,
+          1,
           2,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          6,
           2
         ],
         [
@@ -1393,52 +1475,30 @@
         ],
         [
           1,
-          4
-        ],
-        [
-          6,
-          2
-        ],
-        [
-          6,
-          2
-        ],
-        [
-          1,
-          4
+          3
         ],
         [
           1,
           3
-        ],
-        [
-          2,
-          2
-        ],
-        [
-          3,
-          1
         ]
       ],
       "colClues": [
         [
-          1,
-          2,
-          1
+          4
         ],
         [
-          2,
-          2,
-          2
+          1,
+          1
         ],
         [
           10
         ],
         [
-          2
+          1,
+          1
         ],
         [
-          2
+          4
         ],
         [
           10
@@ -1448,7 +1508,7 @@
           3
         ],
         [
-          6
+          10
         ],
         [
           4
@@ -1457,9 +1517,9 @@
           0
         ]
       ],
-      "fillPercent": 50,
+      "fillPercent": 52,
       "solverTier": "line_logic",
-      "isStoryTile": false
+      "isStoryTile": true
     },
     {
       "index": 15,
@@ -1467,40 +1527,42 @@
       "ty": 3,
       "rowClues": [
         [
+          3,
+          3
+        ],
+        [
           2,
-          3
+          5
+        ],
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          1,
+          1
         ],
         [
           3,
+          1
+        ],
+        [
           3
-        ],
-        [
-          1,
-          1,
-          3
-        ],
-        [
-          3,
-          1,
-          2
-        ],
-        [
-          4,
-          2
         ],
         [
           4
         ],
         [
-          2
-        ],
-        [
-          2
-        ],
-        [
           3
         ],
         [
+          2,
+          2
+        ],
+        [
+          1,
           2
         ]
       ],
@@ -1512,36 +1574,37 @@
           0
         ],
         [
-          1
+          4
         ],
         [
+          6
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          8
+        ],
+        [
+          2,
           4
         ],
         [
           2,
-          3
+          2
         ],
         [
           3,
           2
         ],
         [
-          4
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          5,
-          1
+          2,
+          2,
+          2
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 43,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -1551,93 +1614,91 @@
       "ty": 3,
       "rowClues": [
         [
-          3,
-          4
+          1,
+          1,
+          1
         ],
         [
-          1,
           2,
-          4
-        ],
-        [
-          1,
-          2,
-          4
-        ],
-        [
-          1,
-          7
-        ],
-        [
           1,
           3
         ],
         [
-          2,
-          5,
+          4,
           1
         ],
         [
-          4,
-          4
-        ],
-        [
-          3,
+          2,
           2
         ],
         [
-          5
+          2,
+          3
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          8
         ],
         [
           2,
-          5
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          1
         ]
       ],
       "colClues": [
         [
-          5,
+          1,
           2
         ],
         [
-          5
-        ],
-        [
-          2,
-          3
-        ],
-        [
-          4,
           4
         ],
         [
-          1,
-          5,
+          2,
+          2,
           2
         ],
         [
+          8
+        ],
+        [
+          6,
+          1
+        ],
+        [
           3,
-          1
+          2
         ],
         [
-          7,
-          1
-        ],
-        [
-          4,
           2,
-          1
+          2
         ],
         [
-          4,
-          2,
-          1
+          1,
+          4
         ],
         [
-          4,
-          3
+          3,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          1
         ]
       ],
-      "fillPercent": 66,
+      "fillPercent": 51,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -1650,10 +1711,15 @@
           10
         ],
         [
-          4
+          3,
+          3
         ],
         [
           4
+        ],
+        [
+          1,
+          1
         ],
         [
           1,
@@ -1664,68 +1730,69 @@
           10
         ],
         [
+          2,
+          1,
+          1,
+          2
+        ],
+        [
+          4,
+          4
+        ],
+        [
           10
         ],
         [
-          2,
-          2,
-          2
-        ],
-        [
-          2,
-          2,
-          2
-        ],
-        [
-          10
-        ],
-        [
-          2
+          4
         ]
       ],
       "colClues": [
         [
           1,
-          6
-        ],
-        [
-          1,
           5
         ],
         [
-          1,
           2,
-          1
+          4
         ],
         [
-          6,
-          1
+          2,
+          1,
+          2
         ],
         [
           10
         ],
         [
-          10
-        ],
-        [
-          6,
-          1
+          1,
+          1,
+          2,
+          2
         ],
         [
           1,
+          1,
           2,
-          1
+          2
+        ],
+        [
+          10
+        ],
+        [
+          2,
+          1,
+          2
+        ],
+        [
+          2,
+          4
         ],
         [
           1,
           5
-        ],
-        [
-          1,
-          6
         ]
       ],
-      "fillPercent": 68,
+      "fillPercent": 66,
       "solverTier": "line_logic",
       "isStoryTile": false
     },
@@ -1735,93 +1802,91 @@
       "ty": 3,
       "rowClues": [
         [
-          4,
-          3
-        ],
-        [
-          4,
-          2,
-          1
-        ],
-        [
-          4,
-          2,
-          1
-        ],
-        [
-          7,
+          1,
+          1,
           1
         ],
         [
           3,
-          1
-        ],
-        [
           1,
-          5,
           2
         ],
         [
-          4,
+          1,
           4
         ],
         [
           2,
-          3
+          2
         ],
         [
-          5
+          3,
+          2
         ],
         [
-          5,
+          6,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          1,
           2
         ]
       ],
       "colClues": [
         [
-          4,
-          3
-        ],
-        [
-          4,
-          2,
-          1
-        ],
-        [
-          4,
-          2,
-          1
-        ],
-        [
-          7,
+          1,
+          1,
           1
         ],
         [
           3,
-          1
-        ],
-        [
           1,
-          5,
           2
         ],
         [
-          4,
+          1,
           4
         ],
         [
           2,
-          3
+          2
         ],
         [
-          5
+          3,
+          2
         ],
         [
-          5,
+          6,
+          1
+        ],
+        [
+          8
+        ],
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          4
+        ],
+        [
+          1,
           2
         ]
       ],
-      "fillPercent": 66,
+      "fillPercent": 51,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -1832,57 +1897,49 @@
       "rowClues": [
         [
           3,
-          2
-        ],
-        [
-          3,
           3
         ],
         [
-          3,
+          5,
+          2
+        ],
+        [
           1,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
           1
-        ],
-        [
-          2,
-          1,
-          3
-        ],
-        [
-          2,
-          4
-        ],
-        [
-          4
-        ],
-        [
-          2
-        ],
-        [
-          2
-        ],
-        [
-          3
-        ],
-        [
-          2
         ]
       ],
       "colClues": [
         [
-          5,
-          1
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          4
+          2,
+          2,
+          2
         ],
         [
           3,
@@ -1890,13 +1947,24 @@
         ],
         [
           2,
-          3
+          2
         ],
         [
+          2,
           4
         ],
         [
-          1
+          8
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          6
+        ],
+        [
+          4
         ],
         [
           0
@@ -1905,7 +1973,7 @@
           0
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 43,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -1915,28 +1983,37 @@
       "ty": 4,
       "rowClues": [
         [
+          3
+        ],
+        [
+          9
+        ],
+        [
+          1,
           2
         ],
         [
-          9
+          1,
+          3
         ],
         [
-          9
+          1,
+          2,
+          1
         ],
         [
-          8
+          1,
+          2,
+          1
         ],
         [
-          8
+          1,
+          2,
+          1
         ],
         [
-          8
-        ],
-        [
-          8
-        ],
-        [
-          8
+          3,
+          1
         ],
         [
           8
@@ -1953,22 +2030,31 @@
           8
         ],
         [
-          8
+          1,
+          2
         ],
         [
-          8
+          1,
+          3
         ],
         [
-          8
+          1,
+          2,
+          1
         ],
         [
-          8
+          1,
+          2,
+          1
         ],
         [
-          8
+          1,
+          2,
+          1
         ],
         [
-          9
+          4,
+          1
         ],
         [
           9
@@ -1977,7 +2063,7 @@
           2
         ]
       ],
-      "fillPercent": 68,
+      "fillPercent": 43,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -1987,33 +2073,34 @@
       "ty": 4,
       "rowClues": [
         [
-          1,
-          5
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          4
+          2,
+          2,
+          2
         ],
         [
           2,
           3
         ],
         [
-          3,
+          2,
           2
         ],
         [
-          4
+          4,
+          2
         ],
         [
+          8
+        ],
+        [
+          3,
           1
+        ],
+        [
+          6
+        ],
+        [
+          4
         ],
         [
           0
@@ -2024,46 +2111,48 @@
       ],
       "colClues": [
         [
-          2
-        ],
-        [
-          3
-        ],
-        [
-          2
-        ],
-        [
-          2
-        ],
-        [
-          4
-        ],
-        [
           2,
-          4
-        ],
-        [
-          2,
-          1,
-          3
-        ],
-        [
-          3,
-          1,
           1
         ],
         [
-          3,
+          2,
+          2
+        ],
+        [
           3
         ],
         [
-          3,
+          4
+        ],
+        [
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          1,
           2
+        ],
+        [
+          1,
+          2,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          3,
+          3
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 43,
       "solverTier": "line_logic",
-      "isStoryTile": false
+      "isStoryTile": true
     },
     {
       "index": 22,
@@ -2071,23 +2160,21 @@
       "ty": 4,
       "rowClues": [
         [
-          1,
-          2,
-          1
+          4
         ],
         [
-          2,
-          2,
-          2
+          1,
+          1
         ],
         [
           10
         ],
         [
-          2
+          1,
+          1
         ],
         [
-          2
+          4
         ],
         [
           10
@@ -2097,7 +2184,7 @@
           3
         ],
         [
-          6
+          10
         ],
         [
           4
@@ -2108,11 +2195,35 @@
       ],
       "colClues": [
         [
-          3,
-          1
+          1,
+          3
         ],
         [
+          1,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          1,
+          1,
           2,
+          2
+        ],
+        [
+          1,
+          1,
+          2,
+          2
+        ],
+        [
+          6,
           2
         ],
         [
@@ -2121,36 +2232,16 @@
         ],
         [
           1,
-          4
-        ],
-        [
-          6,
-          2
-        ],
-        [
-          6,
-          2
-        ],
-        [
-          1,
-          4
+          3
         ],
         [
           1,
           3
-        ],
-        [
-          2,
-          2
-        ],
-        [
-          3,
-          1
         ]
       ],
-      "fillPercent": 50,
+      "fillPercent": 52,
       "solverTier": "line_logic",
-      "isStoryTile": false
+      "isStoryTile": true
     },
     {
       "index": 23,
@@ -2158,20 +2249,9 @@
       "ty": 4,
       "rowClues": [
         [
-          5,
-          1
-        ],
-        [
-          5,
-          3
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          1,
-          4
+          2,
+          2,
+          2
         ],
         [
           3,
@@ -2179,13 +2259,24 @@
         ],
         [
           2,
-          3
+          2
         ],
         [
+          2,
           4
         ],
         [
-          1
+          8
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          6
+        ],
+        [
+          4
         ],
         [
           0
@@ -2196,43 +2287,46 @@
       ],
       "colClues": [
         [
-          6
-        ],
-        [
           3,
           3
         ],
         [
-          3,
+          5,
+          2
+        ],
+        [
           1,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
           1
-        ],
-        [
-          2,
-          1,
-          3
-        ],
-        [
-          2,
-          4
-        ],
-        [
-          4
-        ],
-        [
-          2
-        ],
-        [
-          2
-        ],
-        [
-          3
-        ],
-        [
-          2
         ]
       ],
-      "fillPercent": 42,
+      "fillPercent": 43,
       "solverTier": "line_logic",
       "isStoryTile": true
     },
@@ -2245,26 +2339,33 @@
           3
         ],
         [
-          3
+          2
         ],
         [
           2,
-          5
+          4
         ],
         [
-          6
+          2,
+          3
         ],
         [
-          8
+          3,
+          4
         ],
         [
-          8
+          1,
+          3,
+          2
         ],
         [
-          8
+          2,
+          3,
+          1
         ],
         [
-          6
+          4,
+          1
         ],
         [
           4
@@ -2281,35 +2382,41 @@
           3
         ],
         [
-          2,
+          1,
           3
         ],
         [
-          6
+          2,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          1,
+          4
         ],
         [
           7
         ],
         [
-          7
+          3,
+          1,
+          1
         ],
         [
-          7
-        ],
-        [
-          7
-        ],
-        [
-          5
+          3,
+          1
         ],
         [
           3
         ]
       ],
-      "fillPercent": 53,
+      "fillPercent": 44,
       "solverTier": "line_logic",
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:9339bc2946fd1318cf9ce245c0bdcb2acc8dede47380eb1a49de08df6ea7c9f1"
+  "checksum": "sha256:a9c14d51a216889a36e46d5373ec462bad2d24ececa955084eadda21a460d72f"
 }

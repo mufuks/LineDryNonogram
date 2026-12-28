@@ -3,8 +3,8 @@
   "appTitle": "Line Dry: Nonogram",
   "shortTitle": "Line Dry",
   "season": 1,
-  "totalPieces": 12,
-  "totalTiles": 180,
+  "totalPieces": 18,
+  "totalTiles": 266,
   "paletteFile": "palette.json",
   "pieces": [
     {
@@ -30,7 +30,7 @@
       "tileCount": 24,
       "storyTileCount": 3,
       "file": "season-01/runner-01.json",
-      "checksum": "sha256:06df7fa458875f21f8fccbfb1f7d3ad589bdf4dde4d752883eb3d44985543793"
+      "checksum": "sha256:759d0e07ad4776039338ffad66b7a2df92d0e797e62a2179a26ca8da4f8fe57e"
     },
     {
       "id": "mem-01",
@@ -55,7 +55,7 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-01.json",
-      "checksum": "sha256:637168cb5951651f276e7a4fa5dbe674cff7794857f7969ba975e0d54463e98b"
+      "checksum": "sha256:88e2a8b0c26b1045b7a554454ff781f4c52368b9de80a4375dc905e79fd159cf"
     },
     {
       "id": "cat-rug-02",
@@ -67,20 +67,20 @@
         "tr": "Kedi Uyuyan Salon Halısı"
       },
       "subtitle": {
-        "en": "Sleeping ginger cat & glasses",
-        "tr": "Uyuyan sarman ve gözlük"
+        "en": "Sleeping ginger cat, floor glasses & yarn toy",
+        "tr": "Uyuyan sarman, parkede gözlük ve kedi yumağı"
       },
       "dimensions": {
         "width": 50,
-        "height": 60,
+        "height": 70,
         "tileCols": 5,
-        "tileRows": 6,
+        "tileRows": 7,
         "tileSize": 10
       },
-      "tileCount": 30,
-      "storyTileCount": 6,
+      "tileCount": 35,
+      "storyTileCount": 9,
       "file": "season-01/cat-rug-02.json",
-      "checksum": "sha256:abedb7116025e1cf5e40f9fcc4d9e436effee38e13370fb84a0785ee237c1928"
+      "checksum": "sha256:983808c82ad173d7b86a677bee0145822f54d9bd9a9a33097dd1f54018227077"
     },
     {
       "id": "mem-02",
@@ -105,7 +105,7 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-02.json",
-      "checksum": "sha256:264e6f45129e38edd87a93ddb129e0449355415838926d27a18dd97867db4c5c"
+      "checksum": "sha256:b588e97412959d1b406b27f721e26ed996abf1d3c63934e9a0d65de9592c0f74"
     },
     {
       "id": "lace-03",
@@ -128,9 +128,9 @@
         "tileSize": 10
       },
       "tileCount": 25,
-      "storyTileCount": 7,
+      "storyTileCount": 11,
       "file": "season-01/lace-03.json",
-      "checksum": "sha256:9339bc2946fd1318cf9ce245c0bdcb2acc8dede47380eb1a49de08df6ea7c9f1"
+      "checksum": "sha256:a9c14d51a216889a36e46d5373ec462bad2d24ececa955084eadda21a460d72f"
     },
     {
       "id": "mem-03",
@@ -155,7 +155,7 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-03.json",
-      "checksum": "sha256:8de1c756cc2c0aa90762821835480f0a0438f5e47c5ee1d21bd02c5efbe81ab4"
+      "checksum": "sha256:3f9f15a37329d947613133f751b924e6aa2d9175a9e5788afd6a6cd87ff71760"
     },
     {
       "id": "folded-rug-04",
@@ -180,7 +180,7 @@
       "tileCount": 24,
       "storyTileCount": 4,
       "file": "season-01/folded-rug-04.json",
-      "checksum": "sha256:c10075880310accfe9d5aee0220a8d874cce4d48fc09609655ad5883c914400f"
+      "checksum": "sha256:aa218448fa356b5dc5b5942f6ed491ac4c86da845cfcf1d1f5066135d1188da7"
     },
     {
       "id": "mem-04",
@@ -205,11 +205,111 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-04.json",
-      "checksum": "sha256:099ea7d530dd3685c461086e343f910ce9ebc3db55dd4697a9d31c076b63eb23"
+      "checksum": "sha256:9c2e040fac5f8544ef533e06d0f7d15d669dd97d01af934797c57324c309740f"
+    },
+    {
+      "id": "usak-rug-07",
+      "orderIndex": 9,
+      "kind": "giant_textile",
+      "category": "carpet",
+      "title": {
+        "en": "Sunlit Usak Carpet",
+        "tr": "Güneş Vuran Uşak Halısı"
+      },
+      "subtitle": {
+        "en": "Afternoon window sunbeam & tea ring",
+        "tr": "İkindi güneşi şeridi ve çay izi"
+      },
+      "dimensions": {
+        "width": 50,
+        "height": 60,
+        "tileCols": 5,
+        "tileRows": 6,
+        "tileSize": 10
+      },
+      "tileCount": 30,
+      "storyTileCount": 16,
+      "file": "season-01/usak-rug-07.json",
+      "checksum": "sha256:4df72e4416ccab63ba62c75a154369eaa28de49d1da6ac11b3e16043130d6a26"
+    },
+    {
+      "id": "mem-07",
+      "orderIndex": 10,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Brass Laundry Pin & Tag",
+        "tr": "Çengelli İğneli Künye"
+      },
+      "subtitle": {
+        "en": "Numbered bundle tag",
+        "tr": "Bohça numara kâğıdı"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-07.json",
+      "checksum": "sha256:fb82e1230441df7c21ece1ec302d63d9279dc25e53f2f6e13e55bc4bddd90054"
+    },
+    {
+      "id": "kanavice-08",
+      "orderIndex": 11,
+      "kind": "giant_textile",
+      "category": "embroidery",
+      "title": {
+        "en": "Embroidered Linen Runner",
+        "tr": "Kanaviçe Keten Masa Örtüsü"
+      },
+      "subtitle": {
+        "en": "Tailor scissors & unfinished rose",
+        "tr": "Nakış makası ve yarım kalmış gül"
+      },
+      "dimensions": {
+        "width": 40,
+        "height": 50,
+        "tileCols": 4,
+        "tileRows": 5,
+        "tileSize": 10
+      },
+      "tileCount": 20,
+      "storyTileCount": 4,
+      "file": "season-01/kanavice-08.json",
+      "checksum": "sha256:e4b11d38c11639f763b250d7fd690deaace544973766f72db1758f7abc590279"
+    },
+    {
+      "id": "mem-08",
+      "orderIndex": 12,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Wooden Embroidery Hoop",
+        "tr": "Ahşap Nakış Kasnağı"
+      },
+      "subtitle": {
+        "en": "Needle tucked in the rim",
+        "tr": "Kenarına batılı iğne"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-08.json",
+      "checksum": "sha256:a3c0b2e7685ad4f115e96745aa8ccf8014094c54dd918e46814c41a97fe41a20"
     },
     {
       "id": "quilt-05",
-      "orderIndex": 9,
+      "orderIndex": 13,
       "kind": "giant_textile",
       "category": "quilt",
       "title": {
@@ -230,11 +330,11 @@
       "tileCount": 36,
       "storyTileCount": 2,
       "file": "season-01/quilt-05.json",
-      "checksum": "sha256:70b4bb4ab7a1f77704b506346c109832f60519df0d25c85c297dcb4cfe054fd2"
+      "checksum": "sha256:705136eefe32edb8f6f90836103fdf756e19520e8ad1f5cdd7d71471ae7a9e5a"
     },
     {
       "id": "mem-05",
-      "orderIndex": 10,
+      "orderIndex": 14,
       "kind": "memory",
       "category": "memory",
       "title": {
@@ -255,11 +355,61 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-05.json",
-      "checksum": "sha256:82f87cc348848b2891868651425f5a8f5fe8f122906caf463de6c5b74b1bbdb6"
+      "checksum": "sha256:b709c050719906b2e82391682cfef07390853d8a966e19f8cd85865c11302a51"
+    },
+    {
+      "id": "caput-kilim-09",
+      "orderIndex": 15,
+      "kind": "giant_textile",
+      "category": "kilim",
+      "title": {
+        "en": "Balcony Rag Kilim",
+        "tr": "Balkon Çaput Kilimi"
+      },
+      "subtitle": {
+        "en": "Clothespins, balcony tiles, geranium & watering can",
+        "tr": "Mandallar, balkon karosu, sardunya ve sulama kabı"
+      },
+      "dimensions": {
+        "width": 40,
+        "height": 70,
+        "tileCols": 4,
+        "tileRows": 7,
+        "tileSize": 10
+      },
+      "tileCount": 28,
+      "storyTileCount": 7,
+      "file": "season-01/caput-kilim-09.json",
+      "checksum": "sha256:fa1dc8df72f4095856aaab614ad7047799b9f313ac94b4dda6da017333f5f777"
+    },
+    {
+      "id": "mem-09",
+      "orderIndex": 16,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Geranium Flowerpot",
+        "tr": "Sardunya Saksısı"
+      },
+      "subtitle": {
+        "en": "Tough against rooftop wind",
+        "tr": "Rüzgâra dayanan tek saksı"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-09.json",
+      "checksum": "sha256:f282adeb58220dbba8fd66ad94e0e6a0cc4c0b2569bd1c487d2925f56c554e61"
     },
     {
       "id": "family-carpet-06",
-      "orderIndex": 11,
+      "orderIndex": 17,
       "kind": "giant_textile",
       "category": "carpet",
       "title": {
@@ -280,11 +430,11 @@
       "tileCount": 35,
       "storyTileCount": 3,
       "file": "season-01/family-carpet-06.json",
-      "checksum": "sha256:6618985bfe46242cee429d5e355e367ad1349311c20cf328e4e10db91c14cdbb"
+      "checksum": "sha256:43ae837fe99e5acb98a8831f8b04b3e4162d5827834a8d78811da5257559a882"
     },
     {
       "id": "mem-06",
-      "orderIndex": 12,
+      "orderIndex": 18,
       "kind": "memory",
       "category": "memory",
       "title": {
@@ -305,7 +455,7 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-06.json",
-      "checksum": "sha256:297acacdd89cf4a82c347179ca2f0d51f97f33e7be3d174ce03734b57a9ad22f"
+      "checksum": "sha256:583b9cd40e9d08c7e1667952c7d979e653c8d87742180c1198ce42526e93d982"
     }
   ]
 }

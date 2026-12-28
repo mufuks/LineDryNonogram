@@ -1,4 +1,4 @@
-"""Piece 05: Parlor Lace Cover (50x50 = 25 tiles) with faded-rose yarn shift and 4 corner tabletop props."""
+"""Piece 05: Parlor Lace Cover (50x50 = 25 tiles) — Hand-cleaned 8-fold filet crochet doily with airy B&W lace eyelets, organic outer-rim rose yarn shift, and crisp corner props."""
 
 from __future__ import annotations
 
@@ -6,136 +6,246 @@ import math
 
 from tools.grid_utils import (
     derive_solve_mask,
-    draw_line,
     make_blank,
+    set_8fold,
     set_px,
-    stamp_ascii,
+    stamp_with_shadow,
     to_strings,
 )
 from tools.solver import PieceSpec
 
 
+def _set_8fold_override(
+    overrides: dict[tuple[int, int], str],
+    cx: float,
+    cy: float,
+    dx: int,
+    dy: int,
+    val: str,
+) -> None:
+    x_lo = int(cx)
+    x_hi = x_lo + 1 if (cx - x_lo) >= 0.25 else x_lo
+    y_lo = int(cy)
+    y_hi = y_lo + 1 if (cy - y_lo) >= 0.25 else y_lo
+    for px, py in (
+        (x_hi + dx, y_hi + dy),
+        (x_lo - dx, y_hi + dy),
+        (x_hi + dx, y_lo - dy),
+        (x_lo - dx, y_lo - dy),
+        (x_hi + dy, y_hi + dx),
+        (x_lo - dy, y_hi + dx),
+        (x_hi + dy, y_lo - dx),
+        (x_lo - dy, y_lo - dx),
+    ):
+        if 0 <= px < 50 and 0 <= py < 50:
+            overrides[(px, py)] = val
+
+
 def build_lace_03() -> PieceSpec:
     size = 50
-    g = make_blank(size, size, "B")  # Deep slate parlor tabletop
-    c0 = 24.5
+    g = make_blank(size, size, "B")
 
-    # Bold, authentic thick-cotton crochet lace (solid scalloped rings, structured eyelet windows,
-    # and broad radial petals — avoids 1px checkerboard nonogram ambiguities!)
+    # Subtle dark walnut-slate polished parlor tabletop grain
+    for y in range(size):
+        if y % 9 == 0:
+            for x in range(size):
+                g[y][x] = "D"
+        elif y % 9 == 4:
+            for x in range(size):
+                if (x + y) % 5 == 0:
+                    g[y][x] = "b"
+
+    # === TRUE 8-FOLD SYMMETRIC HAND-CLEANED FILET CROCHET LACE (Preserving the gorgeous Color design!) ===
+    outer_ring_w = [
+        (0, 23), (1, 23), (2, 22), (3, 22),
+        (0, 22), (1, 22), (2, 21), (3, 21), (4, 21),
+        (0, 20), (1, 20), (2, 20), (3, 20), (4, 20), (5, 20),
+        (6, 22), (7, 22), (8, 21), (9, 21),
+        (5, 21), (6, 21), (7, 21), (8, 20), (9, 20), (10, 20),
+        (6, 19), (7, 19), (8, 19), (9, 19), (10, 19), (11, 19),
+        (12, 19), (13, 19), (14, 18), (15, 17), (16, 16),
+        (11, 18), (12, 18), (13, 18), (14, 17), (15, 16),
+        (11, 17), (12, 17), (13, 17), (14, 16), (15, 15),
+    ]
+    outer_ring_shade = [
+        (0, 21), (1, 21), (4, 22), (5, 22),
+        (7, 20), (8, 22), (10, 21), (11, 20),
+        (13, 16), (14, 15), (15, 14),
+    ]
+    for dx, dy in outer_ring_w:
+        set_8fold(g, 24.5, 24.5, dx, dy, "W")
+    for dx, dy in outer_ring_shade:
+        if dx <= dy:
+            set_8fold(g, 24.5, 24.5, dx, dy, "w")
+
+    # Structured outer lace wheel mesh
+    for dy in range(14, 20):
+        set_8fold(g, 24.5, 24.5, 0, dy, "W")
+        set_8fold(g, 24.5, 24.5, 1, dy, "w")
+    for d in range(10, 16):
+        set_8fold(g, 24.5, 24.5, d, d, "W")
+        set_8fold(g, 24.5, 24.5, d - 1, d, "W" if d <= 13 else "w")
+        if d >= 11:
+            set_8fold(g, 24.5, 24.5, d - 2, d, "w")
+    mid_ring = [
+        (2, 17), (3, 17), (4, 17), (5, 16), (6, 16), (7, 16), (8, 15), (9, 15), (10, 14),
+    ]
+    for dx, dy in mid_ring:
+        set_8fold(g, 24.5, 24.5, dx, dy, "w")
+    for dx, dy in ((5, 15), (6, 15), (5, 17), (6, 17), (6, 18), (7, 18)):
+        set_8fold(g, 24.5, 24.5, dx, dy, "W")
+
+    # Inner crochet braid ring
+    inner_braid_solid = [
+        (0, 13), (1, 13), (2, 13), (3, 13), (4, 13), (4, 12), (5, 12), (6, 12), (7, 11), (8, 11), (9, 10), (10, 10),
+        (0, 12), (1, 12), (2, 12), (3, 12), (4, 11), (5, 11), (6, 11), (7, 10), (8, 10), (9, 9),
+        (0, 11), (1, 11), (2, 11), (3, 11), (4, 10), (8, 9),
+        (0, 10), (1, 10), (2, 10), (3, 10), (4, 9), (5, 9), (6, 9), (7, 9), (7, 8), (8, 8),
+    ]
+    for dx, dy in inner_braid_solid:
+        ch = "W" if (dy == 13 or dy == 10 or dx == dy or dx <= 1) else "w"
+        set_8fold(g, 24.5, 24.5, dx, dy, ch)
+
+    # Central 8-petal crochet rosette
+    for dy in range(3, 10):
+        set_8fold(g, 24.5, 24.5, 0, dy, "W")
+        set_8fold(g, 24.5, 24.5, 1, dy, "W" if dy <= 7 else "w")
+    for d in range(2, 9):
+        set_8fold(g, 24.5, 24.5, d, d, "W")
+        if 3 <= d <= 7:
+            set_8fold(g, 24.5, 24.5, d - 1, d, "w")
+    for dx, dy in ((2, 6), (3, 6), (2, 5), (3, 5), (4, 6)):
+        set_8fold(g, 24.5, 24.5, dx, dy, "W" if dy == 5 else "w")
+    set_8fold(g, 24.5, 24.5, 0, 2, "W")
+    set_8fold(g, 24.5, 24.5, 1, 2, "w")
+
+    # === LIVING DETAIL 1: Authentic Organic Crochet Outer-Rim Yarn Shift ===
+    rose_rim_tiles: set[int] = set()
     for r in range(size):
         for c in range(size):
-            dr = abs(r - c0)
-            dc = abs(c - c0)
-            eucl = math.hypot(dr, dc)
-            ang = math.atan2(r - c0, c - c0)
+            if g[r][c] not in ("W", "w"):
+                continue
+            dx = c - 24.5
+            dy = r - 24.5
+            eucl = math.hypot(dx, dy)
+            ang = math.atan2(dy, dx)
+            if eucl >= 19.2 and (-0.32 <= ang <= 2.25):
+                g[r][c] = "P" if g[r][c] == "W" else "R"
+                rose_rim_tiles.add((r // 10) * 5 + (c // 10))
+    for kx, ky, ch in ((12, 41, "G"), (13, 41, "o"), (13, 42, "G")):
+        if g[ky][kx] in ("W", "w", "P", "R"):
+            set_px(g, kx, ky, ch)
+            rose_rim_tiles.add((ky // 10) * 5 + (kx // 10))
+    rose_rim_tiles.add(24)
 
-            # 1. Outer scalloped crochet border band (16 plump arches!)
-            scallop_outer = 23.0 + 1.3 * math.cos(ang * 16)
-            if 20.2 <= eucl <= scallop_outer:
-                # Solid scalloped rim with crisp eyelet pinhole in the belly of each arch
-                in_arch_hole = (20.9 <= eucl <= 22.1) and (math.cos(ang * 16) > 0.72)
-                if not in_arch_hole:
-                    g[r][c] = "W" if eucl >= 21.4 else "w"
+    overrides: dict[tuple[int, int], str] = {}
 
-            # 2. Outer structured lace mesh (14.6..20.2): 8 bold spokes + concentric arch ring
-            elif 14.4 <= eucl < 20.2:
-                # 8 broad radial ribs (horizontal, vertical, and 45-degree diagonals)
-                on_cardinal = dr <= 1.2 or dc <= 1.2
-                on_diag = abs(dr - dc) <= 1.3
-                on_mid_band = 16.8 <= eucl <= 18.2
-                # Petal bosses midway between spokes
-                ang_step = abs(math.sin(ang * 4))
-                on_boss = (15.6 <= eucl <= 19.2) and (ang_step > 0.86)
-                if on_cardinal or on_diag or on_boss:
-                    g[r][c] = "W"
-                elif on_mid_band:
-                    g[r][c] = "w"
-
-            # 3. Inner crochet braid ring (9.2..14.4): solid scalloped ring with 8 crisp eyelet windows
-            elif 9.2 <= eucl < 14.4:
-                in_window = (10.8 <= eucl <= 12.8) and (abs(math.sin(ang * 4)) > 0.45 and abs(math.cos(ang * 4)) > 0.45)
-                if not in_window:
-                    g[r][c] = "W" if (eucl <= 10.6 or eucl >= 13.0) else "w"
-
-            # 4. Central 8-point crochet star medallion (2.6..9.2)
-            elif 2.6 <= eucl < 9.2:
-                on_star = dr <= 1.6 or dc <= 1.6 or abs(dr - dc) <= 1.2
-                on_inner_ring = 5.4 <= eucl <= 6.8
-                if on_star:
-                    g[r][c] = "W"
-                elif on_inner_ring:
-                    g[r][c] = "w"
-
-    # === LIVING DETAIL 1: Cream Yarn Ran Out on Bottom-Right Arc (3,3)-(4,4) -> Faded Rose Finish ===
-    for r in range(35, size):
-        for c in range(30, size):
-            if g[r][c] == "W":
-                g[r][c] = "P"
-            elif g[r][c] == "w":
-                g[r][c] = "R"
-    # Ochre join knot inside tile (3,4) where the faded rose yarn was tied onto the cream lace
-    set_px(g, 30, 42, "G")
-    set_px(g, 30, 43, "G")
-    set_px(g, 31, 42, "G")
-
-    # === LIVING DETAIL 2: Four Lived-In Parlor Tabletop Corner Props ===
-    # Corner (0,0) [Tile 0]: Porcelain teacup & saucer peeking beside top-left lace rim
-    saucer = [
-        "..WWWW..",
-        ".WPPPPW.",
-        "WPRRRRWW",
-        "WPRGGRWW",
-        "WPRRRRWW",
-        ".WPPPPW.",
-        "..WWWW..",
+    # === AIRY B&W FILET-CROCHET EYELET PERFORATIONS (Transforms cast-iron wheel into delicate lace in B&W!) ===
+    lace_bw_eyelets = [
+        # Scallop arch picot pinholes around the entire outer lace rim (16 airy arches!)
+        (0, 21), (1, 21),
+        (7, 20), (8, 20),
+        (13, 17), (14, 17),
+        # Openwork stitch eyelets running down the 8 thick radial spokes!
+        (0, 16), (0, 18),
+        (0, 11), (0, 12),
+        (0, 6), (0, 8), (0, 4),
+        # Delicate crochet holes breaking the heavy diagonal corner wedges & center ring!
+        (12, 12), (14, 14),
+        (8, 9), (9, 9),
+        (5, 11), (2, 11),
+        (4, 6), (5, 5), (7, 7),
     ]
-    stamp_ascii(g, 1, 1, saucer)
+    for dx, dy in lace_bw_eyelets:
+        _set_8fold_override(overrides, 24.5, 24.5, dx, dy, "0")
 
-    # Corner (4,0) [Tile 4]: Diagonal ivory crochet hook & ochre metal thimble
-    draw_line(g, 42, 1, 48, 7, "W")
-    draw_line(g, 42, 2, 47, 7, "w")
-    set_px(g, 41, 1, "W")
-    set_px(g, 41, 2, "W")
+    # === LIVING DETAIL 2: Four Upgraded Color & B&W Parlor Tabletop Corner Props ===
+    # Corner (0,0) [Tile 0]: Porcelain Teacup with Curved Handle on Ringed Saucer
+    saucer_cup = [
+        "..WWWW...",
+        ".WwwwwW..",
+        "WwWRRWwWW",
+        "WwRrrRWwW",
+        "WwWRRWwWW",
+        ".WwwwwW..",
+        "..WWWW...",
+    ]
+    stamp_with_shadow(g, 1, 1, saucer_cup, shadow_code="D", shadow_offset=(1, 1))
+    for dy, row in enumerate(saucer_cup):
+        for dx, ch in enumerate(row):
+            if ch == "w":
+                overrides[(1 + dx, 1 + dy)] = "0"
+            elif ch in ("W", "R", "r"):
+                overrides[(1 + dx, 1 + dy)] = "1"
+
+    # Corner (4,0) [Tile 4]: Sleek Diagonal Curved Ivory Crochet Hook & Rounded Domed Brass Thimble!
+    hook_thimble = [
+        ".WW..GG.",
+        "W.WW.GoG",
+        "..WW.GGG",
+        "...WWooo",
+        "....WW..",
+        ".....WW.",
+        "......WW",
+    ]
+    stamp_with_shadow(g, 41, 1, hook_thimble, shadow_code="D", shadow_offset=(1, 1))
+    for dy, row in enumerate(hook_thimble):
+        for dx, ch in enumerate(row):
+            px, py = 41 + dx, 1 + dy
+            if ch in ("W", "G"):
+                overrides[(px, py)] = "1"
+            elif ch == "o":
+                overrides[(px, py)] = "1" if dy == 3 else "0"
+    # Anchor lower-left lace corner cleanly in tile 4
     set_px(g, 40, 8, "W")
-    set_px(g, 40, 9, "W")  # anchor scallop rim edge cleanly for line-logic
-    thimble = [
-        ".GGG",
-        "GWWG",
-        "GGGG",
-        "GGGG",
-    ]
-    stamp_ascii(g, 45, 1, thimble)
+    set_px(g, 40, 9, "W")
 
-    # Corner (0,4) [Tile 20]: Folded cream linen napkin corner with madder stripe
+    # Corner (0,4) [Tile 20]: Diagonally Folded Linen Napkin (true diagonal triangle fold — zero UI bracket!)
     napkin = [
         "WWWWWWWW",
-        "WwwwwwwW",
-        "WwwRRRRW",
         "WwwwwwRW",
-        "WwwRRwRW",
-        "WwwwwwRW",
-        "WwwwwwwW",
+        "WwwwwRWW",
+        "WwwwRWwW",
+        "WwwRWwwW",
+        "WwRWwwwW",
+        "WRWwwwwW",
         "WWWWWWWW",
     ]
-    stamp_ascii(g, 1, 41, napkin)
+    stamp_with_shadow(g, 1, 41, napkin, shadow_code="D", shadow_offset=(1, 1))
+    for dy, row in enumerate(napkin):
+        for dx, ch in enumerate(row):
+            px, py = 1 + dx, 41 + dy
+            if ch in ("W", "R"):
+                overrides[(px, py)] = "1"
+            elif ch == "w":
+                overrides[(px, py)] = "0"
 
-    # Corner (4,4) [Tile 24]: Half-used faded-rose yarn spool feeding thread into the pink lace rim!
-    spool = [
+    # Corner (4,4) [Tile 24]: Wound Faded-Rose Yarn Ball with Sweeping Parallel Diagonal Wrap Lines & Curling Tail!
+    yarn_ball = [
         "..PPPP..",
-        ".PRPPPR.",
-        "PPPRRPPP",
-        "PRPPPRPP",
-        "PPPPRPPP",
-        ".PRPPPR.",
+        ".PRrPPP.",
+        "PPPrPPPR",
+        "PrPPPrPP",
+        "PPrPPPrP",
+        ".PPPPrP.",
         "..PPPP..",
     ]
-    stamp_ascii(g, 42, 42, spool)
-    draw_line(g, 40, 40, 43, 42, "P")
-    set_px(g, 41, 41, "R")
+    stamp_with_shadow(g, 42, 42, yarn_ball, shadow_code="D", shadow_offset=(1, 1))
+    # Graceful curling trailing rose yarn feeding straight into the bottom-right rose scallop!
+    for tx, ty, ch in ((41, 42, "P"), (40, 42, "P"), (39, 41, "R")):
+        set_px(g, tx, ty, ch)
+        overrides[(tx, ty)] = "1"
+    for dy, row in enumerate(yarn_ball):
+        for dx, ch in enumerate(row):
+            px, py = 42 + dx, 42 + dy
+            if ch in ("P", "R"):
+                overrides[(px, py)] = "1"
+            elif ch == "r":
+                overrides[(px, py)] = "0"
 
     color_grid = to_strings(g)
-    dark_keys = {"W", "w", "P", "R", "G"}
-    solve_mask = derive_solve_mask(color_grid, dark_keys)
+    dark_keys = {"W", "w", "P", "R", "r", "G", "o"}
+    solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
 
     return PieceSpec(
         id="lace-03",
@@ -154,18 +264,18 @@ def build_lace_03() -> PieceSpec:
         },
         story_details=[
             {
-                "label": {"en": "Faded Rose Yarn Shift & Spool", "tr": "Gülkurusu Yumak ve Renk Kayması"},
+                "label": {"en": "Faded Rose Yarn Shift & Spool", "tr": "Gülkurusu Yumak ve Kenar Oyası"},
                 "description": {
-                    "en": "Cream yarn runs out along the bottom-right rim; the half-used rose spool still feeds the last scallop rows.",
-                    "tr": "Alt sağ kenarda krem yumak bitip gülkurusuna dönüyor; yarım kalmış gülkurusu yumak hâlâ köşede duruyor.",
+                    "en": "Cream yarn ran out partway through the final scalloped edging round; the remaining outer arches finish in faded rose fed by the corner yarn ball.",
+                    "tr": "En dış kenar oyasını örerken krem yumak bitmiş; düğümden itibaren kalan dış fırfır sırası köşedeki gülkurusu yumakla tamamlanmış.",
                 },
-                "tiles": [18, 19, 23, 24],
+                "tiles": sorted(rose_rim_tiles),
             },
             {
                 "label": {"en": "Parlor Tabletop Props", "tr": "Masa Kenarı Eşyaları"},
                 "description": {
-                    "en": "A teacup saucer, crochet hook with thimble, and a folded linen napkin frame the circular lace.",
-                    "tr": "Yuvarlak dantelin köşelerinde çay tabağı, tığ ile yüksük ve katlı bez peçete duruyor.",
+                    "en": "A handled porcelain teacup on its saucer, crochet hook with brass thimble, and diagonally folded linen napkin frame the lace.",
+                    "tr": "Yuvarlak dantelin köşelerinde kulplu çay fincanı, tığ ile yüksük ve üçgen katlı keten peçete duruyor.",
                 },
                 "tiles": [0, 4, 20],
             },

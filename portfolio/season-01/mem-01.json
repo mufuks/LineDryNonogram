@@ -24,8 +24,8 @@
         "tr": "Cep Hatırası"
       },
       "description": {
-        "en": "A notched summer cinema ticket left behind in a jacket pocket.",
-        "tr": "Ceket cebinde unutulmuş yırtılmamış yazlık sinema bileti."
+        "en": "A notched summer cinema ticket with an unripped perforation line left in a jacket pocket.",
+        "tr": "Ceket cebinde unutulmuş, yırtma çizgisi hâlâ sağlam yazlık sinema bileti."
       },
       "tiles": [
         0
@@ -41,26 +41,26 @@
   },
   "colorGrid": [
     "BBBBBBBBBB",
-    "BRRRRRRRRB",
-    "BRWWWWWWWB",
-    "BBWWRRWWBB",
-    "BBWRGGRWBB",
-    "BBWRGGRWBB",
-    "BBWWRRWWBB",
-    "BRWWWWWWWB",
-    "BRRRRRRRRB",
+    "BBBBBBBBBB",
+    "RRRRRRRRRR",
+    "RgggggRggR",
+    "BRgGGgwgRB",
+    "BRgGGgRgRB",
+    "RgggggwggR",
+    "rrrrrrrrrr",
+    "BddddddddB",
     "BBBBBBBBBB"
   ],
   "solveMask": [
     "0000000000",
-    "0111111110",
-    "0100000000",
-    "0000110000",
-    "0001111000",
-    "0001111000",
-    "0000110000",
-    "0100000000",
-    "0111111110",
+    "0000000000",
+    "1111111111",
+    "1000001001",
+    "0101100010",
+    "0101101010",
+    "1000000001",
+    "1111111111",
+    "0000000000",
     "0000000000"
   ],
   "tiles": [
@@ -73,28 +73,36 @@
           0
         ],
         [
-          8
+          0
         ],
         [
+          10
+        ],
+        [
+          1,
+          1,
           1
         ],
         [
-          2
-        ],
-        [
-          4
-        ],
-        [
-          4
-        ],
-        [
-          2
-        ],
-        [
+          1,
+          2,
           1
         ],
         [
-          8
+          1,
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          10
+        ],
+        [
+          0
         ],
         [
           0
@@ -102,33 +110,11 @@
       ],
       "colClues": [
         [
-          0
-        ],
-        [
           2,
           2
         ],
         [
           1,
-          1
-        ],
-        [
-          1,
-          2,
-          1
-        ],
-        [
-          1,
-          4,
-          1
-        ],
-        [
-          1,
-          4,
-          1
-        ],
-        [
-          1,
           2,
           1
         ],
@@ -138,16 +124,41 @@
         ],
         [
           1,
+          2,
           1
         ],
         [
-          0
+          1,
+          2,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1
+        ],
+        [
+          2,
+          2
         ]
       ],
-      "fillPercent": 30,
+      "fillPercent": 34,
       "solverTier": "line_logic",
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:637168cb5951651f276e7a4fa5dbe674cff7794857f7969ba975e0d54463e98b"
+  "checksum": "sha256:88e2a8b0c26b1045b7a554454ff781f4c52368b9de80a4375dc905e79fd159cf"
 }

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "mem-06",
   "season": 1,
-  "orderIndex": 12,
+  "orderIndex": 18,
   "kind": "memory",
   "category": "memory",
   "title": {
@@ -24,8 +24,8 @@
         "tr": "Kepenk Anahtarı"
       },
       "description": {
-        "en": "Half-pulled corrugated shop shutter with the ribbon-tied shop key below.",
-        "tr": "Yarı inik kepenk ve ucunda kırmızı bez bağlı demir dükkân anahtarı."
+        "en": "Half-pulled corrugated metal shop shutter with the ribbon-tied iron shop key below.",
+        "tr": "Yarı inik oluklu kepenk ve altında kırmızı bez bağlı demir dükkân anahtarı."
       },
       "tiles": [
         0
@@ -41,27 +41,27 @@
   },
   "colorGrid": [
     "DDDDDDDDDD",
+    "bbbbbbbbbb",
+    "DDwwwwwwDD",
     "BBBBBBBBBB",
-    "DDDDDDDDDD",
-    "BBBBWWRRBB",
-    "BBBWBWRRBB",
-    "BBBBWWBBBB",
-    "BBBBWBBBBB",
-    "BBBBWWWBBB",
-    "BBBBWBBBBB",
-    "BBBBWWBBBB"
+    "BBWWWBBBBB",
+    "BBWBWBBPRB",
+    "BBWWWBBBRB",
+    "BBBWBBBBBB",
+    "BBBWWWBBBB",
+    "BBBWWBBBBB"
   ],
   "solveMask": [
     "1111111111",
     "0000000000",
     "1111111111",
-    "0000111100",
-    "0001011100",
-    "0000110000",
-    "0000100000",
-    "0000111000",
-    "0000100000",
-    "0000110000"
+    "0000000000",
+    "0011100000",
+    "0010100110",
+    "0011100010",
+    "0001000000",
+    "0001110000",
+    "0001100000"
   ],
   "tiles": [
     {
@@ -79,23 +79,25 @@
           10
         ],
         [
-          4
+          0
+        ],
+        [
+          3
         ],
         [
           1,
-          3
-        ],
-        [
+          1,
           2
         ],
         [
+          3,
+          1
+        ],
+        [
           1
         ],
         [
           3
-        ],
-        [
-          1
         ],
         [
           2
@@ -112,36 +114,39 @@
         ],
         [
           1,
-          1
-        ],
-        [
-          1,
-          1,
-          1
-        ],
-        [
-          1,
-          2,
-          5
-        ],
-        [
-          1,
-          4,
-          1,
-          1
-        ],
-        [
-          1,
-          3,
-          1
-        ],
-        [
           1,
           3
         ],
         [
           1,
+          1,
+          1,
+          4
+        ],
+        [
+          1,
+          1,
+          3,
+          2
+        ],
+        [
+          1,
+          1,
           1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          2
         ],
         [
           1,
@@ -153,5 +158,5 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:297acacdd89cf4a82c347179ca2f0d51f97f33e7be3d174ce03734b57a9ad22f"
+  "checksum": "sha256:583b9cd40e9d08c7e1667952c7d979e653c8d87742180c1198ce42526e93d982"
 }

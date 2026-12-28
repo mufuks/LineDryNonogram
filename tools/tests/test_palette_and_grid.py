@@ -1,15 +1,18 @@
 import unittest
 
 from tools.grid_utils import (
+    apply_sunbeam_map,
     compute_checksum,
     compute_line_clues,
     derive_solve_mask,
     draw_line,
     fill_rect,
     make_blank,
+    set_8fold,
     set_px,
     slice_tile_bits,
     stamp_ascii,
+    stamp_with_shadow,
     to_strings,
 )
 from tools.palette import (
@@ -21,17 +24,72 @@ from tools.palette import (
 
 
 class TestPaletteAndGrid(unittest.TestCase):
-    def test_palette_has_all_14_classic_wool_codes(self):
-        expected = {"B", "D", "R", "P", "W", "w", "G", "g", "S", "C", "c", "F", "f", "X"}
+    def test_palette_has_all_20_classic_wool_codes(self):
+        expected = {
+            "B", "D", "R", "P", "W", "w", "G", "g", "S", "C", "c", "F", "f", "X",
+            "r", "b", "s", "o", "t", "d",
+        }
         self.assertEqual(set(PALETTE.keys()), expected)
+        # Original 14 hex values remain backward-compatible verbatim
         self.assertEqual(PALETTE["B"]["hex"], "#283d4f")
+        self.assertEqual(PALETTE["D"]["hex"], "#1e242b")
         self.assertEqual(PALETTE["R"]["hex"], "#a83c2c")
+        self.assertEqual(PALETTE["P"]["hex"], "#d98a73")
+        self.assertEqual(PALETTE["W"]["hex"], "#f4ede0")
+        self.assertEqual(PALETTE["w"]["hex"], "#dcd3c1")
+        self.assertEqual(PALETTE["G"]["hex"], "#d49e46")
+        self.assertEqual(PALETTE["g"]["hex"], "#ebcfa0")
+        self.assertEqual(PALETTE["S"]["hex"], "#566d64")
         self.assertEqual(PALETTE["C"]["hex"], "#c9783e")
+        self.assertEqual(PALETTE["c"]["hex"], "#7a4424")
         self.assertEqual(PALETTE["F"]["hex"], "#9e7b56")
+        self.assertEqual(PALETTE["f"]["hex"], "#6e5238")
         self.assertEqual(PALETTE["X"]["hex"], "#d2c7b3")
+        # 6 new hue-shifted Classic Wool shades
+        self.assertEqual(PALETTE["r"]["hex"], "#6e221b")
+        self.assertEqual(PALETTE["b"]["hex"], "#4a647a")
+        self.assertEqual(PALETTE["s"]["hex"], "#354942")
+        self.assertEqual(PALETTE["o"]["hex"], "#a67028")
+        self.assertEqual(PALETTE["t"]["hex"], "#c49576")
+        self.assertEqual(PALETTE["d"]["hex"], "#3a2d28")
         self.assertEqual(MONOCHROME_SURFACE["filled"], "#232629")
         self.assertEqual(MONOCHROME_SURFACE["empty"], "#e3dccd")
         self.assertEqual(MONOCHROME_SURFACE["ground"], "#f5f0e6")
+
+    def test_pixel_art_helpers_shadow_8fold_and_sunbeam(self):
+        # stamp_with_shadow drops shadow offset without overwriting 'X' cutout
+        grid = make_blank(5, 5, "B")
+        set_px(grid, 3, 3, "X")
+        stamp_with_shadow(grid, 1, 1, ["WW", "W."], shadow_code="d", shadow_offset=(1, 1))
+        self.assertEqual(
+            to_strings(grid),
+            [
+                "BBBBB",
+                "BWWBB",
+                "BWddB",
+                "BBdXB",
+                "BBBBB",
+            ],
+        )
+
+        # set_8fold sets exact 8-way symmetric points around even center (2.5, 2.5)
+        sym = make_blank(6, 6, "B")
+        set_8fold(sym, 2.5, 2.5, 0, 2, "W")
+        # dx=0, dy=2 -> offsets (+0.5, +2.5) and (-0.5, +2.5) etc.: wait integer delta from (0,0) corner of octant
+        # Verify exact horizontal, vertical, and diagonal transpose symmetry
+        rows = to_strings(sym)
+        for y in range(6):
+            for x in range(6):
+                self.assertEqual(rows[y][x], rows[y][5 - x])
+                self.assertEqual(rows[y][x], rows[5 - y][x])
+                self.assertEqual(rows[y][x], rows[x][y])
+        self.assertEqual(sum(r.count("W") for r in rows), 8)
+
+        # apply_sunbeam_map remaps only cells matching predicate & remap dict
+        sun = make_blank(4, 2, "R")
+        set_px(sun, 0, 0, "B")
+        apply_sunbeam_map(sun, lambda x, y: x >= 1, {"R": "P", "B": "b"})
+        self.assertEqual(to_strings(sun), ["BPPP", "RPPP"])
 
     def test_export_palette_payload_contains_schema_and_colors(self):
         payload = export_palette_payload()

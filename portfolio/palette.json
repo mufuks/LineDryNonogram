@@ -11,45 +11,75 @@
       "hex": "#283d4f",
       "role": "Primary carpet field and dark table ground under lace"
     },
+    "b": {
+      "name": "Dusty Slate Mist",
+      "hex": "#4a647a",
+      "role": "Indigo weave highlight, metal scissors and key glint, glass highlight"
+    },
     "D": {
       "name": "Charcoal Wool",
       "hex": "#1e242b",
-      "role": "Selvedge edges, seams, iron scorch rim, dark outlines"
+      "role": "Selvedge edges, seams, iron scorch core, dark outlines"
+    },
+    "d": {
+      "name": "Warm Walnut Umber",
+      "hex": "#3a2d28",
+      "role": "Warm sel-out contour for cat, wood, clothespins, organic scorch rim, and soft shadows"
     },
     "R": {
       "name": "Madder Brick Red",
       "hex": "#a83c2c",
-      "role": "Primary border and medallion wool"
+      "role": "Primary border, crimson Usak field, rose embroidery, and medallion wool"
+    },
+    "r": {
+      "name": "Deep Madder Shadow",
+      "hex": "#6e221b",
+      "role": "Shadowed crimson rug field, wine weave depth, dried tea stain, shaded rose"
     },
     "P": {
       "name": "Faded Terracotta Rose",
       "hex": "#d98a73",
-      "role": "Secondary floral accents and faded yarn shift"
+      "role": "Sunlit crimson highlights, secondary floral accents, and faded yarn shift"
+    },
+    "t": {
+      "name": "Warm Clay Sand",
+      "hex": "#c49576",
+      "role": "Terracotta pot midtone, warm linen shading, ginger belly, sun-warmed wool"
     },
     "W": {
       "name": "Natural Ivory Wool",
       "hex": "#f4ede0",
-      "role": "Unbleached wool highlights, lace threads, tacking stitches"
+      "role": "Unbleached wool highlights, linen ground, lace threads, tacking stitches"
     },
     "w": {
       "name": "Soft Cream Shade",
       "hex": "#dcd3c1",
-      "role": "Secondary lace shading and folded carpet underside"
+      "role": "Shaded ivory linen, secondary lace shading, and folded carpet underside"
     },
     "G": {
       "name": "Aged Wool Ochre",
       "hex": "#d49e46",
-      "role": "Medallion centers, overlock binding, warm window light"
+      "role": "Medallion centers, overlock binding, sunlit gold, warm window light"
+    },
+    "o": {
+      "name": "Burnished Ochre",
+      "hex": "#a67028",
+      "role": "Shaded gold and ochre, brass safety pin and hoop screw, warm wood highlight"
     },
     "g": {
       "name": "Pale Cotton Scrap",
       "hex": "#ebcfa0",
-      "role": "Patched curtain cloth, yellowed envelope, folded underside"
+      "role": "Patched curtain cloth, sunbeam ivory, yellowed envelope, folded underside"
     },
     "S": {
       "name": "Muted Sage Wool",
       "hex": "#566d64",
-      "role": "Kilim chevron bands and quilt weave contrast"
+      "role": "Kilim chevron bands, balcony rag rug field, olive leaves, knitted slippers"
+    },
+    "s": {
+      "name": "Deep Pine Wool",
+      "hex": "#354942",
+      "role": "Shadowed sage wool, olive foliage darks, and knitted slipper shadows"
     },
     "C": {
       "name": "Ginger Cat Ochre",

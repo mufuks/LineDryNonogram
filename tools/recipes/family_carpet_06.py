@@ -1,4 +1,4 @@
-"""Piece 11: Upstairs Parlor Carpet (50x70 = 35 tiles) with concrete-pillar corner cutout and parked slippers."""
+"""Piece 17: Upstairs Parlor Carpet (50x70 = 35 tiles) — Season 1 Climax heirloom carpet with concrete-pillar cutout and curved parked house slippers."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from tools.grid_utils import (
     fill_rect,
     make_blank,
     set_px,
-    stamp_ascii,
+    stamp_with_shadow,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -15,19 +15,19 @@ from tools.solver import PieceSpec
 
 def build_family_carpet_06() -> PieceSpec:
     width, height = 50, 70
-    g = make_blank(width, height, "B")
+    g = make_blank(width, height, "D")
 
-    # Top & bottom bare floor margins with braided ivory fringes
+    # Top & bottom bare floor margins with double-tone ivory/cream braided wool fringes
     fill_rect(g, 0, 0, width, 2, "X")
     fill_rect(g, 0, height - 2, width, 2, "X")
     for x in range(2, width - 2, 2):
-        set_px(g, x, 0, "W")
+        set_px(g, x, 0, "w")
         set_px(g, x, 1, "W")
         set_px(g, x, height - 2, "W")
-        set_px(g, x, height - 1, "W")
+        set_px(g, x, height - 1, "w")
 
-    # Outer charcoal selvedge & crimson outer guard (period 3 ochre dots)
-    fill_rect(g, 1, 2, width - 2, height - 4, "D")
+    # Full-width outer charcoal selvedge (0..49) & royal crimson-gold outer guard (period 3)
+    fill_rect(g, 0, 2, width, height - 4, "D")
     fill_rect(g, 2, 3, width - 4, height - 6, "R")
     for i in range(3, width - 3, 3):
         set_px(g, i, 3, "G")
@@ -36,29 +36,43 @@ def build_family_carpet_06() -> PieceSpec:
         set_px(g, 2, i, "G")
         set_px(g, width - 3, i, "G")
 
-    # Wide Meander Main Border (non-10-divisible 7px rosette period!)
+    # Regal Deep-Wine Floral Meander Main Border (distinct from cat-rug-02's indigo border! 7px rosette period)
     fill_rect(g, 3, 4, width - 6, height - 8, "W")
-    fill_rect(g, 4, 5, width - 8, height - 10, "B")
+    fill_rect(g, 4, 5, width - 8, height - 10, "r")
+    # Subtle golden meander vine connecting the border rosettes
+    for x in range(5, width - 5):
+        if x % 2 == 0:
+            set_px(g, x, 7, "o")
+            set_px(g, x, height - 8, "o")
+    for y in range(7, height - 7):
+        if y % 2 == 0:
+            set_px(g, 7, y, "o")
+            set_px(g, width - 8, y, "o")
+
     for x in range(7, width - 7, 7):
         for cy in (7, height - 8):
-            fill_rect(g, x - 2, cy - 2, 5, 5, "R")
-            set_px(g, x - 2, cy - 2, "B")
-            set_px(g, x + 2, cy - 2, "B")
-            set_px(g, x - 2, cy + 2, "B")
-            set_px(g, x + 2, cy + 2, "B")
+            fill_rect(g, x - 2, cy - 2, 5, 5, "B")
+            set_px(g, x - 2, cy - 2, "r")
+            set_px(g, x + 2, cy - 2, "r")
+            set_px(g, x - 2, cy + 2, "r")
+            set_px(g, x + 2, cy + 2, "r")
             fill_rect(g, x - 1, cy - 1, 3, 3, "W")
             set_px(g, x, cy, "G")
+            set_px(g, x - 2, cy, "G")
+            set_px(g, x + 2, cy, "G")
     for y in range(13, height - 13, 7):
         for cx in (7, width - 8):
-            fill_rect(g, cx - 2, y - 2, 5, 5, "R")
-            set_px(g, cx - 2, y - 2, "B")
-            set_px(g, cx + 2, y - 2, "B")
-            set_px(g, cx - 2, y + 2, "B")
-            set_px(g, cx + 2, y + 2, "B")
+            fill_rect(g, cx - 2, y - 2, 5, 5, "B")
+            set_px(g, cx - 2, y - 2, "r")
+            set_px(g, cx + 2, y - 2, "r")
+            set_px(g, cx - 2, y + 2, "r")
+            set_px(g, cx + 2, y + 2, "r")
             fill_rect(g, cx - 1, y - 1, 3, 3, "W")
             set_px(g, cx, y, "G")
+            set_px(g, cx, y - 2, "G")
+            set_px(g, cx, y + 2, "G")
 
-    # Inner double guard stripe
+    # Inner ornate double guard stripe (ivory + gold-beaded madder)
     fill_rect(g, 10, 11, width - 20, height - 22, "W")
     fill_rect(g, 11, 12, width - 22, height - 24, "R")
     for x in range(12, width - 12, 3):
@@ -69,15 +83,37 @@ def build_family_carpet_06() -> PieceSpec:
         set_px(g, width - 12, y, "G")
     fill_rect(g, 12, 13, width - 24, height - 26, "B")
 
-    # Staggered rhythmic field trellis (bold 2x2 weave knots + anchor ribs -> crisp line-logic)
-    for y in range(14, height - 14):
-        for x in range(13, width - 13):
-            if x % 7 in (2, 3) and y % 6 in (1, 2):
-                set_px(g, x, y, "G" if (x % 7 == 2 and y % 6 == 1) else "P")
-            elif x % 7 == 5 and y % 6 in (4, 5):
-                set_px(g, x, y, "W")
+    # Subtle Dusty Slate ('b') woven hand-knotted diamond sheen inside the deep indigo parlor field
+    for y in range(13, height - 13):
+        for x in range(12, width - 12):
+            if (x + y) % 5 == 0 or (x - y) % 5 == 0:
+                set_px(g, x, y, "b")
 
-    # Four balanced corner spandrels with dark weave relief
+    # Clean symmetrical weaver star crosses flanking the indigo field (anchored cleanly with zero float ambiguity!)
+    for sy in (22, 47):
+        for sx in (15, 34):
+            fill_rect(g, sx - 1, sy - 1, 3, 3, "G")
+            set_px(g, sx, sy, "B")
+            set_px(g, sx - 2, sy, "W")
+            set_px(g, sx + 2, sy, "W")
+            set_px(g, sx, sy - 2, "P")
+            set_px(g, sx, sy + 2, "P")
+    for sy in (34,):
+        for sx in (15, 34):
+            set_px(g, sx, sy, "G")
+            set_px(g, sx - 1, sy, "P")
+            set_px(g, sx + 1, sy, "P")
+            set_px(g, sx, sy - 1, "W")
+            set_px(g, sx, sy + 1, "W")
+    for sy in (28, 41):
+        for sx in (14, 35):
+            set_px(g, sx, sy, "W")
+            set_px(g, sx - 1, sy, "G")
+            set_px(g, sx + 1, sy, "G")
+            set_px(g, sx, sy - 1, "P")
+            set_px(g, sx, sy + 1, "P")
+
+    # Four grand stepped heirloom corner spandrels with wine & gold depth
     for sx, sy, dx, dy in ((12, 13, 1, 1), (37, 13, -1, 1), (12, 56, 1, -1), (37, 56, -1, -1)):
         for i in range(9):
             for j in range(9 - i):
@@ -87,11 +123,13 @@ def build_family_carpet_06() -> PieceSpec:
                     ch = "G"
                 elif i % 2 == 1 and j % 2 == 1:
                     ch = "B"
+                elif (i + j) == 2:
+                    ch = "r"
                 else:
                     ch = "R"
                 set_px(g, sx + dx * i, sy + dy * j, ch)
 
-    # Grand triple-nested heirloom medallion centered at (24.5, 34.5)
+    # Grand triple-nested heirloom medallion centered at (24.5, 34.5) with hue-shifted shading
     cx, cy = 24.5, 34.5
     for r in range(19, 51):
         for c in range(13, 37):
@@ -99,11 +137,11 @@ def build_family_carpet_06() -> PieceSpec:
             if d <= 13.0:
                 g[r][c] = "W"
             if d <= 11.8:
-                g[r][c] = "R"
+                g[r][c] = "R" if (r + c) % 3 != 0 else "r"
             if d <= 9.2:
-                g[r][c] = "D"
+                g[r][c] = "d"
             if d <= 8.0:
-                g[r][c] = "G"
+                g[r][c] = "G" if r <= 34 else "o"
             if d <= 5.4:
                 g[r][c] = "W"
             if d <= 4.0:
@@ -113,16 +151,16 @@ def build_family_carpet_06() -> PieceSpec:
             if d <= 1.2:
                 g[r][c] = "G"
 
-    # Traditional stepped ochre hooks flanking the medallion shoulders (also locks tiles 11 & 21 cleanly!)
+    # Stepped golden heirloom hooks anchored onto the medallion shoulders
     for hx, hy in (
-        (16, 26), (17, 26), (18, 26),
-        (16, 43), (17, 43), (18, 43),
-        (31, 26), (32, 26), (33, 26),
-        (31, 43), (32, 43), (33, 43),
+        (17, 26), (18, 26), (19, 26),
+        (17, 43), (18, 43), (19, 43),
+        (30, 26), (31, 26), (32, 26),
+        (30, 43), (31, 43), (32, 43),
     ):
         set_px(g, hx, hy, "G")
 
-    # Top & bottom pendant finials (salbek)
+    # Ornate top & bottom pendant finials (salbek)
     for py in (17, 52):
         for r in range(py - 3, py + 4):
             for c in range(21, 29):
@@ -134,35 +172,98 @@ def build_family_carpet_06() -> PieceSpec:
                 if d <= 1.2:
                     g[r][c] = "G"
 
-    # === LIVING DETAIL 1: Tile 4 (4,0) — 6x6 Concrete Pillar Corner Cutout + Overlock Stitches ===
+    overrides: dict[tuple[int, int], str] = {}
+
+    # Crisp monochrome breathing details: 1px white ('0') guard pinstripes + hollow jewel eyes inside all border rosettes!
+    for x in range(3, width - 3):
+        overrides[(x, 4)] = "0"
+        overrides[(x, height - 5)] = "0"
+    for y in range(4, height - 4):
+        overrides[(3, y)] = "0"
+        overrides[(width - 4, y)] = "0"
+    for x in range(10, width - 10):
+        overrides[(x, 11)] = "0"
+        overrides[(x, height - 12)] = "0"
+    for y in range(11, height - 11):
+        overrides[(10, y)] = "0"
+        overrides[(width - 11, y)] = "0"
+    for x in range(7, width - 7, 7):
+        for cy in (7, height - 8):
+            overrides[(x, cy)] = "0"
+            overrides[(x - 1, cy - 1)] = "0"
+            overrides[(x + 1, cy + 1)] = "0"
+    for y in range(13, height - 13, 7):
+        for cx in (7, width - 8):
+            overrides[(cx, y)] = "0"
+            overrides[(cx - 1, y - 1)] = "0"
+            overrides[(cx + 1, y + 1)] = "0"
+    # Diagonal ivory breathing line along the 4 heirloom corner spandrels
+    for sx, sy, dx, dy in ((12, 13, 1, 1), (37, 13, -1, 1), (12, 56, 1, -1), (37, 56, -1, -1)):
+        for i in range(9):
+            for j in range(9 - i):
+                if i + j == 8:
+                    overrides[(sx + dx * i, sy + dy * j)] = "0"
+
+    # === LIVING DETAIL 1: Tile 4 (4,0) — Tactile 6x6 Concrete Pillar Corner Cutout + Hand-Whipped Overlock Stitches ===
     fill_rect(g, 44, 0, 6, 6, "X")
     for r in range(0, 7):
         set_px(g, 43, r, "G" if r % 2 == 0 else "W")
-        set_px(g, 42, r, "D")
+        set_px(g, 42, r, "o" if r % 2 == 0 else "d")
     for c in range(43, 50):
         set_px(g, c, 6, "G" if c % 2 == 0 else "W")
-        set_px(g, c, 7, "D")
+        set_px(g, c, 7, "o" if c % 2 == 0 else "d")
+    for r in range(0, 7):
+        overrides[(43, r)] = "1"
+        overrides[(42, r)] = "0"
+    for c in range(43, 50):
+        overrides[(c, 6)] = "1"
+        overrides[(c, 7)] = "0"
 
-    # === LIVING DETAIL 2: Tiles 33 & 34 (3,6)-(4,6) — Pair of House Slippers Parked Neatly Side by Side ===
-    # Placed at (34, 61), size 15x6 -> spans cols 34..48, rows 61..66 across tiles 33 & 34!
-    slippers_pair = [
-        ".DDD.....DDD...",
-        "DWWWDD..DWWWDD.",
-        "DWWSSSD.DWWSSSD",
-        "DSSSSSS.DSSSSSD",
-        "DSSSSSD.DSSSSSD",
-        ".DDDDD...DDDDD.",
+    # === LIVING DETAIL 2: Tiles 33 & 34 (3,6)-(4,6) — Natural Staggered Pair of Rounded House Slippers ===
+    # Clear any chopped half-rosette left of the slippers so zero ugly T-scrap remains on the wine border!
+    fill_rect(g, 31, 60, 15, 6, "r")
+    for cx_clr in range(31, 46):
+        for cy_clr in range(60, 66):
+            overrides[(cx_clr, cy_clr)] = "0"
+    # Two cozy rounded top-down house slippers slightly staggered vertically (natural lived-in placement, zero padlocks!)
+    slipper_one = [
+        "..dd..",
+        ".dWWd.",
+        "dWddWd",
+        "dWSSWd",
+        "dSssSd",
+        "dSSSSd",
+        ".dSSd.",
+        "..dd..",
     ]
-    stamp_ascii(g, 34, 61, slippers_pair)
+    for sx_s, sy_s in ((34, 59), (41, 60)):
+        stamp_with_shadow(g, sx_s, sy_s, slipper_one, shadow_code="d", shadow_offset=(1, 1), skip_shadow_on={"X"})
+        for dy, row in enumerate(slipper_one):
+            for dx, ch in enumerate(row):
+                if ch != ".":
+                    px, py = sx_s + dx, sy_s + dy
+                    if g[py][px] != "X":
+                        overrides[(px, py)] = "1" if ch in ("W", "S", "s") else "0"
 
     color_grid = to_strings(g)
-    dark_keys = {"R", "W", "G", "P", "S"}
-    solve_mask = derive_solve_mask(color_grid, dark_keys)
+    # Border ground 'r' reads as '0' in monochrome while ivory/gold/blue rosettes & crimson field medallions pop crisply!
+    dark_keys = {"R", "W", "w", "G", "o", "P", "S", "s"}
+    # Keep crimson outer/inner border motifs & deep wine medallion rings crisp
+    for y in range(5, height - 5):
+        for x in range(4, width - 4):
+            if (x < 10 or x >= width - 10 or y < 11 or y >= height - 11) and g[y][x] == "B":
+                overrides.setdefault((x, y), "1")
+    for y in range(19, 51):
+        for x in range(13, 37):
+            if g[y][x] == "r":
+                overrides.setdefault((x, y), "1")
+
+    solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
 
     return PieceSpec(
         id="family-carpet-06",
         season=1,
-        order_index=11,
+        order_index=17,
         kind="giant_textile",
         category="carpet",
         title={"en": "Upstairs Parlor Carpet", "tr": "Üst Katın Salon Halısı"},
@@ -186,7 +287,7 @@ def build_family_carpet_06() -> PieceSpec:
             {
                 "label": {"en": "Parked House Slippers", "tr": "Yan Yana Ev Terlikleri"},
                 "description": {
-                    "en": "A matching pair of sage knitted slippers lined up neatly on the bottom-right fringe.",
+                    "en": "A matching pair of cozy sage knitted slippers parked neatly side by side on the bottom-right fringe.",
                     "tr": "Alt sağ saçağın ucunda düzgünce yan yana bırakılmış bir çift örgü ev terliği.",
                 },
                 "tiles": [33, 34],

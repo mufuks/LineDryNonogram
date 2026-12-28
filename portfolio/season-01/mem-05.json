@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "mem-05",
   "season": 1,
-  "orderIndex": 10,
+  "orderIndex": 14,
   "kind": "memory",
   "category": "memory",
   "title": {
@@ -24,8 +24,8 @@
         "tr": "Tek Eldiven"
       },
       "description": {
-        "en": "A small striped wool mitten found folded inside the guest quilt.",
-        "tr": "Misafir yorganının içinden çıkan tek çizgili yün eldiven."
+        "en": "A small Fair-Isle knitted wool mitten with ribbed ochre cuff found inside the guest quilt.",
+        "tr": "Misafir yorganının içinden çıkan hardal bilekli tek desenli yün eldiven."
       },
       "tiles": [
         0
@@ -41,27 +41,27 @@
   },
   "colorGrid": [
     "BBBBBBBBBB",
-    "BBBWWWWBBB",
-    "BBRRRRRRBB",
-    "BBRRWWWRBB",
-    "BBRRRRRRBB",
-    "BWWWRRRWBB",
-    "BWWWRRRRBB",
-    "BBBRRRRRBB",
-    "BBBGGGGGBB",
-    "BBBBBBBBBB"
+    "BBBBRRRBBB",
+    "BBBRRWRRBB",
+    "BBRBRRRRBB",
+    "BBRRRRWRBB",
+    "BBBRWWRrBB",
+    "BBBRRRRrBB",
+    "BBBGWWGGBB",
+    "BBBGoGoGBB",
+    "BBBGGGGGBB"
   ],
   "solveMask": [
     "0000000000",
-    "0001111000",
-    "0011111100",
-    "0011111100",
-    "0011111100",
-    "0111111100",
-    "0111111100",
+    "0000111000",
+    "0001101100",
+    "0010111100",
+    "0011110100",
+    "0001001100",
     "0001111100",
-    "0001111100",
-    "0000000000"
+    "0001001100",
+    "0001010100",
+    "0001111100"
   ],
   "tiles": [
     {
@@ -73,31 +73,38 @@
           0
         ],
         [
+          3
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
           4
         ],
         [
-          6
+          4,
+          1
         ],
         [
-          6
-        ],
-        [
-          6
-        ],
-        [
-          7
-        ],
-        [
-          7
+          1,
+          2
         ],
         [
           5
         ],
         [
-          5
+          1,
+          2
         ],
         [
-          0
+          1,
+          1,
+          1
+        ],
+        [
+          5
         ]
       ],
       "colClues": [
@@ -105,25 +112,33 @@
           0
         ],
         [
+          0
+        ],
+        [
           2
         ],
         [
-          5
+          1,
+          6
+        ],
+        [
+          4,
+          1,
+          1
+        ],
+        [
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          3,
+          3,
+          1
         ],
         [
           8
-        ],
-        [
-          8
-        ],
-        [
-          8
-        ],
-        [
-          8
-        ],
-        [
-          7
         ],
         [
           0
@@ -132,10 +147,10 @@
           0
         ]
       ],
-      "fillPercent": 46,
+      "fillPercent": 36,
       "solverTier": "line_logic",
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:82f87cc348848b2891868651425f5a8f5fe8f122906caf463de6c5b74b1bbdb6"
+  "checksum": "sha256:b709c050719906b2e82391682cfef07390853d8a966e19f8cd85865c11302a51"
 }

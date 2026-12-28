@@ -1,4 +1,4 @@
-"""Piece 07: Turned-Corner Kilim (40x60 = 24 tiles) with dog-eared fold revealing floorboards, key, and envelope."""
+"""Piece 07: Turned-Corner Kilim (40x60 = 24 tiles) — Authentic Anatolian flat-weave kilim with believable folded reverse weave, iron key, and envelope."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_ascii,
+    stamp_with_shadow,
     to_strings,
 )
 from tools.solver import PieceSpec
@@ -17,119 +18,149 @@ def build_folded_rug_04() -> PieceSpec:
     width, height = 40, 60
     g = make_blank(width, height, "B")
 
-    # Top & bottom bare floor margin with kilim fringe tassels
+    # Top & bottom bare floor margin with warm knotted kilim fringes
     fill_rect(g, 0, 0, width, 2, "X")
     fill_rect(g, 0, height - 2, width, 2, "X")
     for x in range(2, width - 2, 2):
-        set_px(g, x, 0, "W")
+        set_px(g, x, 0, "w")
         set_px(g, x, 1, "W")
         set_px(g, x, height - 2, "W")
-        set_px(g, x, height - 1, "W")
+        set_px(g, x, height - 1, "w")
 
-    # Outer charcoal selvedge + vertical side guard stripes
-    fill_rect(g, 1, 2, width - 2, height - 4, "D")
+    # Outer warm walnut selvedge
+    fill_rect(g, 1, 2, width - 2, height - 4, "d")
     fill_rect(g, 2, 3, width - 4, height - 6, "B")
 
-    # Side vertical sawtooth stripes (non-10-divisible 7px phase)
+    # Braided Anatolian side guard stripes (7px non-10-divisible sawtooth rhythm)
     for y in range(3, height - 3):
-        phase = y % 7
-        set_px(g, 2, y, "R" if phase < 4 else "G")
-        set_px(g, 3, y, "W" if phase in (1, 2, 5) else "B")
-        set_px(g, 4, y, "S" if phase in (0, 3, 4) else "B")
-        set_px(g, width - 3, y, "R" if phase < 4 else "G")
-        set_px(g, width - 4, y, "W" if phase in (1, 2, 5) else "B")
-        set_px(g, width - 5, y, "S" if phase in (0, 3, 4) else "B")
+        phase = (y + 1) % 7
+        c_out = "R" if phase < 3 else ("r" if phase == 3 else "G")
+        c_mid = "W" if phase in (1, 2, 5) else "B"
+        c_in = "S" if phase in (0, 3, 4) else ("s" if phase == 6 else "B")
+        set_px(g, 2, y, c_out)
+        set_px(g, 3, y, c_mid)
+        set_px(g, 4, y, c_in)
+        set_px(g, width - 3, y, c_out)
+        set_px(g, width - 4, y, c_mid)
+        set_px(g, width - 5, y, c_in)
 
-    # Horizontal flat-weave kilim chevron & stacked diamond bands (period 11 -> never aligns with 10x10!)
+    # Authentic Anatolian flat-weave kilim bands (period 11 vertically -> never aligns with 10x10!)
     for y in range(4, height - 4):
+        band_idx = (y - 4) // 11
         band = (y - 4) % 11
         for x in range(5, width - 5):
-            if band in (0, 10):
-                # Crisp striped divider bar (period 4 avoids tile-3 switching pair at x=30,32)
-                g[y][x] = "W" if (x % 4 != 1) else "D"
+            if band == 0:
+                # Su yolu (running water) narrow sawtooth divider (period 5 breaks tile-boundary 4-cell pairs!)
+                g[y][x] = "G" if (x % 5 in (0, 1, 2)) else ("o" if x % 5 == 3 else "d")
+            elif band == 10:
+                g[y][x] = "W" if (x % 5 in (1, 2, 3)) else ("t" if x % 5 == 0 else "d")
             elif band in (1, 9):
-                # Bold zigzag chevron ridge
-                zig = abs((x % 6) - 3)
-                g[y][x] = "G" if zig <= 1 else "B"
+                # Parmakli stepped chevron ridge
+                zig = abs(((x + band_idx * 2) % 6) - 3)
+                g[y][x] = "S" if zig <= 1 else ("s" if zig == 2 else "B")
             elif band in (2, 8):
-                zig = abs(((x + 3) % 6) - 3)
-                g[y][x] = "S" if zig <= 1 else "B"
+                zig = abs(((x + band_idx * 2 + 3) % 6) - 3)
+                g[y][x] = "t" if zig == 0 else ("R" if zig == 1 else "B")
             else:
-                # Central band (rows 3..7 of each 11-row band): stacked stepped diamond lozenges (width 9)
-                lx = (x - 5) % 9
+                # Central slit-tapestry band (rows 3..7): nested pitrak stepped diamond lozenges (width 9, phase-offset +1)
+                lx = (x - 4) % 9
                 dy = abs(band - 5)
                 dx = abs(lx - 4)
                 dist = dx + dy
-                if dist <= 1:
-                    g[y][x] = "G"
-                elif dist == 2:
+                even_band = band_idx % 2 == 0
+                if dist == 0:
                     g[y][x] = "W"
+                elif dist == 1:
+                    g[y][x] = "G" if even_band else "P"
+                elif dist == 2:
+                    g[y][x] = "o" if even_band else "W"
                 elif dist == 3:
-                    g[y][x] = "R" if ((y - 4) // 11) % 2 == 0 else "S"
+                    g[y][x] = "R" if even_band else "S"
                 elif dist == 4:
-                    g[y][x] = "P" if ((y - 4) // 11) % 2 == 0 else "R"
+                    g[y][x] = "r" if even_band else "s"
                 else:
                     g[y][x] = "B"
 
-    # === LIVING DETAIL: Dog-Eared Folded Bottom-Left Corner across Tiles (0,4), (0,5), (1,5) [16, 20, 21] ===
-    # Fold crease line: y - x = 42 (runs from (0, 42) down-right to (17, 59))
+    # === LIVING DETAIL: Dog-Eared Folded Bottom-Left Corner across Tiles 16, 17, 20, 21 ===
     fold_k = 42
     overrides: dict[tuple[int, int], str] = {}
 
     for y in range(40, height):
         for x in range(0, 20):
             if y - x > fold_k:
-                # Exposed warm wood floorboards underneath the lifted kilim corner!
-                is_plank_seam = (x % 5 == 0) or (y == 52 and x < 10)
-                g[y][x] = "f" if is_plank_seam else "F"
-                overrides[(x, y)] = "1" if is_plank_seam else "0"
+                # Exposed warm wood floorboards with wide vertical planks (seams at x=1, x=10; horizontal butt-joint at y=58 on left plank only so key & envelope stay 100% separated!)
+                is_plank_seam = (x in (1, 10)) or (y == 58 and x < 7)
+                if is_plank_seam:
+                    g[y][x] = "f"
+                    overrides[(x, y)] = "1"
+                else:
+                    g[y][x] = "o" if ((x + y * 2) % 7 == 0 and x > 1) else "F"
+                    overrides[(x, y)] = "0"
             elif y - x == fold_k:
-                # Crisp dark charcoal fold crease shadow
-                g[y][x] = "D"
+                g[y][x] = "d"
                 overrides[(x, y)] = "1"
+            elif y - x == fold_k - 1 and y >= 42 and x <= 17:
+                g[y][x] = "w"
+                overrides[(x, y)] = "0"
             elif x + y >= 42 and y >= 42 and x <= 17:
-                # Reflected triangular flap folded back onto the kilim (pale reverse weave!)
-                # Mirror (x, y) across y - x = 42 -> src_x = y - 42, src_y = x + 42
-                src_x = y - fold_k
-                src_y = x + fold_k
-                if 0 <= src_x <= 17 and 42 <= src_y < height:
-                    stripe = (x + y) % 3
-                    g[y][x] = "w" if stripe == 0 else ("g" if stripe == 1 else "P")
-                    overrides[(x, y)] = "1" if stripe in (0, 2) else "0"
+                # Believable desaturated reverse kilim weave in Color; airy white ('0') with delicate woven dashes in B&W!
+                band_rev = (y - 42) % 4
+                if band_rev == 0:
+                    g[y][x] = "t"
+                    overrides[(x, y)] = "1" if (x % 3 != 0 and y - x <= fold_k - 2) else "0"
+                elif band_rev == 1:
+                    g[y][x] = "g"
+                    overrides[(x, y)] = "0"
+                elif band_rev == 2:
+                    g[y][x] = "w" if (x % 4 != 0) else "P"
+                    overrides[(x, y)] = "0"
+                else:
+                    g[y][x] = "P" if (x % 3 != 1) else "t"
+                    overrides[(x, y)] = "1" if (x % 4 in (1, 2) and y - x <= fold_k - 2) else "0"
 
-    # Hidden lost cellar iron key tucked on the exposed wooden floorboards (tile 20: cols 2..8, rows 47..56)
+    # Soft cast shadow on floorboards immediately below the fold crease (stays '0' in B&W for crisp crease air gap!)
+    for x in range(0, 17):
+        sy = x + fold_k + 1
+        if 42 <= sy < height:
+            set_px(g, x, sy, "f")
+            overrides[(x, sy)] = "0"
+    # Anchor fold crease corner cleanly in tile 20
+    set_px(g, 9, 50, "t")
+    overrides[(9, 50)] = "1"
+
+    # Hidden antique iron cellar key cleanly positioned on wide wooden plank (cols 2..7, rows 49..56)
     key_sprite = [
         ".DDD.",
-        "DWDWD",
+        "DbWbD",
         ".DDD.",
         "..D..",
-        "..D..",
+        "..b..",
         "..DDD",
         "..D..",
         "..DD.",
     ]
-    stamp_ascii(g, 2, 48, key_sprite)
+    stamp_with_shadow(g, 2, 49, key_sprite, shadow_code="f", shadow_offset=(1, 1))
     for dy, row in enumerate(key_sprite):
         for dx, ch in enumerate(row):
             if ch != ".":
-                overrides[(2 + dx, 48 + dy)] = "1"
+                overrides[(2 + dx, 49 + dy)] = "1" if ch in ("D", "b") else "0"
 
-    # Hidden yellowed folded envelope resting near bottom floorboards (tiles 20-21: cols 8..14, rows 54..58)
+    # Hidden yellowed wax-sealed envelope with clean continuous V-flap & centered crimson wax seal (zero snout dots!)
     env_sprite = [
-        "DDDDDDD",
-        "DgggRRD",
-        "DDgDRRD",
-        "DgDDggD",
-        "DDDDDDD",
+        "dddddddd",
+        "ddggggdd",
+        "ddgRRgdd",
+        "dggRRggd",
+        "dddddddd",
     ]
     stamp_ascii(g, 8, 54, env_sprite)
     for dy, row in enumerate(env_sprite):
         for dx, ch in enumerate(row):
             if ch != ".":
-                overrides[(8 + dx, 54 + dy)] = "1" if ch in ("D", "R") else "0"
+                overrides[(8 + dx, 54 + dy)] = "1" if ch in ("d", "R") else "0"
 
     color_grid = to_strings(g)
-    dark_keys = {"R", "W", "G", "P", "S"}
+    dark_keys = {"R", "r", "W", "G", "o", "P", "S", "t"}
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
 
     return PieceSpec(
@@ -151,8 +182,8 @@ def build_folded_rug_04() -> PieceSpec:
             {
                 "label": {"en": "Turned-Back Corner & Hidden Floor", "tr": "Kıvrık Köşe ve Altındaki Sır"},
                 "description": {
-                    "en": "The dog-eared kilim corner folds back onto itself, exposing wood floorboards with a cellar key and yellowed envelope.",
-                    "tr": "İçe kıvrılmış kilim köşesi ahşap parkeyi açığa çıkarıyor; altında eski kömürlük anahtarı ve sararmış zarf saklı.",
+                    "en": "The dog-eared kilim corner folds back showing its muted reverse weave, exposing wooden planks with an iron cellar key and yellowed envelope.",
+                    "tr": "İçe kıvrılmış kilim köşesi soluk ters dokumasını ve altındaki ahşap parkede duran eski kömürlük anahtarıyla sararmış zarfı açığa çıkarıyor.",
                 },
                 "tiles": [16, 17, 20, 21],
             }

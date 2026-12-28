@@ -24,8 +24,8 @@
         "tr": "Çatı Anteni"
       },
       "description": {
-        "en": "An aluminum TV antenna with a small songbird resting on the upper bar.",
-        "tr": "Üst çubuğuna küçük bir kuşun konduğu eğik alüminyum çatı anteni."
+        "en": "An aluminum rooftop TV antenna with a red-breasted songbird perched on the upper bar.",
+        "tr": "Üst çubuğuna kızıl göğüslü küçük bir kuşun konduğu alüminyum çatı anteni."
       },
       "tiles": [
         0
@@ -40,27 +40,27 @@
     "tileSize": 10
   },
   "colorGrid": [
-    "BBBBBBBRBB",
-    "BBBBBBPRRB",
-    "BBWWWWWWRB",
+    "BBBBBRRBBB",
+    "BBBBGRPRrB",
+    "BWWWWWWBBB",
     "BBBBWBBBBB",
     "BBWWWWWWBB",
     "BBBBWBBBBB",
     "BBBWWWWBBB",
     "BBBBWBBBBB",
-    "BDDDDDDDDB",
+    "BbDDDDDDbB",
     "DDDDDDDDDD"
   ],
   "solveMask": [
-    "0000000100",
-    "0000001110",
-    "0011111110",
+    "0000011000",
+    "0000111110",
+    "0111111000",
     "0000100000",
     "0011111100",
     "0000100000",
     "0001111000",
     "0000100000",
-    "0111111110",
+    "0011111100",
     "1111111111"
   ],
   "tiles": [
@@ -70,13 +70,13 @@
       "ty": 0,
       "rowClues": [
         [
-          1
+          2
         ],
         [
-          3
+          5
         ],
         [
-          7
+          6
         ],
         [
           1
@@ -94,7 +94,7 @@
           1
         ],
         [
-          8
+          6
         ],
         [
           10
@@ -105,7 +105,8 @@
           1
         ],
         [
-          2
+          1,
+          1
         ],
         [
           1,
@@ -119,16 +120,10 @@
           2
         ],
         [
-          8
+          9
         ],
         [
-          1,
-          1,
-          1,
-          2
-        ],
-        [
-          2,
+          3,
           1,
           1,
           2
@@ -136,11 +131,17 @@
         [
           3,
           1,
+          1,
           2
         ],
         [
-          2,
+          1,
+          1,
           2
+        ],
+        [
+          1,
+          1
         ],
         [
           1
@@ -151,5 +152,5 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:264e6f45129e38edd87a93ddb129e0449355415838926d27a18dd97867db4c5c"
+  "checksum": "sha256:b588e97412959d1b406b27f721e26ed996abf1d3c63934e9a0d65de9592c0f74"
 }
