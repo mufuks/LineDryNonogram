@@ -2,7 +2,7 @@ import { resolveLanguage, t } from '../i18n/strings';
 import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
 import type { PieceData } from '../types/portfolio';
 import type { LanguagePreference, SolveMode } from '../types/save';
-import { escapeHtml } from './html';
+import { escapeHtml, ghibliCrestSvg } from './html';
 import type { AppContext, AppRouter } from './router';
 
 export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
@@ -30,6 +30,7 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
     backdrop.innerHTML = `
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">
         <div class="sheet-handle"></div>
+        ${ghibliCrestSvg()}
         <div class="sheet-header">
           <h2 class="sheet-title">${escapeHtml(t(lang, 'settingsTitle'))}</h2>
           <button class="icon-btn" id="btn-settings-close" aria-label="${escapeHtml(t(lang, 'btnClose'))}">✕</button>
@@ -230,6 +231,7 @@ export function openStoryDiscoverySheet(
   backdrop.innerHTML = `
     <div class="sheet-panel" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
+      ${ghibliCrestSvg()}
       <p class="ceremony-kicker" style="text-align:center;">${escapeHtml(t(lang, 'storyDiscoveredHeading'))}</p>
       <div class="story-crop-stage">
         <canvas id="story-crop-canvas" class="pixel-canvas"></canvas>
@@ -282,6 +284,7 @@ export function openPieceHangModal(
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true">
+      ${ghibliCrestSvg()}
       <p class="ceremony-kicker">${escapeHtml(kicker)}</p>
       <h2 class="ceremony-title">${escapeHtml(piece.title[lang])}</h2>
       <p class="ceremony-subtitle">${escapeHtml(piece.subtitle[lang])}</p>

@@ -252,6 +252,7 @@ export class HomeScreen implements ScreenView {
     const card = this.root.querySelector('#home-card');
     if (card) {
       card.innerHTML = `
+        <img class="home-card-pin" src="./art/clothespin.png" alt="" aria-hidden="true" />
         <div class="home-card-meta">
           <span class="kind-badge ${entry.kind === 'memory' ? 'memory' : ''}">
             ${escapeHtml(entry.kind === 'memory' ? t(lang, 'kindMemory') : t(lang, 'kindGiant'))}
