@@ -4,6 +4,7 @@ import {
   cloneGrid,
   computeGentleHint,
   deserializeGrid,
+  evaluateClueSegments,
   evaluateLineStatus,
   extractTargetBits,
   findSoftCheckConflicts,
@@ -22,6 +23,7 @@ import { escapeHtml } from './html';
 import type { AppContext, ScreenView } from './router';
 
 const MAX_UNDO_STEPS = 50;
+let softTouchTipShownInSession = false;
 
 export class SolveScreen implements ScreenView {
   private readonly ctx: AppContext;
@@ -41,6 +43,8 @@ export class SolveScreen implements ScreenView {
   private toastMessage = '';
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private conflictTimer: ReturnType<typeof setTimeout> | null = null;
+  private clearArmed = false;
+  private clearArmTimer: ReturnType<typeof setTimeout> | null = null;
   private conflictKeys = new Set<string>();
   private hintKey: string | null = null;
 
@@ -117,6 +121,7 @@ export class SolveScreen implements ScreenView {
     this.rinseCtrl = null;
     if (this.toastTimer !== null) clearTimeout(this.toastTimer);
     if (this.conflictTimer !== null) clearTimeout(this.conflictTimer);
+    if (this.clearArmTimer !== null) clearTimeout(this.clearArmTimer);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.onWindowPointerRelease);
     window.removeEventListener('pointercancel', this.onWindowPointerRelease);
@@ -164,14 +169,14 @@ export class SolveScreen implements ScreenView {
   private recomputeBoardSizing(): void {
     if (!this.root || this.phase === 'rinsing') return;
     const rect = this.root.getBoundingClientRect();
-    const availW = Math.max(300, (rect.width || 393) - 38);
-    const availH = Math.max(300, (rect.height || 851) - 270);
+    const availW = Math.max(300, (rect.width || 393) - 26);
+    const availH = Math.max(300, (rect.height || 851) - 258);
 
-    const rowGutter = availW < 340 ? 60 : 68;
+    const rowGutter = availW < 340 ? 54 : 60;
     const colHeader = availH < 420 ? 68 : 74;
     const maxCellW = Math.floor((availW - rowGutter) / 10);
     const maxCellH = Math.floor((availH - colHeader) / 10);
-    const nextCell = Math.max(22, Math.min(34, maxCellW, maxCellH));
+    const nextCell = Math.max(24, Math.min(35, maxCellW, maxCellH));
 
     if (
       nextCell !== this.cellSizePx ||
@@ -201,7 +206,18 @@ export class SolveScreen implements ScreenView {
     }
   }
 
+  private disarmClear(): void {
+    if (!this.clearArmed) return;
+    this.clearArmed = false;
+    if (this.clearArmTimer !== null) {
+      clearTimeout(this.clearArmTimer);
+      this.clearArmTimer = null;
+    }
+    this.updateToolbarInPlace();
+  }
+
   private pushUndo(snapshot: Grid10): void {
+    this.disarmClear();
     this.undoStack.push(cloneGrid(snapshot));
     if (this.undoStack.length > MAX_UNDO_STEPS) {
       this.undoStack.shift();
@@ -297,6 +313,10 @@ export class SolveScreen implements ScreenView {
       this.ctx.audio.playSoftReject();
       this.ctx.haptics.softReject();
       this.flashCellNudge(r, c);
+      if (!softTouchTipShownInSession && settings.solveMode === 'soft') {
+        softTouchTipShownInSession = true;
+        this.setToast(t(settings.language, 'softTouchFirstTip'), 3400);
+      }
       this.syncCellsAndClues(result.autoCrossedCells);
       this.persistDraft();
       this.updateToolbarInPlace();
@@ -426,6 +446,24 @@ export class SolveScreen implements ScreenView {
 
   private handleClear(): void {
     if (this.phase !== 'playing' || !this.tile) return;
+    if (!this.clearArmed) {
+      this.clearArmed = true;
+      this.ctx.haptics.tapLight();
+      this.updateToolbarInPlace();
+      if (this.clearArmTimer !== null) clearTimeout(this.clearArmTimer);
+      this.clearArmTimer = setTimeout(() => {
+        this.clearArmTimer = null;
+        this.clearArmed = false;
+        this.updateToolbarInPlace();
+      }, 2600);
+      return;
+    }
+
+    this.clearArmed = false;
+    if (this.clearArmTimer !== null) {
+      clearTimeout(this.clearArmTimer);
+      this.clearArmTimer = null;
+    }
     const settings = this.ctx.store.getState().settings;
     const fresh = initializeTileGrid(this.tile, settings);
     this.pushUndo(this.grid);
@@ -506,7 +544,11 @@ export class SolveScreen implements ScreenView {
   private triggerSolvedSequence(): void {
     if (!this.piece || !this.tile || this.phase !== 'playing') return;
     this.releaseDrag();
+    this.disarmClear();
     this.phase = 'rinsing';
+
+    this.root?.querySelector('#btn-solve-hint')?.classList.add('hidden-soft');
+    this.root?.querySelector('#board-shell')?.classList.add('board-rinsed');
 
     const piece = this.piece;
     const tile = this.tile;
@@ -592,11 +634,22 @@ export class SolveScreen implements ScreenView {
 
     for (let r = 0; r < 10; r++) {
       const rowClueEl = this.root.querySelector(`[data-clue-row="${r}"]`);
-      rowClueEl?.classList.toggle('clue-done', Boolean(status.rowsComplete[r]));
+      const rowComplete = Boolean(status.rowsComplete[r]);
+      rowClueEl?.classList.toggle('clue-done', rowComplete);
+      const segs = evaluateClueSegments(this.grid[r]!, this.tile.rowClues[r] ?? [0], rowComplete);
+      rowClueEl?.querySelectorAll<HTMLElement>('.clue-num').forEach((span, idx) => {
+        span.classList.toggle('clue-num-done', Boolean(segs[idx]));
+      });
     }
     for (let c = 0; c < 10; c++) {
       const colClueEl = this.root.querySelector(`[data-clue-col="${c}"]`);
-      colClueEl?.classList.toggle('clue-done', Boolean(status.colsComplete[c]));
+      const colComplete = Boolean(status.colsComplete[c]);
+      colClueEl?.classList.toggle('clue-done', colComplete);
+      const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
+      const segs = evaluateClueSegments(colCells, this.tile.colClues[c] ?? [0], colComplete);
+      colClueEl?.querySelectorAll<HTMLElement>('.clue-num').forEach((span, idx) => {
+        span.classList.toggle('clue-num-done', Boolean(segs[idx]));
+      });
     }
 
     this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
@@ -654,6 +707,14 @@ export class SolveScreen implements ScreenView {
 
     const undoBtn = this.root.querySelector<HTMLButtonElement>('#btn-solve-undo');
     if (undoBtn) undoBtn.disabled = this.undoStack.length === 0;
+
+    const clearBtn = this.root.querySelector<HTMLButtonElement>('#btn-solve-clear');
+    const clearLabel = this.root.querySelector<HTMLElement>('#solve-clear-label');
+    if (clearBtn && clearLabel) {
+      const lang = this.ctx.store.getState().settings.language;
+      clearBtn.classList.toggle('armed', this.clearArmed);
+      clearLabel.textContent = this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear');
+    }
   }
 
   private renderPostRinseToolbar(): void {
@@ -729,25 +790,49 @@ export class SolveScreen implements ScreenView {
 
     const status = evaluateLineStatus(this.grid, this.targetBits, tile, settings.solveMode);
     const boardPx = this.cellSizePx * 10;
+    const rec = save.pieces[piece.id];
+    const solvedSet = new Set(
+      rec?.completed ? piece.tiles.map((ti) => ti.index) : (rec?.solvedTiles ?? []),
+    );
+
+    // Live miniature textile locator in top-left corner (replaces technical "10x10" label)
+    const cornerHtml =
+      piece.tiles.length > 1
+        ? `<div class="corner-minimap" style="grid-template-columns: repeat(${piece.dimensions.tileCols}, 6px);" aria-hidden="true">
+            ${piece.tiles
+              .map((ti) => {
+                const cls = ['minimap-cell'];
+                if (ti.index === tile.index) cls.push('current');
+                else if (solvedSet.has(ti.index)) cls.push('solved');
+                return `<span class="${cls.join(' ')}"></span>`;
+              })
+              .join('')}
+          </div>`
+        : `<div class="corner-minimap" style="grid-template-columns: 12px;" aria-hidden="true"><span class="minimap-cell current" style="width:12px;height:12px;"></span></div>`;
 
     const colCluesHtml = tile.colClues
-      .map(
-        (clues, c) => `
-        <div class="clue-col ${status.colsComplete[c] ? 'clue-done' : ''}" data-clue-col="${c}">
-          ${clues.map((n) => `<span>${n}</span>`).join('')}
+      .map((clues, c) => {
+        const colComplete = Boolean(status.colsComplete[c]);
+        const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
+        const segs = evaluateClueSegments(colCells, clues, colComplete);
+        return `
+        <div class="clue-col ${colComplete ? 'clue-done' : ''}" data-clue-col="${c}">
+          ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
-      `,
-      )
+      `;
+      })
       .join('');
 
     const rowCluesHtml = tile.rowClues
-      .map(
-        (clues, r) => `
-        <div class="clue-row ${status.rowsComplete[r] ? 'clue-done' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
-          ${clues.map((n) => `<span>${n}</span>`).join('')}
+      .map((clues, r) => {
+        const rowComplete = Boolean(status.rowsComplete[r]);
+        const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
+        return `
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+          ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
-      `,
-      )
+      `;
+      })
       .join('');
 
     let cellsHtml = '';
@@ -755,37 +840,47 @@ export class SolveScreen implements ScreenView {
       for (let c = 0; c < 10; c++) {
         const val = this.grid[r]![c]!;
         const cls = ['nono-cell'];
+        if ((r + c) % 2 === 1) cls.push('zebra-alt');
         if (val === 1) cls.push('filled');
         if (c === 4) cls.push('sep-right');
         if (r === 4) cls.push('sep-bottom');
         const key = `${r},${c}`;
         if (this.conflictKeys.has(key)) cls.push('conflict-pulse');
         if (this.hintKey === key) cls.push('hint-pulse');
-        cellsHtml += `<div class="${cls.join(' ')}" data-r="${r}" data-c="${c}">${val === 2 ? '×' : ''}</div>`;
+        const aria = escapeHtml(t(lang, 'cellAriaLabel', { row: r + 1, col: c + 1 }));
+        cellsHtml += `<div class="${cls.join(' ')}" role="button" aria-label="${aria}" data-r="${r}" data-c="${c}">${val === 2 ? '×' : ''}</div>`;
       }
     }
 
+    const isFinishedView = this.phase === 'rinsing' || this.phase === 'done';
+
     this.root.innerHTML = `
+      <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn" id="btn-solve-back" aria-label="${escapeHtml(piece.kind === 'memory' && !this.isReplay ? t(lang, 'btnBackToRooftop') : t(lang, 'btnBackToTextile'))}">←</button>
+          <button class="icon-btn bordered" id="btn-solve-back" aria-label="${escapeHtml(piece.kind === 'memory' && !this.isReplay ? t(lang, 'btnBackToRooftop') : t(lang, 'btnBackToTextile'))}">←</button>
         </div>
         <div class="topbar-center">
           <h1 class="screen-title">${escapeHtml(meta.title)}</h1>
           <p class="screen-sub">${escapeHtml(tileSub)}</p>
         </div>
         <div class="topbar-right">
-          <button class="icon-btn bordered" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">✦ ${escapeHtml(t(lang, 'btnHint'))}</button>
-          <button class="icon-btn bordered" id="btn-solve-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">⚙</button>
+          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
+            <img class="ui-icon" src="./art/icons/icon-hint.png" alt="" aria-hidden="true" />
+            <span>${escapeHtml(t(lang, 'btnHint'))}</span>
+          </button>
+          <button class="icon-btn bordered" id="btn-solve-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">
+            <img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
       <div class="solve-body">
         <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>
-        <div class="board-shell">
+        <div class="board-shell ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
           <div class="stroke-pill" id="stroke-pill" style="display:none;"></div>
           <div class="nono-layout" style="grid-template-columns: ${this.rowGutterPx}px ${boardPx}px; grid-template-rows: ${this.colHeaderPx}px ${boardPx}px;">
-            <div class="clue-corner">10×10</div>
+            <div class="clue-corner">${cornerHtml}</div>
             <div style="display:grid; grid-template-columns: repeat(10, ${this.cellSizePx}px); height:${this.colHeaderPx}px;">
               ${colCluesHtml}
             </div>
@@ -802,18 +897,22 @@ export class SolveScreen implements ScreenView {
       <footer class="solve-toolbar" id="solve-toolbar">
         <div class="tool-switch" role="group">
           <button class="tool-switch-btn ${this.tool === 'fill' ? 'active' : ''}" id="btn-tool-fill">
-            ■ ${escapeHtml(t(lang, 'btnFill'))}
+            <img class="ui-icon-lg" src="./art/icons/icon-fill.png" alt="" aria-hidden="true" />
+            <span>${escapeHtml(t(lang, 'btnFill'))}</span>
           </button>
           <button class="tool-switch-btn ${this.tool === 'cross' ? 'active' : ''}" id="btn-tool-cross">
-            × ${escapeHtml(t(lang, 'btnCross'))}
+            <img class="ui-icon-lg" src="./art/icons/icon-cross.png" alt="" aria-hidden="true" />
+            <span>${escapeHtml(t(lang, 'btnCross'))}</span>
           </button>
         </div>
         <div class="tool-actions-row">
           <button class="tool-action-btn" id="btn-solve-undo" ${this.undoStack.length === 0 ? 'disabled' : ''}>
-            ↶ ${escapeHtml(t(lang, 'btnUndo'))}
+            <img class="ui-icon" src="./art/icons/icon-undo.png" alt="" aria-hidden="true" />
+            <span>${escapeHtml(t(lang, 'btnUndo'))}</span>
           </button>
-          <button class="tool-action-btn" id="btn-solve-clear">
-            ⌫ ${escapeHtml(t(lang, 'btnClear'))}
+          <button class="tool-action-btn ${this.clearArmed ? 'armed' : ''}" id="btn-solve-clear">
+            <img class="ui-icon" src="./art/icons/icon-clear.png" alt="" aria-hidden="true" />
+            <span id="solve-clear-label">${escapeHtml(this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear'))}</span>
           </button>
           ${
             settings.solveMode === 'pure'

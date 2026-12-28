@@ -55,6 +55,7 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
         <div class="setting-row">
           <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingBreeze'))}</p>
+            <p class="setting-hint">${escapeHtml(t(lang, 'settingBreezeHint'))}</p>
           </div>
           <button class="toggle-switch ${settings.breezeEnabled ? 'on' : ''}" id="toggle-breeze" aria-pressed="${settings.breezeEnabled}"></button>
         </div>

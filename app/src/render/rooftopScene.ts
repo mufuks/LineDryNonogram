@@ -8,7 +8,17 @@ interface SlotVisualCache {
   canvas: HTMLCanvasElement;
 }
 
-const SLOT_SPACING = 148;
+interface RooftopArtAssets {
+  panorama: HTMLImageElement | null;
+  antennaBird: HTMLImageElement | null;
+  antennaPlain: HTMLImageElement | null;
+  clothespin: HTMLImageElement | null;
+  lockedBundle: HTMLImageElement | null;
+}
+
+const SLOT_SPACING = 152;
+const ANTENNA_MAST_X_RATIO = 0.448;
+const ANTENNA_WIRE_Y_RATIO = 0.235;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -27,6 +37,14 @@ function lerpHex(hexA: string, hexB: string, t: number): string {
   const g = Math.round(lerp(ag, bg, t));
   const bl = Math.round(lerp(ab, bb, t));
   return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function loadImage(src: string, onLoad: (img: HTMLImageElement) => void): void {
+  if (typeof Image === 'undefined') return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => onLoad(img);
+  img.src = src;
 }
 
 export interface RooftopSceneCallbacks {
@@ -56,7 +74,7 @@ export class RooftopScene {
   private lastPointerTime = 0;
 
   private width = 393;
-  private height = 360;
+  private height = 420;
   private rafId: number | null = null;
   private running = false;
   private reducedMotion = false;
@@ -64,6 +82,14 @@ export class RooftopScene {
   private readonly slotRects = new Map<string, { x: number; y: number; w: number; h: number }>();
   private readonly poleSlots: number[];
   private resizeObserver: ResizeObserver | null = null;
+
+  private readonly art: RooftopArtAssets = {
+    panorama: null,
+    antennaBird: null,
+    antennaPlain: null,
+    clothespin: null,
+    lockedBundle: null,
+  };
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -85,13 +111,33 @@ export class RooftopScene {
     }
     poles.push(lastSlot + 0.82);
     this.poleSlots = poles;
+
     this.reducedMotion =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    this.loadArtAssets();
     this.bindEvents();
     this.measure();
+  }
+
+  private loadArtAssets(): void {
+    loadImage('./art/rooftop-panorama.webp', (img) => {
+      this.art.panorama = img;
+    });
+    loadImage('./art/antenna-bird.png', (img) => {
+      this.art.antennaBird = img;
+    });
+    loadImage('./art/antenna-plain.png', (img) => {
+      this.art.antennaPlain = img;
+    });
+    loadImage('./art/clothespin.png', (img) => {
+      this.art.clothespin = img;
+    });
+    loadImage('./art/locked-bundle.png', (img) => {
+      this.art.lockedBundle = img;
+    });
   }
 
   private get maxScrollX(): number {
@@ -168,7 +214,6 @@ export class RooftopScene {
       }
     }
 
-    // Snap smoothly toward nearest slot along momentum direction
     const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + this.velocityX * 7));
     const nearestIdx = Math.round(projected / SLOT_SPACING);
     const clampedIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, nearestIdx));
@@ -363,55 +408,71 @@ export class RooftopScene {
     const h = this.height;
     const progressU = this.maxScrollX > 0 ? Math.max(0, Math.min(1, this.scrollX / this.maxScrollX)) : 0;
 
-    // 1. Subtle Anatolian rooftop sky shifting from warm morning linen -> golden afternoon -> calm dusk
-    const topColor =
-      progressU < 0.5
-        ? lerpHex('#e6dfd0', '#dfc9ad', progressU * 2)
-        : lerpHex('#dfc9ad', '#bfb4b0', (progressU - 0.5) * 2);
-    const bottomColor =
-      progressU < 0.5
-        ? lerpHex('#f5efe3', '#f3e5cf', progressU * 2)
-        : lerpHex('#f3e5cf', '#e4cfc1', (progressU - 0.5) * 2);
+    // 1. Hand-painted Ghibli Gouache Panoramic Rooftop Backdrop (seamless horizontal pan)
+    if (this.art.panorama && this.art.panorama.naturalWidth > 0) {
+      const img = this.art.panorama;
+      const drawH = h;
+      const drawW = Math.max(w, Math.round(drawH * (img.naturalWidth / img.naturalHeight)));
+      const panTravel = Math.max(0, drawW - w);
+      const drawX = -Math.round(progressU * panTravel);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, drawX, 0, drawW, drawH);
 
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-    skyGrad.addColorStop(0, topColor);
-    skyGrad.addColorStop(1, bottomColor);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, w, h);
+      // Subtle warm golden-hour -> gentle dusk glaze across the 18-piece journey
+      if (progressU > 0.25) {
+        const duskAlpha = ((progressU - 0.25) / 0.75) * 0.16;
+        const glaze = ctx.createLinearGradient(0, 0, 0, h);
+        glaze.addColorStop(0, `rgba(110, 68, 92, ${(duskAlpha * 0.85).toFixed(3)})`);
+        glaze.addColorStop(0.55, `rgba(212, 134, 78, ${(duskAlpha * 0.55).toFixed(3)})`);
+        glaze.addColorStop(1, `rgba(40, 61, 79, ${(duskAlpha * 0.45).toFixed(3)})`);
+        ctx.fillStyle = glaze;
+        ctx.fillRect(0, 0, w, h);
+      }
+    } else {
+      // Smooth warm fallback while panorama decodes
+      const topColor = lerpHex('#ece4d4', '#dfc9ad', progressU);
+      const bottomColor = lerpHex('#f5efe3', '#e8d4bc', progressU);
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      skyGrad.addColorStop(0, topColor);
+      skyGrad.addColorStop(1, bottomColor);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+    }
 
-    // Soft afternoon sun halo
-    const sunX = w * 0.78 - progressU * w * 0.28;
-    const sunY = h * 0.22 + progressU * h * 0.14;
-    const sunGrad = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 92);
-    sunGrad.addColorStop(0, 'rgba(244, 237, 224, 0.78)');
-    sunGrad.addColorStop(0.5, 'rgba(212, 158, 70, 0.16)');
-    sunGrad.addColorStop(1, 'rgba(212, 158, 70, 0)');
-    ctx.fillStyle = sunGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // 2. Distant apartment rooftop silhouettes (gentle parallax)
-    const parapetY = h - 38;
-    this.drawSkyline(ctx, w, parapetY, this.scrollX * 0.16, '#d9cfc0', 46, 0);
-    this.drawSkyline(ctx, w, parapetY, this.scrollX * 0.34, '#c7bca9', 26, 1);
-
-    // 3. Bent aluminum TV antennas anchoring the clothesline (visible from launch slot #1 to finale)
+    // 2. Bent aluminum TV antennas (Ghibli gouache sprites anchored cleanly behind the stone parapet lip)
+    const parapetAnchorY = Math.round(h * 0.945);
     const lineBaseY = Math.round(h * 0.22);
     const centerScreenX = w * 0.5;
     for (let pIdx = 0; pIdx < this.poleSlots.length; pIdx++) {
       const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - this.scrollX;
-      if (postX < -80 || postX > w + 80) continue;
-      this.drawTvAntennaPole(ctx, postX, lineBaseY, parapetY, pIdx);
+      if (postX < -130 || postX > w + 130) continue;
+      const isHeroPole = pIdx === 0 || pIdx === this.poleSlots.length - 1;
+      this.drawTvAntennaPole(ctx, postX, lineBaseY, parapetAnchorY, isHeroPole);
     }
 
-    // 4. Taut catenary clothesline wire anchored directly between the first and last TV antenna poles
+    // 3. Natural twisted clothesline cord anchored directly between antenna poles
     const firstWireX = centerScreenX + this.poleSlots[0]! * SLOT_SPACING - this.scrollX;
     const lastWireX = centerScreenX + this.poleSlots[this.poleSlots.length - 1]! * SLOT_SPACING - this.scrollX;
-    ctx.strokeStyle = '#585c60';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
+    const drawStartX = Math.max(-24, firstWireX);
+    const drawEndX = Math.min(w + 24, lastWireX);
     const wireSamples = 48;
-    const drawStartX = Math.max(-20, firstWireX);
-    const drawEndX = Math.min(w + 20, lastWireX);
+
+    // Subtle soft cord shadow + warm charcoal twine stroke
+    ctx.strokeStyle = 'rgba(58, 45, 40, 0.22)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let i = 0; i <= wireSamples; i++) {
+      const wx = lerp(drawStartX, drawEndX, i / wireSamples);
+      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY) + 1.5;
+      if (i === 0) ctx.moveTo(wx, wy);
+      else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#4c4640';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
     for (let i = 0; i <= wireSamples; i++) {
       const wx = lerp(drawStartX, drawEndX, i / wireSamples);
       const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY);
@@ -420,22 +481,14 @@ export class RooftopScene {
     }
     ctx.stroke();
 
-    // 5. Concrete rooftop parapet wall along the bottom
-    ctx.fillStyle = '#d3c8b6';
-    ctx.fillRect(0, parapetY, w, h - parapetY);
-    ctx.fillStyle = '#bfb29c';
-    ctx.fillRect(0, parapetY, w, 5);
-    ctx.fillStyle = 'rgba(30, 36, 43, 0.08)';
-    ctx.fillRect(0, parapetY + 5, w, 3);
-
-    // 6. Hanging pieces on the line
+    // 4. Hanging textiles, memories & locked linen bundles on the line
     this.slotRects.clear();
     const tSec = nowMs / 1000;
 
     for (let i = 0; i < this.orderedEntries.length; i++) {
       const entry = this.orderedEntries[i]!;
       const screenX = centerScreenX + i * SLOT_SPACING - this.scrollX;
-      if (screenX < -130 || screenX > w + 130) continue;
+      if (screenX < -140 || screenX > w + 140) continue;
 
       const access: PieceAccessState = this.save
         ? getPieceAccessState(this.manifest, this.save, entry.id)
@@ -444,15 +497,15 @@ export class RooftopScene {
           : 'locked';
       const isFocused = entry.id === this.focusedPieceId;
       const wireY = this.getWireYAtScreenX(screenX, centerScreenX, lineBaseY);
-      const swayAmp = this.reducedMotion ? 0 : isFocused ? 0.015 : 0.025;
+      const swayAmp = this.reducedMotion ? 0 : isFocused ? 0.016 : 0.026;
       const swayAngle = Math.sin(tSec * 1.15 + i * 0.78) * swayAmp;
 
       const isMemory = entry.kind === 'memory';
       const aspect = entry.dimensions.width / entry.dimensions.height;
-      const maxH = isMemory ? 66 : Math.min(182, Math.max(126, h - lineBaseY - 76));
-      const pieceH = isMemory ? maxH : maxH;
+      const maxH = isMemory ? 72 : Math.min(184, Math.max(128, h - lineBaseY - 96));
+      const pieceH = maxH;
       const pieceW = isMemory ? maxH : Math.round(pieceH * aspect);
-      const scaleBoost = isFocused ? 1.05 : 0.94;
+      const scaleBoost = isFocused ? 1.06 : 0.93;
       const drawW = Math.round(pieceW * scaleBoost);
       const drawH = Math.round(pieceH * scaleBoost);
 
@@ -467,36 +520,41 @@ export class RooftopScene {
       ctx.translate(screenX, wireY);
       ctx.rotate(swayAngle);
 
-      // Soft warm shadow behind hanging piece
-      ctx.fillStyle = isFocused ? 'rgba(30, 36, 43, 0.16)' : 'rgba(30, 36, 43, 0.10)';
-      ctx.fillRect(-drawW / 2 + 5, 10, drawW, drawH);
-
       if (access === 'locked') {
         this.drawLockedBundle(ctx, drawW, drawH, entry.orderIndex, isMemory, isFocused);
       } else if (isMemory && access !== 'completed') {
         this.drawUnsolvedMemoryCloth(ctx, drawW, drawH, isFocused);
       } else {
+        // Warm soft drop shadow behind hanging woven textile
+        ctx.save();
+        ctx.shadowColor = isFocused ? 'rgba(58, 45, 40, 0.28)' : 'rgba(58, 45, 40, 0.16)';
+        ctx.shadowBlur = isFocused ? 14 : 8;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 8;
+
         const mini = this.getSlotMiniCanvas(entry, access);
         if (mini) {
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(mini, -drawW / 2, 4, drawW, drawH);
+          ctx.drawImage(mini, -drawW / 2, 5, drawW, drawH);
         } else {
           this.drawRawPlaceholderCloth(ctx, drawW, drawH, isFocused);
         }
+        ctx.restore();
+
         if (isFocused) {
-          ctx.strokeStyle = 'rgba(212, 158, 70, 0.75)';
+          ctx.strokeStyle = 'rgba(212, 158, 70, 0.85)';
           ctx.lineWidth = 2;
-          ctx.strokeRect(-drawW / 2 - 2, 2, drawW + 4, drawH + 4);
+          ctx.strokeRect(-drawW / 2 - 2, 3, drawW + 4, drawH + 4);
         }
       }
 
-      // Wooden clothespins gripping the wire
+      // Hand-painted wooden clothespins gripping the wire & textile hem
       if (isMemory) {
-        this.drawClothespin(ctx, 0, -9, access === 'completed', isFocused);
+        this.drawClothespin(ctx, 0);
       } else {
         const pinOffset = Math.max(18, Math.round(drawW * 0.3));
-        this.drawClothespin(ctx, -pinOffset, -9, access === 'completed', isFocused);
-        this.drawClothespin(ctx, pinOffset, -9, access === 'completed', isFocused);
+        this.drawClothespin(ctx, -pinOffset);
+        this.drawClothespin(ctx, pinOffset);
       }
 
       ctx.restore();
@@ -518,88 +576,61 @@ export class RooftopScene {
     return baseY;
   }
 
-  private drawSkyline(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    baseY: number,
-    offsetX: number,
-    color: string,
-    maxHeight: number,
-    layerSeed: number,
-  ): void {
-    ctx.fillStyle = color;
-    const blockW = 54 + layerSeed * 18;
-    const startIdx = Math.floor(offsetX / blockW) - 1;
-    const count = Math.ceil(w / blockW) + 3;
-    for (let i = startIdx; i < startIdx + count; i++) {
-      const hash = Math.abs(Math.sin(i * 12.9898 + layerSeed * 78.233) * 43758.5453) % 1;
-      const bh = 24 + Math.round(hash * maxHeight);
-      const bx = i * blockW - offsetX;
-      ctx.fillRect(bx, baseY - bh, blockW - 4, bh);
-      // Small rooftop solar heater / chimney box on some buildings
-      if (hash > 0.62) {
-        ctx.fillRect(bx + 10, baseY - bh - 8, 12, 8);
-      }
-    }
-  }
-
   private drawTvAntennaPole(
     ctx: CanvasRenderingContext2D,
     x: number,
     wireY: number,
-    parapetY: number,
-    seed: number,
+    parapetAnchorY: number,
+    withBird: boolean,
   ): void {
-    const topY = wireY - 46;
-    const tilt = seed % 2 === 0 ? 4 : -3;
+    const sprite = withBird
+      ? (this.art.antennaBird ?? this.art.antennaPlain)
+      : (this.art.antennaPlain ?? this.art.antennaBird);
 
+    if (sprite && sprite.naturalWidth > 0) {
+      // Align wire attachment ratio (~23.5% from top) to wireY and mount mast solidly into the stone parapet
+      const mastHeight = Math.round((parapetAnchorY - wireY) / (1 - ANTENNA_WIRE_Y_RATIO));
+      const mastWidth = Math.round(mastHeight * (sprite.naturalWidth / sprite.naturalHeight));
+      const drawX = Math.round(x - mastWidth * ANTENNA_MAST_X_RATIO);
+      const drawY = Math.round(wireY - mastHeight * ANTENNA_WIRE_Y_RATIO);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sprite, drawX, drawY, mastWidth, mastHeight);
+
+      // Subtle weathered iron bracket shadow where mast meets stone parapet
+      ctx.fillStyle = 'rgba(58, 45, 40, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(x, parapetAnchorY - 2, 10, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    // Minimal fallback while sprite decodes
     ctx.strokeStyle = '#6c737a';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(x, parapetY);
-    ctx.lineTo(x, topY);
+    ctx.moveTo(x, parapetAnchorY);
+    ctx.lineTo(x, wireY - 46);
     ctx.stroke();
-
-    // Tilted aluminum Yagi antenna cross-boom + dipole tines
-    ctx.strokeStyle = '#7e868d';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(x - 22, topY + 14 + tilt);
-    ctx.lineTo(x + 24, topY + 6 - tilt);
-    ctx.stroke();
-
-    for (const dx of [-16, -6, 6, 16]) {
-      const ty = topY + 10 + (dx < 0 ? tilt * 0.5 : -tilt * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(x + dx, ty - 7);
-      ctx.lineTo(x + dx, ty + 7);
-      ctx.stroke();
-    }
   }
 
-  private drawClothespin(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    isCompleted: boolean,
-    isFocused: boolean,
-  ): void {
-    ctx.fillStyle = '#9e7b56';
-    ctx.fillRect(x - 3.5, y, 7, 17);
-    ctx.fillStyle = '#6e5238';
-    ctx.fillRect(x, y, 3.5, 17);
-    ctx.fillStyle = '#3a2d28';
-    ctx.fillRect(x - 3.5, y + 8, 7, 2);
-    if (isCompleted) {
-      ctx.fillStyle = '#566d64';
-      ctx.beginPath();
-      ctx.arc(x, y - 4, 3, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (isFocused) {
-      ctx.fillStyle = '#d49e46';
-      ctx.beginPath();
-      ctx.arc(x, y - 4, 3.2, 0, Math.PI * 2);
-      ctx.fill();
+  private drawClothespin(ctx: CanvasRenderingContext2D, x: number): void {
+    const pin = this.art.clothespin;
+    if (pin && pin.naturalWidth > 0) {
+      const pinH = 34;
+      const pinW = Math.round(pinH * (pin.naturalWidth / pin.naturalHeight));
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.shadowColor = 'rgba(58, 45, 40, 0.25)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      // Place clothespin so its gripping jaws straddle y = 0 (wire) and y = 5 (rug top hem)
+      ctx.drawImage(pin, Math.round(x - pinW / 2), -17, pinW, pinH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#9e7b56';
+      ctx.fillRect(x - 3.5, -10, 7, 19);
     }
   }
 
@@ -611,30 +642,48 @@ export class RooftopScene {
     isMemory: boolean,
     isFocused: boolean,
   ): void {
+    const bundle = this.art.lockedBundle;
+    if (bundle && bundle.naturalWidth > 0) {
+      // Scale locked linen bundle naturally (compact square-ish for memories, taller for giant textiles)
+      const targetH = isMemory ? Math.round(h * 1.08) : Math.round(h * 0.86);
+      const targetW = Math.round(targetH * (bundle.naturalWidth / bundle.naturalHeight));
+      const bx = Math.round(-targetW / 2);
+      const by = 4;
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.shadowColor = isFocused ? 'rgba(58, 45, 40, 0.28)' : 'rgba(58, 45, 40, 0.16)';
+      ctx.shadowBlur = isFocused ? 12 : 7;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 6;
+      ctx.drawImage(bundle, bx, by, targetW, targetH);
+      ctx.restore();
+
+      // Render dynamic order number directly onto the tilted blank cream paper tag
+      const tagCenterX = bx + targetW * 0.625;
+      const tagCenterY = by + targetH * 0.645;
+      ctx.save();
+      ctx.translate(tagCenterX, tagCenterY);
+      ctx.rotate(-0.37);
+      ctx.fillStyle = isFocused ? '#a83c2c' : '#5b4b3c';
+      const fontSize = isMemory ? 10 : Math.max(11, Math.round(targetW * 0.125));
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`#${orderIndex}`, 0, 0);
+      ctx.restore();
+      return;
+    }
+
+    // Minimal fallback while bundle decodes
     ctx.fillStyle = '#dcd3c1';
     ctx.fillRect(-w / 2, 4, w, h);
-    ctx.strokeStyle = isFocused ? '#a67028' : '#b8aa92';
-    ctx.lineWidth = isFocused ? 2 : 1;
-    ctx.strokeRect(-w / 2 + 0.5, 4.5, w - 1, h - 1);
-
-    // Quiet linen bundle tie band
-    ctx.fillStyle = 'rgba(91, 99, 107, 0.14)';
-    ctx.fillRect(-w / 2 + 4, 4 + h * 0.45, w - 8, 4);
-
-    // Small pinned paper number tag
-    const tagW = isMemory ? 34 : 42;
-    const tagH = 22;
-    ctx.fillStyle = '#faf6ee';
-    ctx.fillRect(-tagW / 2, 4 + h * 0.5 - tagH / 2, tagW, tagH);
-    ctx.strokeStyle = '#c49576';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(-tagW / 2 + 0.5, 4 + h * 0.5 - tagH / 2 + 0.5, tagW - 1, tagH - 1);
-
     ctx.fillStyle = '#5b636b';
     ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`#${orderIndex}`, 0, 4 + h * 0.5 + 0.5);
+    ctx.fillText(`#${orderIndex}`, 0, 4 + h * 0.5);
   }
 
   private drawUnsolvedMemoryCloth(
@@ -643,21 +692,27 @@ export class RooftopScene {
     h: number,
     isFocused: boolean,
   ): void {
-    ctx.fillStyle = '#efe7d8';
-    ctx.fillRect(-w / 2, 4, w, h);
+    ctx.save();
+    ctx.shadowColor = isFocused ? 'rgba(58, 45, 40, 0.26)' : 'rgba(58, 45, 40, 0.16)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#f2eadb';
+    ctx.fillRect(-w / 2, 5, w, h);
+    ctx.restore();
+
     ctx.strokeStyle = isFocused ? '#d49e46' : '#b8aa92';
     ctx.lineWidth = isFocused ? 2 : 1.2;
-    ctx.strokeRect(-w / 2 + 0.5, 4.5, w - 1, h - 1);
+    ctx.strokeRect(-w / 2 + 0.5, 5.5, w - 1, h - 1);
 
-    // Subtle stitched 10x10 cloth square icon in the center (zero spoilers!)
-    ctx.strokeStyle = 'rgba(40, 61, 79, 0.35)';
+    ctx.strokeStyle = 'rgba(40, 61, 79, 0.32)';
     ctx.setLineDash([3, 3]);
-    ctx.strokeRect(-w / 2 + 8, 12, w - 16, h - 16);
+    ctx.strokeRect(-w / 2 + 9, 14, w - 18, h - 18);
     ctx.setLineDash([]);
 
     ctx.fillStyle = '#a83c2c';
     ctx.beginPath();
-    ctx.arc(0, 4 + h / 2, 4, 0, Math.PI * 2);
+    ctx.arc(0, 5 + h / 2, 4, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -668,9 +723,9 @@ export class RooftopScene {
     isFocused: boolean,
   ): void {
     ctx.fillStyle = '#e8e1d3';
-    ctx.fillRect(-w / 2, 4, w, h);
+    ctx.fillRect(-w / 2, 5, w, h);
     ctx.strokeStyle = isFocused ? '#d49e46' : '#b8aa92';
     ctx.lineWidth = isFocused ? 2 : 1;
-    ctx.strokeRect(-w / 2 + 0.5, 4.5, w - 1, h - 1);
+    ctx.strokeRect(-w / 2 + 0.5, 5.5, w - 1, h - 1);
   }
 }

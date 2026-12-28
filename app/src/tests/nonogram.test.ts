@@ -7,6 +7,7 @@ import {
   computeLineClues,
   createEmptyGrid,
   deserializeGrid,
+  evaluateClueSegments,
   evaluateLineStatus,
   extractTargetBits,
   findSoftCheckConflicts,
@@ -287,5 +288,40 @@ describe('10x10 nonogram engine', () => {
 
     expect(deserializeGrid('012')).toBeNull();
     expect(deserializeGrid('3'.repeat(100))).toBeNull();
+  });
+
+  it('dims individual edge-anchored clue segments as blocks are bounded without spoilers', () => {
+    // Target clues: [2, 3, 1]
+    // Left run [1, 1, 2, ...] matches clue 0 (2); empty cells stop further left scan
+    expect(evaluateClueSegments([1, 1, 2, 0, 0, 0, 0, 0, 0, 0], [2, 3, 1], false)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+
+    // Right edge bounded [..., 2, 1] matches clue 2 (1), while middle remains open
+    expect(evaluateClueSegments([1, 1, 2, 0, 0, 0, 0, 0, 2, 1], [2, 3, 1], false)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+
+    // Unbounded run on left [1, 1, 0, ...] (not followed by X) does NOT dim yet because user might still extend it
+    expect(evaluateClueSegments([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], [2, 3, 1], false)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+
+    // Full line complete dims every segment regardless of crosses
+    expect(evaluateClueSegments([1, 1, 0, 1, 1, 1, 0, 0, 0, 1], [2, 3, 1], true)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+
+    // [0] clue line follows lineComplete flag cleanly
+    expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0], false)).toEqual([false]);
+    expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [0], true)).toEqual([true]);
   });
 });

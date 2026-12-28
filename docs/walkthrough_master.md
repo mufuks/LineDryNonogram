@@ -58,9 +58,9 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/
 └── app/                                                                  # Phase 2 Mobile Game Runtime (Vite + TS + Canvas + Capacitor 7)
     ├── package.json / tsconfig.json / capacitor.config.ts / vite.config.ts
-    ├── index.html / public/manifest.webmanifest / public/icons/*
+    ├── index.html / public/manifest.webmanifest / public/icons/* / public/art/*  # Ghibli gouache rooftop, workbench & 6 UI icons (~513 KB)
     └── src/
-        ├── main.ts                                                       # Bootstrap, lifecycle wiring & web-only SW registration
+        ├── main.ts                                                       # Bootstrap, offline Fraunces+Nunito fonts, lifecycle & web-only SW
         ├── types/ (portfolio.ts, save.ts)                                # Strict TS contracts mirroring Phase 1 JSON & SaveStateV1
         ├── data/portfolioLoader.ts                                       # Cached offline JSON loader
         ├── engine/ (nonogram.ts, progression.ts)                         # Pure 10x10 rules, Soft-Touch/Pure, spoiler-free progression
@@ -70,7 +70,7 @@ C:\MUFUKS\Code\LineDryNonogram\
         ├── platform/ (haptics.ts, lifecycle.ts)                          # Capacitor Haptics, StatusBar, SplashScreen, Android Back
         ├── render/ (textileCanvas.ts, rinseEffect.ts, rooftopScene.ts)   # Pixel textile, diagonal rinse wave, swaying rooftop line
         ├── ui/ (router.ts, overlays.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/*)
-        └── tests/                                                        # 5 Vitest suites (25 tests, including 266-tile Phase 1 contract check)
+        └── tests/                                                        # 5 Vitest suites (26 tests, including 266-tile Phase 1 contract check)
 ```
 
 ---
@@ -138,12 +138,12 @@ file:///C:/MUFUKS/Code/LineDryNonogram/viewer/index.html
 
 ## 6. Phase 2 Mobile Game Runtime (`app/`)
 
-Built with zero UI framework overhead (~31 kB gzipped JS) on **Vite 6 + TypeScript 5 + HTML5 Canvas + Web Audio + Capacitor 7**, reading Phase 1's `portfolio/` directly as the single source of truth:
+Built with zero UI framework overhead (~32 kB gzipped JS + self-hosted offline **Fraunces** & **Nunito** `latin`/`latin-ext` WOFF2 typography + ~513 KB Studio Ghibli-inspired gouache rooftop, sunlit workbench, and 6 craft UI icon assets) on **Vite 6 + TypeScript 5 + HTML5 Canvas + Web Audio + Capacitor 7**, reading Phase 1's `portfolio/` directly as the single source of truth:
 
 - **4-Screen Meditative Loop (`393×851` portrait primary, safe-area aware):**
-  1. **Rooftop Clothesline (`HomeScreen`):** Panoramic swaying clothesline between bent aluminum TV antennas with morning-to-dusk sky gradient, live hybrid previews, sequential unlock (`orderIndex 1..18`), and 3-stage spoiler-free titles/subtitles.
-  2. **Textile Overview (`PieceScreen`):** Seamless Classic Wool stitching across solved tiles, raw-cloth unsolved tiles with draft markers, `1×`/`1.6×` zoom, free tile solve order, discoverable `storyDetails` pills + ochre pulse, locked/revealed stitched `hemTicket`, and Rinse Replay timelapse. Unsolved `10×10` memories jump straight into the solver; completed memories open a framed keepsake card.
-  3. **One-Handed `10×10` Solver (`SolveScreen`):** Axis-locked drag painting with unclamped edge-row/col support, floating stroke-length counter pill, crosshair highlighting, Soft-Touch default (zero hearts/penalties, gentle nudge + auto-cross on completed & `[0]` lines) + Pure Paper-and-Pencil toggle (`Soft Check`), 50-step stroke Undo, and calm unlimited `Hint`.
+  1. **Rooftop Clothesline (`HomeScreen`):** Panoramic hand-painted Anatolian rooftop gouache backdrop with seamless horizontal pan & afternoon-to-dusk glaze, grounded bent aluminum TV antennas with perched songbird, wooden clothespins, twine-tied locked linen bundles (`#2..#18`), live hybrid previews, sequential unlock (`orderIndex 1..18`), and 3-stage spoiler-free titles/subtitles.
+  2. **Textile Overview (`PieceScreen`):** Sunlit oak & linen workbench backdrop, seamless Classic Wool stitching across solved tiles, raw-cloth unsolved tiles with draft markers, true `1×`/`1.65×` zoom, free tile solve order, discoverable `storyDetails` pills + ochre pulse, locked/revealed stitched `hemTicket`, and Rinse Replay timelapse. Unsolved `10×10` memories jump straight into the solver; completed memories open a framed keepsake card.
+  3. **One-Handed `10×10` Solver (`SolveScreen`):** Sunlit workbench framing, live corner textile minimap, generous zebra-tinted `~31px` cells, per-segment edge-anchored clue dimming, axis-locked drag painting with unclamped edge-row/col support, floating stroke-length counter pill, crosshair highlighting, Soft-Touch default (zero hearts/penalties, gentle nudge + one-time reassuring tip + auto-cross on completed & `[0]` lines) + Pure Paper-and-Pencil toggle (`Soft Check`), 50-step stroke Undo, two-tap safe Clear, and calm unlimited `Hint`.
   4. **Rinse Wave & Hang Ceremony:** Diagonal water-sheen dissolve into Classic Wool colors, spoiler-safe zoomed Story Discovery sheet, and swaying Piece Hang modal revealing the full `hemTicket` quote.
 - **Offline & Mobile Packaging:**
   - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 20 portfolio JSONs into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.

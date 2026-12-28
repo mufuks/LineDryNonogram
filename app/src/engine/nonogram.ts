@@ -178,6 +178,66 @@ export function evaluateLineStatus(
   return { rowsComplete, colsComplete };
 }
 
+export function evaluateClueSegments(
+  line: readonly CellState[],
+  clues: readonly number[],
+  lineComplete: boolean,
+): boolean[] {
+  if (clues.length === 0) return [];
+  if (lineComplete) {
+    return clues.map(() => true);
+  }
+  if (clues.length === 1 && clues[0] === 0) {
+    return [false];
+  }
+
+  const done = clues.map(() => false);
+  const len = line.length;
+
+  // Scan left-to-right across leading crosses and bounded filled runs
+  let leftClue = 0;
+  let i = 0;
+  while (i < len && leftClue < clues.length) {
+    while (i < len && line[i] === 2) i++;
+    if (i >= len || line[i] !== 1) break;
+    let run = 0;
+    while (i < len && line[i] === 1) {
+      run += 1;
+      i += 1;
+    }
+    // Run must be bounded on the right by end-of-line or X (2) to be definitively closed
+    if (i < len && line[i] === 0) break;
+    if (run === clues[leftClue]) {
+      done[leftClue] = true;
+      leftClue += 1;
+    } else {
+      break;
+    }
+  }
+
+  // Scan right-to-left symmetrically for trailing bounded runs
+  let rightClue = clues.length - 1;
+  let j = len - 1;
+  while (j >= 0 && rightClue >= leftClue) {
+    while (j >= 0 && line[j] === 2) j--;
+    if (j < 0 || line[j] !== 1) break;
+    let run = 0;
+    while (j >= 0 && line[j] === 1) {
+      run += 1;
+      j -= 1;
+    }
+    if (j >= 0 && line[j] === 0) break;
+    if (run === clues[rightClue]) {
+      done[rightClue] = true;
+      rightClue -= 1;
+    } else {
+      break;
+    }
+  }
+
+  return done;
+}
+
 export function resolveDragAction(currentCell: CellState, tool: 'fill' | 'cross'): DragAction {
   if (tool === 'fill') {
     return currentCell === 1 ? 'erase_fill' : 'fill';

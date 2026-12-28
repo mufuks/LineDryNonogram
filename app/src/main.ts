@@ -1,3 +1,17 @@
+import '@fontsource/fraunces/latin-400-italic.css';
+import '@fontsource/fraunces/latin-ext-400-italic.css';
+import '@fontsource/fraunces/latin-600.css';
+import '@fontsource/fraunces/latin-ext-600.css';
+import '@fontsource/fraunces/latin-700.css';
+import '@fontsource/fraunces/latin-ext-700.css';
+import '@fontsource/nunito/latin-500.css';
+import '@fontsource/nunito/latin-ext-500.css';
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-ext-600.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-ext-700.css';
+import '@fontsource/nunito/latin-800.css';
+import '@fontsource/nunito/latin-ext-800.css';
 import './ui/styles/tokens.css';
 import './ui/styles/app.css';
 import { Capacitor } from '@capacitor/core';

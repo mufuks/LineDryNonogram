@@ -129,15 +129,14 @@ export class PieceScreen implements ScreenView {
       highlightedSet.add(this.selectedSolvedTile);
     }
 
-    const baseScale = isMemory
+    const fitScale = isMemory
       ? 20
-      : this.zoomed
-        ? 8
-        : this.piece.dimensions.width >= 60
-          ? 5
-          : this.piece.dimensions.width >= 50
-            ? 6
-            : 7;
+      : this.piece.dimensions.width >= 60
+        ? 5
+        : this.piece.dimensions.width >= 50
+          ? 6
+          : 7;
+    const baseScale = isMemory ? fitScale : this.zoomed ? Math.round(fitScale * 1.65) : fitScale;
 
     renderTextileCanvas(canvas, this.piece, this.ctx.palette, {
       scale: baseScale,
@@ -261,9 +260,10 @@ export class PieceScreen implements ScreenView {
           `;
 
     this.root.innerHTML = `
+      <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">←</button>
+          <button class="icon-btn bordered" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">←</button>
         </div>
         <div class="topbar-center">
           <h1 class="screen-title">${escapeHtml(meta.title)}</h1>
@@ -273,7 +273,7 @@ export class PieceScreen implements ScreenView {
           ${
             !isMemory
               ? `<button class="icon-btn bordered" id="btn-piece-zoom" aria-label="${escapeHtml(this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'))}">${this.zoomed ? '1×' : '1.6×'}</button>`
-              : `<button class="icon-btn bordered" id="btn-piece-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">⚙</button>`
+              : `<button class="icon-btn bordered" id="btn-piece-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}"><img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" /></button>`
           }
         </div>
       </header>

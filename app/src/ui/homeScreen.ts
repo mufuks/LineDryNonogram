@@ -41,7 +41,9 @@ export class HomeScreen implements ScreenView {
         </div>
         <div class="topbar-right">
           <span class="progress-pill" id="home-progress-pill"></span>
-          <button class="icon-btn bordered" id="btn-home-settings" aria-label="Settings">⚙</button>
+          <button class="icon-btn bordered" id="btn-home-settings" aria-label="Settings">
+            <img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" />
+          </button>
         </div>
       </header>
 

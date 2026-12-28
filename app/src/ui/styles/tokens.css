@@ -27,10 +27,10 @@
   --mono-ground: #f5f0e6;
   --mono-cutout: #d2c7b3;
 
-  /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Typography (100% offline self-hosted Fraunces + Nunito with full TR diacritics) */
+  --font-sans: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  --font-mono: "Nunito", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Safe-area & layout */
   --safe-top: env(safe-area-inset-top, 0px);
