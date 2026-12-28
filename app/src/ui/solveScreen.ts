@@ -1,0 +1,879 @@
+import {
+  applyCellAction,
+  applyHint,
+  cloneGrid,
+  computeGentleHint,
+  deserializeGrid,
+  evaluateLineStatus,
+  extractTargetBits,
+  findSoftCheckConflicts,
+  initializeTileGrid,
+  resolveDragAction,
+  type DragAction,
+  type Grid10,
+  type TargetBits10,
+} from '../engine/nonogram';
+import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
+import { t } from '../i18n/strings';
+import { playTileRinseWave, type RinseAnimationController } from '../render/rinseEffect';
+import { renderTileColorCanvas } from '../render/textileCanvas';
+import type { PieceData, TileData } from '../types/portfolio';
+import { escapeHtml } from './html';
+import type { AppContext, ScreenView } from './router';
+
+const MAX_UNDO_STEPS = 50;
+
+export class SolveScreen implements ScreenView {
+  private readonly ctx: AppContext;
+  private readonly pieceId: string;
+  private readonly tileIndex: number;
+  private readonly isReplay: boolean;
+
+  private root: HTMLElement | null = null;
+  private piece: PieceData | null = null;
+  private tile: TileData | null = null;
+  private targetBits: TargetBits10 = [];
+  private grid: Grid10 = [];
+  private undoStack: Grid10[] = [];
+
+  private tool: 'fill' | 'cross' = 'fill';
+  private phase: 'playing' | 'rinsing' | 'done' = 'playing';
+  private toastMessage = '';
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private conflictTimer: ReturnType<typeof setTimeout> | null = null;
+  private conflictKeys = new Set<string>();
+  private hintKey: string | null = null;
+
+  // Axis-locked drag state
+  private activePointerId: number | null = null;
+  private dragAction: DragAction | null = null;
+  private anchorR = -1;
+  private anchorC = -1;
+  private lastR = -1;
+  private lastC = -1;
+  private lockedAxis: 'row' | 'col' | null = null;
+  private strokePushedUndo = false;
+  private strokeVisited = new Set<string>();
+  private activeCrosshairR = -1;
+  private activeCrosshairC = -1;
+
+  private rinseCtrl: RinseAnimationController | null = null;
+  private unsubscribe: (() => void) | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private mounted = false;
+  private cellSizePx = 30;
+  private rowGutterPx = 68;
+  private colHeaderPx = 72;
+  private lastSettingsKey = '';
+
+  constructor(ctx: AppContext, pieceId: string, tileIndex: number, isReplay: boolean) {
+    this.ctx = ctx;
+    this.pieceId = pieceId;
+    this.tileIndex = tileIndex;
+    this.isReplay = isReplay;
+  }
+
+  mount(container: HTMLElement): void {
+    this.mounted = true;
+    const screen = document.createElement('section');
+    screen.className = 'screen';
+    screen.innerHTML = `<div class="loading-state">...</div>`;
+    container.appendChild(screen);
+    this.root = screen;
+
+    window.addEventListener('pointermove', this.handlePointerMove);
+    window.addEventListener('pointerup', this.onWindowPointerRelease);
+    window.addEventListener('pointercancel', this.onWindowPointerRelease);
+    window.addEventListener('blur', this.releaseDrag);
+    window.addEventListener('keydown', this.onKeyDown);
+
+    const settingsKeyOf = () => {
+      const s = this.ctx.store.getState().settings;
+      return `${s.language}:${s.solveMode}:${s.autoCross}`;
+    };
+    this.lastSettingsKey = settingsKeyOf();
+
+    this.unsubscribe = this.ctx.store.subscribe(() => {
+      if (!this.mounted || !this.piece || !this.tile) return;
+      if (this.phase === 'rinsing') return;
+      const nextKey = settingsKeyOf();
+      if (nextKey === this.lastSettingsKey) return;
+      this.lastSettingsKey = nextKey;
+      this.renderShell();
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.recomputeBoardSizing());
+      this.resizeObserver.observe(screen);
+    }
+
+    void this.loadAndInit();
+  }
+
+  unmount(): void {
+    this.mounted = false;
+    this.releaseDrag();
+    this.rinseCtrl?.cancel();
+    this.rinseCtrl = null;
+    if (this.toastTimer !== null) clearTimeout(this.toastTimer);
+    if (this.conflictTimer !== null) clearTimeout(this.conflictTimer);
+    window.removeEventListener('pointermove', this.handlePointerMove);
+    window.removeEventListener('pointerup', this.onWindowPointerRelease);
+    window.removeEventListener('pointercancel', this.onWindowPointerRelease);
+    window.removeEventListener('blur', this.releaseDrag);
+    window.removeEventListener('keydown', this.onKeyDown);
+    this.unsubscribe?.();
+    this.unsubscribe = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    void this.ctx.store.flush();
+    this.root = null;
+  }
+
+  private async loadAndInit(): Promise<void> {
+    try {
+      const piece = await this.ctx.loader.loadPiece(this.pieceId);
+      if (!this.mounted) return;
+      const tile = piece.tiles[this.tileIndex];
+      if (!tile) {
+        this.ctx.goBack();
+        return;
+      }
+
+      this.piece = piece;
+      this.tile = tile;
+      this.targetBits = extractTargetBits(piece, tile);
+
+      const record = this.ctx.store.ensurePieceReconciled(piece);
+      const settings = this.ctx.store.getState().settings;
+      const savedDraft = !this.isReplay ? record.drafts[tile.index] : undefined;
+      const restored = savedDraft ? deserializeGrid(savedDraft) : null;
+      this.grid = restored ?? initializeTileGrid(tile, settings);
+      this.undoStack = [];
+      this.phase = 'playing';
+
+      this.recomputeBoardSizing();
+      this.renderShell();
+    } catch {
+      if (!this.mounted || !this.root) return;
+      const lang = this.ctx.store.getState().settings.language;
+      this.root.innerHTML = `<div class="loading-state">${escapeHtml(t(lang, 'loadingError'))}</div>`;
+    }
+  }
+
+  private recomputeBoardSizing(): void {
+    if (!this.root || this.phase === 'rinsing') return;
+    const rect = this.root.getBoundingClientRect();
+    const availW = Math.max(300, (rect.width || 393) - 38);
+    const availH = Math.max(300, (rect.height || 851) - 270);
+
+    const rowGutter = availW < 340 ? 60 : 68;
+    const colHeader = availH < 420 ? 68 : 74;
+    const maxCellW = Math.floor((availW - rowGutter) / 10);
+    const maxCellH = Math.floor((availH - colHeader) / 10);
+    const nextCell = Math.max(22, Math.min(34, maxCellW, maxCellH));
+
+    if (
+      nextCell !== this.cellSizePx ||
+      rowGutter !== this.rowGutterPx ||
+      colHeader !== this.colHeaderPx
+    ) {
+      this.cellSizePx = nextCell;
+      this.rowGutterPx = rowGutter;
+      this.colHeaderPx = colHeader;
+      if (this.piece && this.tile) {
+        this.renderShell();
+      }
+    }
+  }
+
+  private setToast(msg: string, durationMs: number = 2200): void {
+    this.toastMessage = msg;
+    if (this.toastTimer !== null) clearTimeout(this.toastTimer);
+    const toastEl = this.root?.querySelector('#solve-toast');
+    if (toastEl) toastEl.textContent = msg;
+    if (msg) {
+      this.toastTimer = setTimeout(() => {
+        this.toastMessage = '';
+        const el = this.root?.querySelector('#solve-toast');
+        if (el) el.textContent = '';
+      }, durationMs);
+    }
+  }
+
+  private pushUndo(snapshot: Grid10): void {
+    this.undoStack.push(cloneGrid(snapshot));
+    if (this.undoStack.length > MAX_UNDO_STEPS) {
+      this.undoStack.shift();
+    }
+  }
+
+  private persistDraft(): void {
+    if (this.isReplay || !this.piece || !this.tile || this.phase !== 'playing') return;
+    this.ctx.store.saveDraftDebounced(this.piece, this.tile.index, this.grid);
+  }
+
+  private onKeyDown = (e: KeyboardEvent) => {
+    if (!this.mounted || this.phase !== 'playing' || this.ctx.hasActiveOverlay()) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'Space' || e.key.toLowerCase() === 'x')) {
+      e.preventDefault();
+      this.tool = this.tool === 'fill' ? 'cross' : 'fill';
+      this.updateToolbarInPlace();
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      this.handleUndo();
+    }
+  };
+
+  private onWindowPointerRelease = (e: PointerEvent) => {
+    if (this.activePointerId !== null && e.pointerId === this.activePointerId) {
+      this.releaseDrag();
+    }
+  };
+
+  private releaseDrag = () => {
+    this.activePointerId = null;
+    this.dragAction = null;
+    this.lockedAxis = null;
+    this.anchorR = -1;
+    this.anchorC = -1;
+    this.lastR = -1;
+    this.lastC = -1;
+    this.strokePushedUndo = false;
+    this.strokeVisited.clear();
+    this.activeCrosshairR = -1;
+    this.activeCrosshairC = -1;
+    this.syncCrosshairAndPill();
+  };
+
+  private resolveUnclampedCellFromPoint(
+    clientX: number,
+    clientY: number,
+  ): { r: number; c: number } | null {
+    const gridEl = this.root?.querySelector<HTMLElement>('#nono-grid-cells');
+    if (!gridEl) return null;
+    const rect = gridEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const c = Math.floor(((clientX - rect.left) / rect.width) * 10);
+    const r = Math.floor(((clientY - rect.top) / rect.height) * 10);
+    return { r, c };
+  }
+
+  private resolveCellFromPoint(clientX: number, clientY: number): { r: number; c: number } | null {
+    const raw = this.resolveUnclampedCellFromPoint(clientX, clientY);
+    if (!raw || raw.r < 0 || raw.r >= 10 || raw.c < 0 || raw.c >= 10) return null;
+    return raw;
+  }
+
+  private applyStrokeCell(r: number, c: number): boolean {
+    if (!this.tile || !this.dragAction || this.phase !== 'playing') return false;
+    const key = `${r},${c}`;
+    if (this.strokeVisited.has(key)) return true;
+
+    const settings = this.ctx.store.getState().settings;
+    const prevGrid = this.grid;
+    const result = applyCellAction(
+      prevGrid,
+      this.targetBits,
+      this.tile,
+      r,
+      c,
+      this.dragAction,
+      settings,
+    );
+
+    if (result.changed) {
+      if (!this.strokePushedUndo) {
+        this.pushUndo(prevGrid);
+        this.strokePushedUndo = true;
+      }
+      this.grid = result.grid;
+      this.strokeVisited.add(key);
+      this.hintKey = null;
+      this.conflictKeys.delete(key);
+    }
+
+    if (result.rejected) {
+      this.ctx.audio.playSoftReject();
+      this.ctx.haptics.softReject();
+      this.flashCellNudge(r, c);
+      this.syncCellsAndClues(result.autoCrossedCells);
+      this.persistDraft();
+      this.updateToolbarInPlace();
+      if (result.haltDrag) {
+        this.releaseDrag();
+        return false;
+      }
+      return true;
+    }
+
+    if (result.changed) {
+      if (this.dragAction === 'fill') {
+        this.ctx.audio.playFill();
+        this.ctx.haptics.tapLight();
+      } else if (this.dragAction === 'cross') {
+        this.ctx.audio.playCross();
+        this.ctx.haptics.tapLight();
+      } else {
+        this.ctx.audio.playErase();
+      }
+
+      if (result.completedRows.length > 0 || result.completedCols.length > 0) {
+        if (!result.solved) {
+          this.ctx.audio.playLineComplete();
+          this.ctx.haptics.lineComplete();
+        }
+      }
+
+      this.syncCellsAndClues(result.autoCrossedCells);
+      this.updateToolbarInPlace();
+
+      if (result.solved) {
+        this.triggerSolvedSequence();
+        return false;
+      }
+      this.persistDraft();
+    }
+
+    return true;
+  }
+
+  private handlePointerDown = (e: PointerEvent) => {
+    if (this.phase !== 'playing' || !this.tile) return;
+    if (this.activePointerId !== null) return;
+    const hit = this.resolveCellFromPoint(e.clientX, e.clientY);
+    if (!hit) return;
+
+    e.preventDefault();
+    this.ctx.audio.unlock();
+
+    const effectiveTool = e.button === 2 ? 'cross' : this.tool;
+    const currentVal = this.grid[hit.r]![hit.c]!;
+    this.activePointerId = e.pointerId;
+    this.dragAction = resolveDragAction(currentVal, effectiveTool);
+    this.anchorR = hit.r;
+    this.anchorC = hit.c;
+    this.lastR = hit.r;
+    this.lastC = hit.c;
+    this.lockedAxis = null;
+    this.strokePushedUndo = false;
+    this.strokeVisited.clear();
+    this.activeCrosshairR = hit.r;
+    this.activeCrosshairC = hit.c;
+
+    this.applyStrokeCell(hit.r, hit.c);
+    this.syncCrosshairAndPill();
+  };
+
+  private handlePointerMove = (e: PointerEvent) => {
+    if (this.phase !== 'playing' || this.activePointerId !== e.pointerId || !this.dragAction) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      this.releaseDrag();
+      return;
+    }
+
+    const raw = this.resolveUnclampedCellFromPoint(e.clientX, e.clientY);
+    if (!raw) return;
+
+    // Lock axis on first move away from anchor so thumbs never drift into adjacent rows
+    if (this.lockedAxis === null) {
+      const dr = Math.abs(raw.r - this.anchorR);
+      const dc = Math.abs(raw.c - this.anchorC);
+      if (dr === 0 && dc === 0) return;
+      this.lockedAxis = dc >= dr ? 'row' : 'col';
+    }
+
+    // Clamp only the moving axis to [0..9] so edge rows/cols and fast off-edge swipes always complete
+    const targetR = this.lockedAxis === 'row' ? this.anchorR : Math.max(0, Math.min(9, raw.r));
+    const targetC = this.lockedAxis === 'col' ? this.anchorC : Math.max(0, Math.min(9, raw.c));
+    if (targetR === this.lastR && targetC === this.lastC) return;
+
+    // Interpolate along locked axis so fast thumb swipes never skip intermediate cells
+    if (this.lockedAxis === 'row') {
+      const step = targetC > this.lastC ? 1 : -1;
+      for (let c = this.lastC + step; step > 0 ? c <= targetC : c >= targetC; c += step) {
+        this.lastC = c;
+        this.activeCrosshairR = targetR;
+        this.activeCrosshairC = c;
+        if (!this.applyStrokeCell(targetR, c)) return;
+      }
+    } else {
+      const step = targetR > this.lastR ? 1 : -1;
+      for (let r = this.lastR + step; step > 0 ? r <= targetR : r >= targetR; r += step) {
+        this.lastR = r;
+        this.activeCrosshairR = r;
+        this.activeCrosshairC = targetC;
+        if (!this.applyStrokeCell(r, targetC)) return;
+      }
+    }
+
+    this.syncCrosshairAndPill();
+  };
+
+  private handleUndo(): void {
+    if (this.phase !== 'playing' || this.undoStack.length === 0) return;
+    const prev = this.undoStack.pop();
+    if (!prev) return;
+    this.grid = prev;
+    this.conflictKeys.clear();
+    this.hintKey = null;
+    this.ctx.audio.playErase();
+    this.ctx.haptics.tapLight();
+    this.syncCellsAndClues([]);
+    this.persistDraft();
+    this.updateToolbarInPlace();
+  }
+
+  private handleClear(): void {
+    if (this.phase !== 'playing' || !this.tile) return;
+    const settings = this.ctx.store.getState().settings;
+    const fresh = initializeTileGrid(this.tile, settings);
+    this.pushUndo(this.grid);
+    this.grid = fresh;
+    this.conflictKeys.clear();
+    this.hintKey = null;
+    this.ctx.audio.playErase();
+    this.ctx.haptics.tapLight();
+    this.syncCellsAndClues([]);
+    if (!this.isReplay && this.piece) {
+      this.ctx.store.clearDraft(this.piece, this.tile.index);
+    }
+    this.updateToolbarInPlace();
+  }
+
+  private handleHint(): void {
+    if (this.phase !== 'playing' || !this.tile) return;
+    this.ctx.audio.unlock();
+    const hint = computeGentleHint(this.grid, this.targetBits);
+    if (!hint) return;
+
+    const settings = this.ctx.store.getState().settings;
+    this.pushUndo(this.grid);
+    const res = applyHint(this.grid, this.targetBits, this.tile, hint, settings);
+    if (res.changed) {
+      this.grid = res.grid;
+      this.hintKey = `${hint.r},${hint.c}`;
+      this.conflictKeys.delete(this.hintKey);
+      if (hint.targetState === 0) {
+        this.ctx.audio.playErase();
+      } else {
+        this.ctx.audio.playFill();
+      }
+      this.ctx.haptics.tapLight();
+      if (!res.solved && (res.completedRows.length > 0 || res.completedCols.length > 0)) {
+        this.ctx.audio.playLineComplete();
+        this.ctx.haptics.lineComplete();
+      }
+      this.setToast(t(settings.language, 'hintApplied'));
+      this.syncCellsAndClues(res.autoCrossedCells);
+      this.updateToolbarInPlace();
+      if (res.solved) {
+        this.triggerSolvedSequence();
+      } else {
+        this.persistDraft();
+      }
+    }
+  }
+
+  private handleSoftCheck(): void {
+    if (this.phase !== 'playing') return;
+    const lang = this.ctx.store.getState().settings.language;
+    const conflicts = findSoftCheckConflicts(this.grid, this.targetBits);
+    this.conflictKeys.clear();
+    if (this.conflictTimer !== null) clearTimeout(this.conflictTimer);
+
+    if (conflicts.length === 0) {
+      this.ctx.haptics.tapLight();
+      this.setToast(t(lang, 'softCheckClean'));
+      this.syncCellsAndClues([]);
+      return;
+    }
+
+    for (const pos of conflicts) {
+      this.conflictKeys.add(`${pos.r},${pos.c}`);
+    }
+    this.ctx.audio.playSoftReject();
+    this.ctx.haptics.softReject();
+    this.setToast(t(lang, 'softCheckFound', { count: conflicts.length }));
+    this.syncCellsAndClues([]);
+
+    this.conflictTimer = setTimeout(() => {
+      this.conflictKeys.clear();
+      this.syncCellsAndClues([]);
+    }, 1500);
+  }
+
+  private triggerSolvedSequence(): void {
+    if (!this.piece || !this.tile || this.phase !== 'playing') return;
+    this.releaseDrag();
+    this.phase = 'rinsing';
+
+    const piece = this.piece;
+    const tile = this.tile;
+    const outcome = this.ctx.store.markTileSolved(piece, tile.index, this.isReplay);
+
+    this.ctx.audio.playRinseWave();
+    this.ctx.haptics.success();
+
+    const gridWrap = this.root?.querySelector<HTMLElement>('#nono-grid-cells');
+    if (!gridWrap) {
+      this.finishPostRinse(outcome);
+      return;
+    }
+
+    const overlay = document.createElement('canvas');
+    overlay.className = 'rinse-overlay-canvas';
+    const canvasPx = this.cellSizePx * 10;
+    overlay.width = canvasPx;
+    overlay.height = canvasPx;
+    gridWrap.appendChild(overlay);
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    overlay.addEventListener('click', () => {
+      this.rinseCtrl?.skip();
+    });
+
+    this.rinseCtrl = playTileRinseWave(overlay, piece, tile, this.ctx.palette, {
+      durationMs: 950,
+      reducedMotion,
+      onComplete: () => {
+        if (!this.mounted) return;
+        this.rinseCtrl = null;
+        this.finishPostRinse(outcome);
+      },
+    });
+  }
+
+  private finishPostRinse(outcome: {
+    newlyDiscoveredStories: number[];
+    pieceJustCompleted: boolean;
+    nextUnlockedPieceId: string | null;
+  }): void {
+    if (!this.piece) return;
+    this.phase = 'done';
+    const piece = this.piece;
+
+    const proceedAfterStories = () => {
+      if (!this.mounted) return;
+      if (outcome.pieceJustCompleted || (piece.kind === 'memory' && !this.isReplay)) {
+        this.ctx.openPieceHang(piece, () => {
+          const nextFocus = outcome.nextUnlockedPieceId ?? piece.id;
+          this.ctx.navigate({ screen: 'home', focusPieceId: nextFocus });
+        });
+      } else {
+        this.renderPostRinseToolbar();
+      }
+    };
+
+    if (outcome.newlyDiscoveredStories.length > 0 && piece.kind !== 'memory') {
+      this.ctx.openStoryDiscovery(piece, outcome.newlyDiscoveredStories, proceedAfterStories);
+    } else {
+      proceedAfterStories();
+    }
+  }
+
+  private flashCellNudge(r: number, c: number): void {
+    const cell = this.root?.querySelector<HTMLElement>(`.nono-cell[data-r="${r}"][data-c="${c}"]`);
+    if (!cell) return;
+    cell.classList.remove('soft-nudge');
+    void cell.offsetWidth;
+    cell.classList.add('soft-nudge');
+  }
+
+  private syncCellsAndClues(autoCrossed: Array<{ r: number; c: number }>): void {
+    if (!this.root || !this.tile) return;
+    const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
+    const solveMode = this.ctx.store.getState().settings.solveMode;
+    const status = evaluateLineStatus(this.grid, this.targetBits, this.tile, solveMode);
+
+    for (let r = 0; r < 10; r++) {
+      const rowClueEl = this.root.querySelector(`[data-clue-row="${r}"]`);
+      rowClueEl?.classList.toggle('clue-done', Boolean(status.rowsComplete[r]));
+    }
+    for (let c = 0; c < 10; c++) {
+      const colClueEl = this.root.querySelector(`[data-clue-col="${c}"]`);
+      colClueEl?.classList.toggle('clue-done', Boolean(status.colsComplete[c]));
+    }
+
+    this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      const val = this.grid[r]![c]!;
+      const key = `${r},${c}`;
+      cell.classList.toggle('filled', val === 1);
+      cell.textContent = val === 2 ? '×' : '';
+      cell.classList.toggle('conflict-pulse', this.conflictKeys.has(key));
+      cell.classList.toggle('hint-pulse', this.hintKey === key);
+      if (autoSet.has(key)) {
+        cell.classList.remove('auto-crossed');
+        void cell.offsetWidth;
+        cell.classList.add('auto-crossed');
+      }
+    });
+  }
+
+  private syncCrosshairAndPill(): void {
+    if (!this.root) return;
+    const activeR = this.activeCrosshairR;
+    const activeC = this.activeCrosshairC;
+
+    this.root.querySelectorAll<HTMLElement>('[data-clue-row]').forEach((el) => {
+      el.classList.toggle('clue-active', Number(el.dataset.clueRow) === activeR);
+    });
+    this.root.querySelectorAll<HTMLElement>('[data-clue-col]').forEach((el) => {
+      el.classList.toggle('clue-active', Number(el.dataset.clueCol) === activeC);
+    });
+    this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      cell.classList.toggle('crosshair', activeR >= 0 && (r === activeR || c === activeC));
+    });
+
+    const pill = this.root.querySelector<HTMLElement>('#stroke-pill');
+    if (pill) {
+      const len = this.strokeVisited.size;
+      if (this.activePointerId !== null && len >= 2) {
+        pill.style.display = 'block';
+        pill.textContent = String(len);
+      } else {
+        pill.style.display = 'none';
+      }
+    }
+  }
+
+  private updateToolbarInPlace(): void {
+    if (!this.root || this.phase !== 'playing') return;
+    const fillBtn = this.root.querySelector('#btn-tool-fill');
+    const crossBtn = this.root.querySelector('#btn-tool-cross');
+    fillBtn?.classList.toggle('active', this.tool === 'fill');
+    crossBtn?.classList.toggle('active', this.tool === 'cross');
+
+    const undoBtn = this.root.querySelector<HTMLButtonElement>('#btn-solve-undo');
+    if (undoBtn) undoBtn.disabled = this.undoStack.length === 0;
+  }
+
+  private renderPostRinseToolbar(): void {
+    if (!this.root || !this.piece) return;
+    const toolbar = this.root.querySelector('#solve-toolbar');
+    if (!toolbar) return;
+
+    const save = this.ctx.store.getState();
+    const lang = save.settings.language;
+    const rec = save.pieces[this.piece.id];
+    const nextTile = this.isReplay ? null : pickNextUnsolvedTile(this.piece, rec);
+
+    const backLabel =
+      this.piece.kind === 'memory' && !this.isReplay
+        ? t(lang, 'btnBackToRooftop')
+        : this.piece.kind === 'memory'
+          ? t(lang, 'btnInspect')
+          : t(lang, 'btnBackToTextile');
+
+    toolbar.innerHTML = `
+      <div class="post-rinse-bar">
+        <p class="post-rinse-caption">${escapeHtml(t(lang, 'rinseDoneBanner'))}</p>
+        <div class="${nextTile !== null ? 'post-rinse-buttons' : ''}">
+          <button class="secondary-btn" style="width:100%;" id="btn-post-back">
+            ${escapeHtml(backLabel)}
+          </button>
+          ${
+            nextTile !== null
+              ? `<button class="primary-btn accent" id="btn-post-next">${escapeHtml(t(lang, 'btnNextTile'))}</button>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+
+    toolbar.querySelector('#btn-post-back')?.addEventListener('click', () => {
+      this.ctx.haptics.tapLight();
+      if (this.piece!.kind === 'memory' && !this.isReplay) {
+        this.ctx.navigate({ screen: 'home', focusPieceId: this.piece!.id });
+      } else {
+        this.ctx.navigate({ screen: 'piece', pieceId: this.piece!.id });
+      }
+    });
+
+    toolbar.querySelector('#btn-post-next')?.addEventListener('click', () => {
+      if (nextTile === null || !this.piece) return;
+      this.ctx.haptics.tapLight();
+      this.ctx.navigate({
+        screen: 'solve',
+        pieceId: this.piece.id,
+        tileIndex: nextTile,
+        isReplay: false,
+      });
+    });
+  }
+
+  private renderShell(): void {
+    if (!this.root || !this.piece || !this.tile) return;
+    this.releaseDrag();
+    const piece = this.piece;
+    const tile = this.tile;
+    const save = this.ctx.store.getState();
+    const settings = save.settings;
+    this.lastSettingsKey = `${settings.language}:${settings.solveMode}:${settings.autoCross}`;
+    const lang = settings.language;
+    const entry = this.ctx.manifest.pieces.find((p) => p.id === piece.id)!;
+    const meta = getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length);
+
+    const tileSub =
+      piece.kind === 'memory'
+        ? `${t(lang, 'memoryTileLabel')}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`
+        : `${t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 })}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`;
+
+    const status = evaluateLineStatus(this.grid, this.targetBits, tile, settings.solveMode);
+    const boardPx = this.cellSizePx * 10;
+
+    const colCluesHtml = tile.colClues
+      .map(
+        (clues, c) => `
+        <div class="clue-col ${status.colsComplete[c] ? 'clue-done' : ''}" data-clue-col="${c}">
+          ${clues.map((n) => `<span>${n}</span>`).join('')}
+        </div>
+      `,
+      )
+      .join('');
+
+    const rowCluesHtml = tile.rowClues
+      .map(
+        (clues, r) => `
+        <div class="clue-row ${status.rowsComplete[r] ? 'clue-done' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+          ${clues.map((n) => `<span>${n}</span>`).join('')}
+        </div>
+      `,
+      )
+      .join('');
+
+    let cellsHtml = '';
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        const val = this.grid[r]![c]!;
+        const cls = ['nono-cell'];
+        if (val === 1) cls.push('filled');
+        if (c === 4) cls.push('sep-right');
+        if (r === 4) cls.push('sep-bottom');
+        const key = `${r},${c}`;
+        if (this.conflictKeys.has(key)) cls.push('conflict-pulse');
+        if (this.hintKey === key) cls.push('hint-pulse');
+        cellsHtml += `<div class="${cls.join(' ')}" data-r="${r}" data-c="${c}">${val === 2 ? '×' : ''}</div>`;
+      }
+    }
+
+    this.root.innerHTML = `
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="btn-solve-back" aria-label="Back">←</button>
+        </div>
+        <div class="topbar-center">
+          <h1 class="screen-title">${escapeHtml(meta.title)}</h1>
+          <p class="screen-sub">${escapeHtml(tileSub)}</p>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn bordered" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">✦ ${escapeHtml(t(lang, 'btnHint'))}</button>
+          <button class="icon-btn bordered" id="btn-solve-settings" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+
+      <div class="solve-body">
+        <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>
+        <div class="board-shell">
+          <div class="stroke-pill" id="stroke-pill" style="display:none;"></div>
+          <div class="nono-layout" style="grid-template-columns: ${this.rowGutterPx}px ${boardPx}px; grid-template-rows: ${this.colHeaderPx}px ${boardPx}px;">
+            <div class="clue-corner">10×10</div>
+            <div style="display:grid; grid-template-columns: repeat(10, ${this.cellSizePx}px); height:${this.colHeaderPx}px;">
+              ${colCluesHtml}
+            </div>
+            <div style="display:flex; flex-direction:column;">
+              ${rowCluesHtml}
+            </div>
+            <div class="grid-cells-wrap" id="nono-grid-cells" style="width:${boardPx}px; height:${boardPx}px;">
+              ${cellsHtml}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="solve-toolbar" id="solve-toolbar">
+        <div class="tool-switch" role="group">
+          <button class="tool-switch-btn ${this.tool === 'fill' ? 'active' : ''}" id="btn-tool-fill">
+            ■ ${escapeHtml(t(lang, 'btnFill'))}
+          </button>
+          <button class="tool-switch-btn ${this.tool === 'cross' ? 'active' : ''}" id="btn-tool-cross">
+            × ${escapeHtml(t(lang, 'btnCross'))}
+          </button>
+        </div>
+        <div class="tool-actions-row">
+          <button class="tool-action-btn" id="btn-solve-undo" ${this.undoStack.length === 0 ? 'disabled' : ''}>
+            ↶ ${escapeHtml(t(lang, 'btnUndo'))}
+          </button>
+          <button class="tool-action-btn" id="btn-solve-clear">
+            ⌫ ${escapeHtml(t(lang, 'btnClear'))}
+          </button>
+          ${
+            settings.solveMode === 'pure'
+              ? `<button class="tool-action-btn" id="btn-solve-check">✓ ${escapeHtml(t(lang, 'btnSoftCheck'))}</button>`
+              : ''
+          }
+        </div>
+      </footer>
+    `;
+
+    this.root.querySelector('#btn-solve-back')?.addEventListener('click', () => {
+      if (this.phase === 'rinsing') return;
+      this.ctx.haptics.tapLight();
+      this.ctx.goBack();
+    });
+
+    this.root.querySelector('#btn-solve-hint')?.addEventListener('click', () => {
+      if (this.phase !== 'playing') return;
+      this.handleHint();
+    });
+
+    this.root.querySelector('#btn-solve-settings')?.addEventListener('click', () => {
+      if (this.phase === 'rinsing') return;
+      this.ctx.haptics.tapLight();
+      this.ctx.openSettings();
+    });
+
+    const gridEl = this.root.querySelector<HTMLElement>('#nono-grid-cells');
+    if (gridEl) {
+      gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
+      gridEl.addEventListener('pointerdown', this.handlePointerDown);
+    }
+
+    this.root.querySelector('#btn-tool-fill')?.addEventListener('click', () => {
+      this.ctx.audio.unlock();
+      this.ctx.haptics.tapLight();
+      this.tool = 'fill';
+      this.updateToolbarInPlace();
+    });
+
+    this.root.querySelector('#btn-tool-cross')?.addEventListener('click', () => {
+      this.ctx.audio.unlock();
+      this.ctx.haptics.tapLight();
+      this.tool = 'cross';
+      this.updateToolbarInPlace();
+    });
+
+    this.root.querySelector('#btn-solve-undo')?.addEventListener('click', () => this.handleUndo());
+    this.root.querySelector('#btn-solve-clear')?.addEventListener('click', () => this.handleClear());
+    this.root.querySelector('#btn-solve-check')?.addEventListener('click', () => this.handleSoftCheck());
+
+    if (this.phase === 'done') {
+      const wrap = this.root.querySelector<HTMLElement>('#nono-grid-cells');
+      if (wrap) {
+        const doneCanvas = document.createElement('canvas');
+        doneCanvas.className = 'rinse-overlay-canvas';
+        renderTileColorCanvas(doneCanvas, piece, tile, this.ctx.palette, this.cellSizePx);
+        wrap.appendChild(doneCanvas);
+      }
+      this.renderPostRinseToolbar();
+    }
+  }
+}

@@ -1,0 +1,309 @@
+import { t } from '../i18n/strings';
+import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
+import type { Language, PieceData } from '../types/portfolio';
+import type { SolveMode } from '../types/save';
+import { escapeHtml } from './html';
+import type { AppContext, AppRouter } from './router';
+
+export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop';
+  let confirmReset = false;
+  let closed = false;
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+  };
+
+  router.pushOverlay(close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+
+  const render = () => {
+    const settings = ctx.store.getState().settings;
+    const lang = settings.language;
+
+    backdrop.innerHTML = `
+      <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">${escapeHtml(t(lang, 'settingsTitle'))}</h2>
+          <button class="icon-btn" id="btn-settings-close" aria-label="${escapeHtml(t(lang, 'btnClose'))}">✕</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingLanguage'))}</p>
+          </div>
+          <div class="seg-pill" role="group">
+            <button data-lang="tr" class="${lang === 'tr' ? 'active' : ''}">TR</button>
+            <button data-lang="en" class="${lang === 'en' ? 'active' : ''}">EN</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingSound'))}</p>
+          </div>
+          <button class="toggle-switch ${settings.soundEnabled ? 'on' : ''}" id="toggle-sound" aria-pressed="${settings.soundEnabled}"></button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingBreeze'))}</p>
+          </div>
+          <button class="toggle-switch ${settings.breezeEnabled ? 'on' : ''}" id="toggle-breeze" aria-pressed="${settings.breezeEnabled}"></button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingHaptics'))}</p>
+          </div>
+          <button class="toggle-switch ${settings.hapticsEnabled ? 'on' : ''}" id="toggle-haptics" aria-pressed="${settings.hapticsEnabled}"></button>
+        </div>
+
+        <div class="setting-row stacked">
+          <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingSolveMode'))}</p>
+            <p class="setting-hint">${escapeHtml(t(lang, settings.solveMode === 'soft' ? 'solveModeSoftHint' : 'solveModePureHint'))}</p>
+          </div>
+          <div class="seg-pill full-width" role="group">
+            <button data-mode="soft" class="${settings.solveMode === 'soft' ? 'active' : ''}">${escapeHtml(t(lang, 'solveModeSoft'))}</button>
+            <button data-mode="pure" class="${settings.solveMode === 'pure' ? 'active' : ''}">${escapeHtml(t(lang, 'solveModePure'))}</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingAutoCross'))}</p>
+            <p class="setting-hint">${escapeHtml(t(lang, 'settingAutoCrossHint'))}</p>
+          </div>
+          <button class="toggle-switch ${settings.autoCross ? 'on' : ''}" id="toggle-autocross" aria-pressed="${settings.autoCross}"></button>
+        </div>
+
+        <div style="padding-top: 6px; display: flex; flex-direction: column; gap: 8px;">
+          ${
+            confirmReset
+              ? `
+                <button class="danger-btn" id="btn-reset-confirm">${escapeHtml(t(lang, 'settingResetConfirm'))}</button>
+                <button class="secondary-btn" id="btn-reset-cancel">${escapeHtml(t(lang, 'settingResetCancel'))}</button>
+              `
+              : `<button class="danger-btn" id="btn-reset-arm">${escapeHtml(t(lang, 'settingReset'))}</button>`
+          }
+        </div>
+      </div>
+    `;
+
+    backdrop.querySelector('#btn-settings-close')?.addEventListener('click', close);
+
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextLang = btn.dataset.lang as Language;
+        ctx.audio.unlock();
+        ctx.haptics.tapLight();
+        void ctx.store.updateSettings({ language: nextLang }).then(() => render());
+      });
+    });
+
+    backdrop.querySelector('#toggle-sound')?.addEventListener('click', () => {
+      const next = !ctx.store.getState().settings.soundEnabled;
+      ctx.haptics.tapLight();
+      void ctx.store.updateSettings({ soundEnabled: next }).then(() => {
+        const s = ctx.store.getState().settings;
+        ctx.audio.syncSettings({ soundEnabled: s.soundEnabled, breezeEnabled: s.breezeEnabled });
+        if (s.soundEnabled) ctx.audio.unlock();
+        render();
+      });
+    });
+
+    backdrop.querySelector('#toggle-breeze')?.addEventListener('click', () => {
+      const next = !ctx.store.getState().settings.breezeEnabled;
+      ctx.haptics.tapLight();
+      void ctx.store.updateSettings({ breezeEnabled: next }).then(() => {
+        const s = ctx.store.getState().settings;
+        ctx.audio.syncSettings({ soundEnabled: s.soundEnabled, breezeEnabled: s.breezeEnabled });
+        if (s.soundEnabled) ctx.audio.unlock();
+        render();
+      });
+    });
+
+    backdrop.querySelector('#toggle-haptics')?.addEventListener('click', () => {
+      const next = !ctx.store.getState().settings.hapticsEnabled;
+      ctx.haptics.setEnabled(next);
+      if (next) ctx.haptics.tapLight();
+      void ctx.store.updateSettings({ hapticsEnabled: next }).then(() => render());
+    });
+
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.mode as SolveMode;
+        ctx.haptics.tapLight();
+        void ctx.store.updateSettings({ solveMode: nextMode }).then(() => render());
+      });
+    });
+
+    backdrop.querySelector('#toggle-autocross')?.addEventListener('click', () => {
+      const next = !ctx.store.getState().settings.autoCross;
+      ctx.haptics.tapLight();
+      void ctx.store.updateSettings({ autoCross: next }).then(() => render());
+    });
+
+    backdrop.querySelector('#btn-reset-arm')?.addEventListener('click', () => {
+      confirmReset = true;
+      render();
+    });
+
+    backdrop.querySelector('#btn-reset-cancel')?.addEventListener('click', () => {
+      confirmReset = false;
+      render();
+    });
+
+    backdrop.querySelector('#btn-reset-confirm')?.addEventListener('click', () => {
+      void ctx.store.resetAllProgress().then(() => {
+        close();
+        ctx.navigate({ screen: 'home' });
+      });
+    });
+  };
+
+  render();
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openStoryDiscoverySheet(
+  ctx: AppContext,
+  router: AppRouter,
+  piece: PieceData,
+  storyIndices: number[],
+  onContinue: () => void,
+): void {
+  const lang = ctx.store.getState().settings.language;
+  const details = storyIndices
+    .map((idx) => piece.storyDetails[idx])
+    .filter((d): d is NonNullable<typeof d> => d !== undefined);
+  if (details.length === 0) {
+    onContinue();
+    return;
+  }
+
+  ctx.audio.playStoryDiscover();
+  ctx.haptics.success();
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop';
+  let closed = false;
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+    onContinue();
+  };
+
+  router.pushOverlay(close);
+
+  const itemsHtml = details
+    .map(
+      (d) => `
+      <div class="story-card-item">
+        <h4>${escapeHtml(d.label[lang])}</h4>
+        <p>${escapeHtml(d.description[lang])}</p>
+      </div>
+    `,
+    )
+    .join('');
+
+  backdrop.innerHTML = `
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <p class="ceremony-kicker" style="text-align:center;">${escapeHtml(t(lang, 'storyDiscoveredHeading'))}</p>
+      <div class="story-crop-stage">
+        <canvas id="story-crop-canvas" class="pixel-canvas"></canvas>
+      </div>
+      ${itemsHtml}
+      <button class="primary-btn accent" id="btn-story-continue">${escapeHtml(t(lang, 'btnContinueFlow'))}</button>
+    </div>
+  `;
+
+  const cropCanvas = backdrop.querySelector<HTMLCanvasElement>('#story-crop-canvas');
+  if (cropCanvas) {
+    const combinedTiles = Array.from(new Set(details.flatMap((d) => d.tiles)));
+    const rec = ctx.store.getState().pieces[piece.id];
+    const revealedSet = new Set<number>([...(rec?.solvedTiles ?? []), ...combinedTiles]);
+    renderStoryCropCanvas(cropCanvas, piece, combinedTiles, ctx.palette, 176, revealedSet);
+  }
+
+  backdrop.querySelector('#btn-story-continue')?.addEventListener('click', close);
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openPieceHangModal(
+  ctx: AppContext,
+  router: AppRouter,
+  piece: PieceData,
+  onHang: () => void,
+): void {
+  const lang = ctx.store.getState().settings.language;
+  ctx.audio.playPieceHang();
+  ctx.haptics.success();
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop centered';
+  let closed = false;
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+    onHang();
+  };
+
+  router.pushOverlay(close);
+
+  const kicker =
+    piece.kind === 'memory'
+      ? t(lang, 'memoryCompleteKicker')
+      : t(lang, 'pieceCompleteKicker');
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card" role="dialog" aria-modal="true">
+      <p class="ceremony-kicker">${escapeHtml(kicker)}</p>
+      <h2 class="ceremony-title">${escapeHtml(piece.title[lang])}</h2>
+      <p class="ceremony-subtitle">${escapeHtml(piece.subtitle[lang])}</p>
+      <div class="ceremony-hang-stage">
+        <div class="ceremony-sway">
+          <canvas id="ceremony-canvas" class="pixel-canvas"></canvas>
+        </div>
+      </div>
+      <div class="hem-ticket-card" style="width:100%;text-align:left;">
+        <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
+        <p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>
+      </div>
+      <button class="primary-btn sage" id="btn-hang-done">${escapeHtml(t(lang, 'btnHangOnLine'))}</button>
+    </div>
+  `;
+
+  const canvas = backdrop.querySelector<HTMLCanvasElement>('#ceremony-canvas');
+  if (canvas) {
+    const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
+    const scale = piece.kind === 'memory' ? 12 : Math.max(2, Math.floor(170 / maxDim));
+    renderTextileCanvas(canvas, piece, ctx.palette, {
+      scale,
+      solvedTiles: new Set(piece.tiles.map((ti) => ti.index)),
+      forceFullColor: true,
+      seamlessIfComplete: true,
+      transparentCutout: true,
+    });
+    canvas.style.width = `${piece.dimensions.width * scale}px`;
+    canvas.style.height = `${piece.dimensions.height * scale}px`;
+  }
+
+  backdrop.querySelector('#btn-hang-done')?.addEventListener('click', close);
+  ctx.overlayRoot.appendChild(backdrop);
+}

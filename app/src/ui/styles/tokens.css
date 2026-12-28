@@ -1,0 +1,46 @@
+:root {
+  /* Classic Wool (Klasik Yün) Core Palette Tokens */
+  --bg-outer: #e5ddce;
+  --bg-linen: #efe9dd;
+  --surface: #faf6ee;
+  --surface-alt: #f3ede2;
+  --well: #e5dccb;
+  --seam: #d5cab6;
+  --seam-strong: #b8aa92;
+
+  --ink: #1e242b;
+  --muted: #5b636b;
+  --slate: #283d4f;
+  --slate-mist: #4a647a;
+  --madder: #a83c2c;
+  --madder-deep: #6e221b;
+  --ochre: #d49e46;
+  --ochre-burnished: #a67028;
+  --sage: #566d64;
+  --pine: #354942;
+  --ivory: #f4ede0;
+  --wood: #9e7b56;
+
+  /* Monochrome 10x10 Solve Surface */
+  --mono-filled: #232629;
+  --mono-empty: #e3dccd;
+  --mono-ground: #f5f0e6;
+  --mono-cutout: #d2c7b3;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Safe-area & layout */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-soft: 0 10px 28px rgba(30, 36, 43, 0.10);
+  --shadow-sheet: 0 -8px 30px rgba(30, 36, 43, 0.16);
+}
