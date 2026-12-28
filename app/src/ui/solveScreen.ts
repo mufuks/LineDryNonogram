@@ -169,11 +169,29 @@ export class SolveScreen implements ScreenView {
   private recomputeBoardSizing(): void {
     if (!this.root || this.phase === 'rinsing') return;
     const rect = this.root.getBoundingClientRect();
-    const availW = Math.max(300, (rect.width || 393) - 26);
-    const availH = Math.max(300, (rect.height || 851) - 258);
+    const availW = Math.max(300, (rect.width || 393) - 18);
+    const availH = Math.max(300, (rect.height || 851) - 248);
 
-    const rowGutter = availW < 340 ? 54 : 60;
-    const colHeader = availH < 420 ? 68 : 74;
+    const maxRowClues = this.tile
+      ? Math.max(1, ...this.tile.rowClues.map((c) => c.length))
+      : 3;
+    const maxColClues = this.tile
+      ? Math.max(1, ...this.tile.colClues.map((c) => c.length))
+      : 3;
+
+    const rowGutter =
+      maxRowClues >= 5
+        ? availW < 340
+          ? 60
+          : 65
+        : maxRowClues === 4
+          ? availW < 340
+            ? 54
+            : 58
+          : availW < 340
+            ? 48
+            : 52;
+    const colHeader = Math.max(62, maxColClues >= 5 ? (availH < 420 ? 68 : 74) : 64);
     const maxCellW = Math.floor((availW - rowGutter) / 10);
     const maxCellH = Math.floor((availH - colHeader) / 10);
     const nextCell = Math.max(24, Math.min(35, maxCellW, maxCellH));
@@ -688,10 +706,19 @@ export class SolveScreen implements ScreenView {
 
     const pill = this.root.querySelector<HTMLElement>('#stroke-pill');
     if (pill) {
-      const len = this.strokeVisited.size;
-      if (this.activePointerId !== null && len >= 2) {
-        pill.style.display = 'block';
-        pill.textContent = String(len);
+      const span =
+        this.lockedAxis === 'row'
+          ? Math.abs(this.lastC - this.anchorC) + 1
+          : this.lockedAxis === 'col'
+            ? Math.abs(this.lastR - this.anchorR) + 1
+            : this.strokeVisited.size;
+      if (this.activePointerId !== null && span >= 2 && activeC >= 0) {
+        const rawLeft = Math.round(this.rowGutterPx + 6 + (activeC + 0.5) * this.cellSizePx);
+        const maxLeft = this.rowGutterPx + this.cellSizePx * 10 - 18;
+        const clampedLeft = Math.max(44, Math.min(maxLeft, rawLeft));
+        pill.style.display = 'inline-flex';
+        pill.style.left = `${clampedLeft}px`;
+        pill.textContent = String(span);
       } else {
         pill.style.display = 'none';
       }
@@ -828,7 +855,7 @@ export class SolveScreen implements ScreenView {
         const rowComplete = Boolean(status.rowsComplete[r]);
         const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
         return `
-        <div class="clue-row ${rowComplete ? 'clue-done' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
       `;

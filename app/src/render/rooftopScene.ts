@@ -12,13 +12,29 @@ interface RooftopArtAssets {
   panorama: HTMLImageElement | null;
   antennaBird: HTMLImageElement | null;
   antennaPlain: HTMLImageElement | null;
+  poleIron: HTMLImageElement | null;
+  poleWood: HTMLImageElement | null;
   clothespin: HTMLImageElement | null;
   lockedBundle: HTMLImageElement | null;
 }
 
+type PoleStyle = 'antenna-bird' | 'antenna-plain' | 'pole-iron' | 'pole-wood';
+
+interface PoleConfig {
+  style: PoleStyle;
+  flipX: boolean;
+}
+
 const SLOT_SPACING = 152;
-const ANTENNA_MAST_X_RATIO = 0.448;
-const ANTENNA_WIRE_Y_RATIO = 0.235;
+const POLE_SPECS: Record<
+  PoleStyle,
+  { mastXRatio: number; wireYRatio: number; needsBaseFlange: boolean }
+> = {
+  'antenna-bird': { mastXRatio: 0.448, wireYRatio: 0.235, needsBaseFlange: true },
+  'antenna-plain': { mastXRatio: 0.448, wireYRatio: 0.235, needsBaseFlange: true },
+  'pole-iron': { mastXRatio: 0.512, wireYRatio: 0.205, needsBaseFlange: false },
+  'pole-wood': { mastXRatio: 0.488, wireYRatio: 0.25, needsBaseFlange: false },
+};
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -87,6 +103,8 @@ export class RooftopScene {
     panorama: null,
     antennaBird: null,
     antennaPlain: null,
+    poleIron: null,
+    poleWood: null,
     clothespin: null,
     lockedBundle: null,
   };
@@ -131,6 +149,12 @@ export class RooftopScene {
     });
     loadImage('./art/antenna-plain.png', (img) => {
       this.art.antennaPlain = img;
+    });
+    loadImage('./art/pole-iron-post.png', (img) => {
+      this.art.poleIron = img;
+    });
+    loadImage('./art/pole-wood-post.png', (img) => {
+      this.art.poleWood = img;
     });
     loadImage('./art/clothespin.png', (img) => {
       this.art.clothespin = img;
@@ -440,15 +464,15 @@ export class RooftopScene {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // 2. Bent aluminum TV antennas (Ghibli gouache sprites anchored cleanly behind the stone parapet lip)
+    // 2. Varied Mediterranean rooftop poles & TV antennas anchored onto the stone parapet
     const parapetAnchorY = Math.round(h * 0.945);
-    const lineBaseY = Math.round(h * 0.22);
+    const lineBaseY = Math.round(h * 0.27);
     const centerScreenX = w * 0.5;
     for (let pIdx = 0; pIdx < this.poleSlots.length; pIdx++) {
       const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - this.scrollX;
       if (postX < -130 || postX > w + 130) continue;
-      const isHeroPole = pIdx === 0 || pIdx === this.poleSlots.length - 1;
-      this.drawTvAntennaPole(ctx, postX, lineBaseY, parapetAnchorY, isHeroPole);
+      const poleConfig = this.getPoleConfig(pIdx, this.poleSlots.length);
+      this.drawRooftopPole(ctx, postX, lineBaseY, parapetAnchorY, poleConfig);
     }
 
     // 3. Natural twisted clothesline cord anchored directly between antenna poles
@@ -576,32 +600,114 @@ export class RooftopScene {
     return baseY;
   }
 
-  private drawTvAntennaPole(
+  private getPoleConfig(pIdx: number, totalPoles: number): PoleConfig {
+    if (pIdx === 0) return { style: 'antenna-bird', flipX: false };
+    if (pIdx === totalPoles - 1) return { style: 'antenna-bird', flipX: true };
+
+    const intermediateOrder: PoleConfig[] = [
+      { style: 'pole-iron', flipX: false },
+      { style: 'pole-wood', flipX: false },
+      { style: 'antenna-plain', flipX: true },
+      { style: 'pole-iron', flipX: true },
+      { style: 'pole-wood', flipX: true },
+      { style: 'antenna-plain', flipX: false },
+    ];
+    return intermediateOrder[(pIdx - 1) % intermediateOrder.length]!;
+  }
+
+  private getPoleSprite(style: PoleStyle): HTMLImageElement | null {
+    switch (style) {
+      case 'antenna-bird':
+        return this.art.antennaBird ?? this.art.antennaPlain;
+      case 'antenna-plain':
+        return this.art.antennaPlain ?? this.art.antennaBird;
+      case 'pole-iron':
+        return this.art.poleIron ?? this.art.antennaPlain;
+      case 'pole-wood':
+        return this.art.poleWood ?? this.art.antennaPlain;
+    }
+  }
+
+  private drawRooftopPole(
     ctx: CanvasRenderingContext2D,
     x: number,
     wireY: number,
     parapetAnchorY: number,
-    withBird: boolean,
+    config: PoleConfig,
   ): void {
-    const sprite = withBird
-      ? (this.art.antennaBird ?? this.art.antennaPlain)
-      : (this.art.antennaPlain ?? this.art.antennaBird);
+    const sprite = this.getPoleSprite(config.style);
+    const spec = POLE_SPECS[config.style];
 
     if (sprite && sprite.naturalWidth > 0) {
-      // Align wire attachment ratio (~23.5% from top) to wireY and mount mast solidly into the stone parapet
-      const mastHeight = Math.round((parapetAnchorY - wireY) / (1 - ANTENNA_WIRE_Y_RATIO));
+      const idealHeight = Math.round((parapetAnchorY - wireY) / (1 - spec.wireYRatio));
+      const maxHeightForHeadroom = Math.round((wireY - 16) / spec.wireYRatio);
+      const mastHeight = Math.max(160, Math.min(idealHeight, maxHeightForHeadroom));
       const mastWidth = Math.round(mastHeight * (sprite.naturalWidth / sprite.naturalHeight));
-      const drawX = Math.round(x - mastWidth * ANTENNA_MAST_X_RATIO);
-      const drawY = Math.round(wireY - mastHeight * ANTENNA_WIRE_Y_RATIO);
+      const localDrawX = Math.round(-mastWidth * spec.mastXRatio);
+      const drawY = Math.round(wireY - mastHeight * spec.wireYRatio);
+      const mastBottomY = drawY + mastHeight;
+
+      // Ground contact shadow on the stone parapet
+      ctx.fillStyle = 'rgba(58, 45, 40, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(x, parapetAnchorY - 1, spec.needsBaseFlange ? 12 : 13, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(x, 0);
+      if (config.flipX) {
+        ctx.scale(-1, 1);
+      }
+
+      // Clip feathered bottom tip of TV antenna masts cleanly at the mounting collar
+      if (spec.needsBaseFlange) {
+        ctx.beginPath();
+        ctx.rect(localDrawX - 4, 0, mastWidth + 8, parapetAnchorY - 1);
+        ctx.clip();
+      }
+
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(sprite, drawX, drawY, mastWidth, mastHeight);
+      ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
 
-      // Subtle weathered iron bracket shadow where mast meets stone parapet
-      ctx.fillStyle = 'rgba(58, 45, 40, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(x, parapetAnchorY - 2, 10, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // If clamped for top headroom on short viewports, extend pole shaft smoothly down to parapetAnchorY
+      if (mastBottomY < parapetAnchorY) {
+        const isWood = config.style === 'pole-wood';
+        const shaftW = Math.max(5, Math.round(mastWidth * (isWood ? 0.14 : 0.052)));
+        ctx.fillStyle = isWood ? '#9c8568' : '#73828e';
+        ctx.fillRect(Math.round(-shaftW / 2), mastBottomY - 3, shaftW, parapetAnchorY - mastBottomY + 4);
+        ctx.fillStyle = isWood ? '#705d47' : '#4e5963';
+        ctx.fillRect(
+          Math.round(shaftW * 0.15),
+          mastBottomY - 3,
+          Math.max(1, Math.round(shaftW * 0.35)),
+          parapetAnchorY - mastBottomY + 4,
+        );
+      }
+      ctx.restore();
+
+      // Bolted weathered iron parapet flange for TV antenna masts so base sits solidly on stone
+      if (spec.needsBaseFlange) {
+        ctx.save();
+        ctx.fillStyle = '#55616b';
+        ctx.strokeStyle = '#3a3530';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(x, parapetAnchorY - 2, 11.5, 3.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#7c8b96';
+        ctx.beginPath();
+        ctx.ellipse(x, parapetAnchorY - 3.2, 8.8, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Collar sleeve gripping the mast
+        ctx.fillStyle = '#657480';
+        ctx.fillRect(x - 5.5, parapetAnchorY - 9, 11, 6);
+        ctx.strokeRect(x - 5.5, parapetAnchorY - 9, 11, 6);
+        ctx.restore();
+      }
       return;
     }
 

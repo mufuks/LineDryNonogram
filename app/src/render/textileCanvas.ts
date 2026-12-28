@@ -5,6 +5,7 @@ export interface TextileRenderOptions {
   solvedTiles: ReadonlySet<number>;
   draftTiles?: ReadonlySet<number>;
   highlightedTiles?: ReadonlySet<number>;
+  recommendedTile?: number | null;
   forceFullColor?: boolean;
   seamlessIfComplete?: boolean;
   transparentCutout?: boolean;
@@ -125,6 +126,46 @@ export function renderTextileCanvas(
     }
   }
 
+  // Gentle inviting corner frame on the recommended next unsolved tile
+  if (
+    options.recommendedTile !== undefined &&
+    options.recommendedTile !== null &&
+    !options.solvedTiles.has(options.recommendedTile)
+  ) {
+    const recTile = piece.tiles[options.recommendedTile];
+    if (recTile) {
+      const px = recTile.tx * 10 * scale;
+      const py = recTile.ty * 10 * scale;
+      const tilePx = 10 * scale;
+
+      ctx.fillStyle = 'rgba(212, 158, 70, 0.14)';
+      ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+
+      ctx.strokeStyle = 'rgba(168, 60, 44, 0.72)';
+      ctx.lineWidth = Math.max(1.5, Math.round(scale * 0.32));
+      const leg = Math.max(6, Math.round(tilePx * 0.24));
+      const pad = 2;
+      ctx.beginPath();
+      // Top-left corner bracket
+      ctx.moveTo(px + pad, py + pad + leg);
+      ctx.lineTo(px + pad, py + pad);
+      ctx.lineTo(px + pad + leg, py + pad);
+      // Top-right corner bracket
+      ctx.moveTo(px + tilePx - pad - leg, py + pad);
+      ctx.lineTo(px + tilePx - pad, py + pad);
+      ctx.lineTo(px + tilePx - pad, py + pad + leg);
+      // Bottom-left corner bracket
+      ctx.moveTo(px + pad, py + tilePx - pad - leg);
+      ctx.lineTo(px + pad, py + tilePx - pad);
+      ctx.lineTo(px + pad + leg, py + tilePx - pad);
+      // Bottom-right corner bracket
+      ctx.moveTo(px + tilePx - pad - leg, py + tilePx - pad);
+      ctx.lineTo(px + tilePx - pad, py + tilePx - pad);
+      ctx.lineTo(px + tilePx - pad, py + tilePx - pad - leg);
+      ctx.stroke();
+    }
+  }
+
   // Highlight discovered living-detail story tiles when selected
   if (options.highlightedTiles && options.highlightedTiles.size > 0) {
     for (const tileIdx of options.highlightedTiles) {
@@ -233,8 +274,26 @@ export function renderStoryCropCanvas(
           for (let c = 0; c < 10; c++) {
             const ch = rowStr[x0 + c] ?? 'X';
             const hex = getColorHex(palette, ch, false) ?? palette.monochromeSurface.cutout;
+            const cellX = localPxX + c * scale;
+            const cellY = localPxY + r * scale;
             ctx.fillStyle = hex;
-            ctx.fillRect(localPxX + c * scale, localPxY + r * scale, scale, scale);
+            ctx.fillRect(cellX, cellY, scale, scale);
+
+            // Tactile woven wool yarn grain on zoomed story discovery previews
+            if (scale >= 6) {
+              const warp = (r + c) % 2 === 0;
+              ctx.fillStyle = warp ? 'rgba(255, 250, 240, 0.13)' : 'rgba(255, 250, 240, 0.06)';
+              ctx.fillRect(cellX, cellY, scale, Math.max(1, Math.floor(scale * 0.2)));
+              ctx.fillStyle = warp ? 'rgba(36, 26, 20, 0.09)' : 'rgba(36, 26, 20, 0.15)';
+              ctx.fillRect(
+                cellX,
+                cellY + scale - Math.max(1, Math.floor(scale * 0.2)),
+                scale,
+                Math.max(1, Math.floor(scale * 0.2)),
+              );
+              ctx.fillStyle = 'rgba(36, 26, 20, 0.08)';
+              ctx.fillRect(cellX + scale - 1, cellY, 1, scale);
+            }
           }
         }
       } else {

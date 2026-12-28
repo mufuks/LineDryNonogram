@@ -129,6 +129,15 @@ export class PieceScreen implements ScreenView {
       highlightedSet.add(this.selectedSolvedTile);
     }
 
+    const recommendedTile =
+      !isMemory &&
+      !isCompleted &&
+      this.timelapseCount === null &&
+      this.activeStoryIdx === null &&
+      this.selectedSolvedTile === null
+        ? pickNextUnsolvedTile(this.piece, rec)
+        : null;
+
     const fitScale = isMemory
       ? 20
       : this.piece.dimensions.width >= 60
@@ -143,6 +152,7 @@ export class PieceScreen implements ScreenView {
       solvedTiles: solvedSet,
       draftTiles: this.timelapseCount !== null ? undefined : draftSet,
       highlightedTiles: highlightedSet,
+      recommendedTile,
       forceFullColor: false,
       seamlessIfComplete: true,
     });
@@ -286,10 +296,14 @@ export class PieceScreen implements ScreenView {
               !isMemory
                 ? `<div class="tile-hit-grid" id="piece-tile-grid" style="grid-template-columns: repeat(${piece.dimensions.tileCols}, 1fr); grid-template-rows: repeat(${piece.dimensions.tileRows}, 1fr);">
                     ${piece.tiles
-                      .map(
-                        (ti) =>
-                          `<button class="tile-hit-btn" data-tidx="${ti.index}" aria-label="${escapeHtml(t(lang, 'tileCoord', { col: ti.tx + 1, row: ti.ty + 1 }))}"></button>`,
-                      )
+                      .map((ti) => {
+                        const isRec =
+                          !isCompleted &&
+                          this.activeStoryIdx === null &&
+                          this.selectedSolvedTile === null &&
+                          nextTile === ti.index;
+                        return `<button class="tile-hit-btn${isRec ? ' recommended' : ''}" data-tidx="${ti.index}" aria-label="${escapeHtml(t(lang, 'tileCoord', { col: ti.tx + 1, row: ti.ty + 1 }))}"></button>`;
+                      })
                       .join('')}
                   </div>`
                 : ''

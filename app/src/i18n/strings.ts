@@ -4,7 +4,7 @@ const STRINGS = {
   en: {
     appName: 'Line Dry',
     appFullTitle: 'Line Dry: Nonogram',
-    seasonProgressPill: '{pieces}/{totalPieces} pcs · {tiles}/{totalTiles}',
+    seasonProgressPill: '{pieces}/{totalPieces} pcs · {tiles}/{totalTiles} tiles',
     rooftopSubtitle: 'Season 1 · Rooftop Line',
     lockedBundleTitle: 'Unclaimed Bundle #{order}',
     lockedBundleSubtitle: 'Unlocks after the previous piece',
@@ -79,7 +79,7 @@ const STRINGS = {
   tr: {
     appName: 'Line Dry',
     appFullTitle: 'Line Dry: Nonogram',
-    seasonProgressPill: '{pieces}/{totalPieces} parça · {tiles}/{totalTiles}',
+    seasonProgressPill: '{pieces}/{totalPieces} parça · {tiles}/{totalTiles} kare',
     rooftopSubtitle: 'Sezon 1 · Çatı İpi',
     lockedBundleTitle: 'Bekleyen Bohça #{order}',
     lockedBundleSubtitle: 'Önceki parça tamamlanınca açılır',

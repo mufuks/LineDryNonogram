@@ -196,19 +196,20 @@ button {
 
 .icon-btn.hidden-soft {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
 .progress-pill {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--slate);
   background: rgba(250, 246, 238, 0.92);
   border: 1px solid var(--seam);
   border-radius: 999px;
-  padding: 6px 11px;
+  padding: 5px 10px;
   white-space: nowrap;
 }
 
@@ -327,17 +328,31 @@ button {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+  gap: 2px;
+  padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(250, 246, 238, 0.78);
-  border: 1px solid rgba(184, 170, 146, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  pointer-events: none;
+  background: rgba(250, 246, 238, 0.84);
+  border: 1px solid rgba(184, 170, 146, 0.58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  pointer-events: auto;
+  z-index: 6;
 }
 
 .home-dot {
+  position: relative;
+  width: 11px;
+  height: 18px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  cursor: pointer;
+}
+
+.home-dot::after {
+  content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -345,11 +360,11 @@ button {
   transition: transform 150ms ease, background 150ms ease;
 }
 
-.home-dot.done {
+.home-dot.done::after {
   background: var(--sage);
 }
 
-.home-dot.active {
+.home-dot.active::after {
   background: var(--madder);
   transform: scale(1.45);
 }
@@ -432,6 +447,30 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 123, 86, 0.32) transparent;
+}
+
+.piece-body::-webkit-scrollbar,
+.textile-well::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.piece-body::-webkit-scrollbar-track,
+.textile-well::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.piece-body::-webkit-scrollbar-thumb,
+.textile-well::-webkit-scrollbar-thumb {
+  background: rgba(158, 123, 86, 0.34);
+  border-radius: 999px;
+}
+
+.piece-body::-webkit-scrollbar-corner,
+.textile-well::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .textile-well {
@@ -445,6 +484,8 @@ button {
   min-height: 220px;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(158, 123, 86, 0.32) transparent;
 }
 
 .textile-stage {
@@ -479,6 +520,21 @@ button {
 
 .tile-hit-btn:active {
   background: rgba(212, 158, 70, 0.22);
+}
+
+.tile-hit-btn.recommended {
+  animation: gentleInvitePulse 2.6s ease-in-out infinite;
+}
+
+@keyframes gentleInvitePulse {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(168, 60, 44, 0.22); }
+  50% { box-shadow: inset 0 0 0 2.5px rgba(212, 158, 70, 0.65); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-hit-btn.recommended {
+    animation: none;
+  }
 }
 
 .story-bar {
@@ -607,7 +663,7 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4px 6px;
+  padding: 4px 4px;
   gap: 6px;
   position: relative;
 }
@@ -633,7 +689,7 @@ button {
   background: rgba(248, 243, 233, 0.95);
   border: 1px solid rgba(184, 170, 146, 0.85);
   border-radius: 16px;
-  padding: 7px;
+  padding: 6px 5px;
   box-shadow: 0 12px 32px rgba(58, 45, 40, 0.16), 0 2px 6px rgba(58, 45, 40, 0.08);
   touch-action: none;
 }
@@ -711,7 +767,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 3.5px;
   padding-right: 5px;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -721,6 +777,12 @@ button {
   color: var(--ink);
   border-radius: 4px 0 0 4px;
   transition: opacity 140ms ease, background 80ms ease;
+}
+
+.clue-row.dense {
+  gap: 2.5px;
+  padding-right: 4px;
+  font-size: 11px;
 }
 
 .clue-num {
@@ -736,7 +798,8 @@ button {
 }
 
 .clue-active {
-  background: rgba(212, 158, 70, 0.20);
+  background: rgba(212, 158, 70, 0.28);
+  color: var(--madder-deep);
 }
 
 .grid-cells-wrap {
@@ -784,16 +847,26 @@ button {
 }
 
 .nono-cell.crosshair {
-  box-shadow: inset 0 0 0 99px rgba(212, 158, 70, 0.14);
+  box-shadow: inset 0 0 0 99px rgba(212, 158, 70, 0.18);
 }
 
 .nono-cell.filled {
   background: var(--mono-filled);
   color: transparent;
+  border-right-color: rgba(244, 237, 224, 0.13);
+  border-bottom-color: rgba(244, 237, 224, 0.13);
+}
+
+.nono-cell.filled.sep-right {
+  border-right-color: rgba(244, 237, 224, 0.36);
+}
+
+.nono-cell.filled.sep-bottom {
+  border-bottom-color: rgba(244, 237, 224, 0.36);
 }
 
 .nono-cell.filled.crosshair {
-  box-shadow: inset 0 0 0 2px rgba(212, 158, 70, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(212, 158, 70, 0.65);
 }
 
 .nono-cell.auto-crossed {
@@ -836,19 +909,25 @@ button {
 
 .stroke-pill {
   position: absolute;
-  top: -16px;
+  top: -15px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--slate);
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  background: var(--madder);
   color: var(--ivory);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 9px;
+  border: 1.5px solid var(--surface);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 2px 9px;
   border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(30, 36, 43, 0.22);
+  box-shadow: 0 4px 12px rgba(58, 45, 40, 0.28);
   pointer-events: none;
   z-index: 25;
+  transition: left 60ms linear;
 }
 
 /* Bottom Thumb Toolbar */
@@ -893,8 +972,16 @@ button {
   box-shadow: 0 3px 10px rgba(40, 61, 79, 0.22);
 }
 
+.tool-switch-btn .ui-icon-lg {
+  padding: 2px;
+  border-radius: 7px;
+  transition: background 140ms ease;
+}
+
 .tool-switch-btn.active .ui-icon-lg {
-  filter: drop-shadow(0 0 2.5px rgba(244, 237, 224, 0.58)) drop-shadow(0 1px 2px rgba(30, 36, 43, 0.3));
+  background: rgba(244, 237, 224, 0.92);
+  box-shadow: 0 1px 3px rgba(30, 36, 43, 0.25);
+  filter: none;
 }
 
 .tool-actions-row {

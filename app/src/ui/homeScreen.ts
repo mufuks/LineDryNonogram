@@ -187,9 +187,21 @@ export class HomeScreen implements ScreenView {
           const cls = ['home-dot'];
           if (acc === 'completed') cls.push('done');
           if (entry.id === this.focusedPieceId) cls.push('active');
-          return `<span class="${cls.join(' ')}"></span>`;
+          return `<button type="button" class="${cls.join(' ')}" data-dot-piece="${escapeHtml(entry.id)}" aria-label="#${entry.orderIndex}"></button>`;
         })
         .join('');
+
+      dotsEl.querySelectorAll<HTMLButtonElement>('[data-dot-piece]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pieceId = btn.dataset.dotPiece;
+          if (!pieceId || pieceId === this.focusedPieceId) return;
+          this.ctx.audio.unlock();
+          this.ctx.haptics.tapLight();
+          this.focusedPieceId = pieceId;
+          this.scene?.scrollToPiece(pieceId, false);
+          this.renderChrome();
+        });
+      });
     }
 
     const entry: ManifestPieceEntry | undefined =
