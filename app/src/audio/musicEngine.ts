@@ -11,6 +11,7 @@ export interface AudioFileMusicConfig {
   rooftopUrl: string;
   solveUrl?: string;
   fetchFn?: typeof fetch;
+  fallbackBackend?: MusicBackend;
 }
 
 interface ChordVoicing {
@@ -86,6 +87,12 @@ const PULSE_ACCENTS_B = [0.85, 0.54, 0.44, 0.82, 0.5, 0.74, 0.4, 0.66] as const;
 const SCENE_PARAMS: Record<MusicScene, { cutoffHz: number; gain: number }> = {
   rooftop: { cutoffHz: 2600, gain: 0.24 },
   solve: { cutoffHz: 1450, gain: 0.155 },
+};
+
+// Studio-mastered acoustic audio tracks keep full air on the rooftop and soften gently while solving
+const FILE_SCENE_PARAMS: Record<MusicScene, { cutoffHz: number; gain: number }> = {
+  rooftop: { cutoffHz: 18000, gain: 0.42 },
+  solve: { cutoffHz: 4600, gain: 0.28 },
 };
 
 function isContextClosed(ctx: AudioContext): boolean {
@@ -665,6 +672,7 @@ export class AudioFileMusicBackend implements MusicBackend {
   private masterGain: GainNode | null = null;
   private activeUrl: string | null = null;
   private loadingUrl: string | null = null;
+  private usingFallback = false;
   private scene: MusicScene = 'rooftop';
   private activeToken = 0;
   private teardownTimer: ReturnType<typeof setTimeout> | null = null;
@@ -685,12 +693,18 @@ export class AudioFileMusicBackend implements MusicBackend {
     const sameContext = this.ctx === ctx;
     const alreadyActiveOrLoading =
       sameContext &&
-      ((this.source !== null && this.activeUrl === url) || this.loadingUrl === url);
+      ((this.source !== null && this.activeUrl === url) ||
+        this.loadingUrl === url ||
+        this.usingFallback);
 
     if (alreadyActiveOrLoading) {
       if (this.scene !== scene) {
         this.scene = scene;
-        this.applySceneTargets();
+        if (this.usingFallback) {
+          this.config.fallbackBackend?.setScene(scene);
+        } else {
+          this.applySceneTargets();
+        }
       }
       return;
     }
@@ -707,6 +721,10 @@ export class AudioFileMusicBackend implements MusicBackend {
   setScene(scene: MusicScene): void {
     if (this.scene === scene) return;
     this.scene = scene;
+    if (this.usingFallback) {
+      this.config.fallbackBackend?.setScene(scene);
+      return;
+    }
     if (!this.ctx || !this.destination || this.ctx.state === 'closed') return;
     const nextUrl = this.resolveUrl(scene);
     const currentUrl = this.loadingUrl ?? this.activeUrl;
@@ -728,6 +746,10 @@ export class AudioFileMusicBackend implements MusicBackend {
   stop(fadeSec = 0.35): void {
     this.activeToken += 1;
     this.loadingUrl = null;
+    if (this.usingFallback) {
+      this.usingFallback = false;
+      this.config.fallbackBackend?.stop(fadeSec);
+    }
     if (fadeSec <= 0) {
       this.flushPendingTeardown();
     }
@@ -780,6 +802,7 @@ export class AudioFileMusicBackend implements MusicBackend {
     this.disposed = true;
     this.stop(0);
     this.flushPendingTeardown();
+    this.config.fallbackBackend?.dispose();
     this.bufferCache.clear();
   }
 
@@ -798,9 +821,17 @@ export class AudioFileMusicBackend implements MusicBackend {
   private applySceneTargets(): void {
     if (!this.ctx || !this.sceneFilter || !this.sceneGain || this.ctx.state === 'closed') return;
     const now = this.ctx.currentTime;
-    const target = SCENE_PARAMS[this.scene];
+    const target = FILE_SCENE_PARAMS[this.scene];
     this.sceneFilter.frequency.setTargetAtTime(target.cutoffHz, now, 0.28);
-    this.sceneGain.gain.setTargetAtTime(target.gain * 1.4, now, 0.28);
+    this.sceneGain.gain.setTargetAtTime(target.gain, now, 0.28);
+  }
+
+  private activateFallback(ctx: AudioContext, destination: AudioNode, token: number): void {
+    if (!this.config.fallbackBackend || this.disposed || token !== this.activeToken || isContextClosed(ctx)) {
+      return;
+    }
+    this.usingFallback = true;
+    this.config.fallbackBackend.start(ctx, destination, this.scene);
   }
 
   private async loadAndPlay(
@@ -815,10 +846,16 @@ export class AudioFileMusicBackend implements MusicBackend {
         const fetchImpl =
           this.config.fetchFn ??
           (typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null);
-        if (!fetchImpl) return;
+        if (!fetchImpl) {
+          this.activateFallback(ctx, destination, token);
+          return;
+        }
         const response = await fetchImpl(url);
         if (this.disposed || token !== this.activeToken || isContextClosed(ctx)) return;
-        if (!response.ok) return;
+        if (!response.ok) {
+          this.activateFallback(ctx, destination, token);
+          return;
+        }
         const raw = await response.arrayBuffer();
         if (this.disposed || token !== this.activeToken || isContextClosed(ctx)) return;
         buffer = await ctx.decodeAudioData(raw);
@@ -833,13 +870,14 @@ export class AudioFileMusicBackend implements MusicBackend {
       src.buffer = buffer;
       src.loop = true;
 
+      const target = FILE_SCENE_PARAMS[this.scene];
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(SCENE_PARAMS[this.scene].cutoffHz, now);
+      filter.frequency.setValueAtTime(target.cutoffHz, now);
       filter.Q.setValueAtTime(0.65, now);
 
       const sGain = ctx.createGain();
-      sGain.gain.setValueAtTime(SCENE_PARAMS[this.scene].gain * 1.4, now);
+      sGain.gain.setValueAtTime(target.gain, now);
 
       const mGain = ctx.createGain();
       mGain.gain.setValueAtTime(0.0001, now);
@@ -857,7 +895,8 @@ export class AudioFileMusicBackend implements MusicBackend {
       this.masterGain = mGain;
       this.activeUrl = url;
     } catch {
-      // Drop-in audio file failures must degrade silently without disrupting gameplay
+      // Drop-in audio file failures degrade cleanly to fallback or silence without disrupting gameplay
+      this.activateFallback(ctx, destination, token);
     } finally {
       if (token === this.activeToken) {
         this.loadingUrl = null;

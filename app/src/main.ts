@@ -15,6 +15,7 @@ import '@fontsource/nunito/latin-ext-800.css';
 import './ui/styles/tokens.css';
 import './ui/styles/app.css';
 import { Capacitor } from '@capacitor/core';
+import { AudioFileMusicBackend, GenerativeMusicBackend } from './audio/musicEngine';
 import { ProceduralAudioEngine } from './audio/proceduralAudio';
 import { PortfolioLoader } from './data/portfolioLoader';
 import { getActivePieceId } from './engine/progression';
@@ -86,6 +87,10 @@ async function bootstrap(): Promise<void> {
       soundEnabled: initialSave.settings.soundEnabled,
       breezeEnabled: initialSave.settings.breezeEnabled,
       musicEnabled: initialSave.settings.musicEnabled,
+      musicBackend: new AudioFileMusicBackend({
+        rooftopUrl: './audio/Terrace_at_Noon.mp3',
+        fallbackBackend: new GenerativeMusicBackend(),
+      }),
     });
 
     // Wake AudioContext cleanly on the very first touch/click/key gesture anywhere in the app

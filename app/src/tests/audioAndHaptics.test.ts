@@ -460,15 +460,33 @@ describe('hybrid thematic music backends', () => {
     const failingFetch = vi.fn(async () => {
       throw new Error('offline');
     });
+    const fallbackSpy: MusicBackend = {
+      start: vi.fn(),
+      setScene: vi.fn(),
+      stop: vi.fn(),
+      dispose: vi.fn(),
+    };
     const resilientBackend = new AudioFileMusicBackend({
       rooftopUrl: './audio/missing.ogg',
       fetchFn: failingFetch as unknown as typeof fetch,
+      fallbackBackend: fallbackSpy,
     });
     expect(() => {
       resilientBackend.start(fake.ctx, fake.ctx.destination, 'rooftop');
     }).not.toThrow();
-    await Promise.resolve();
+    await vi.waitFor(() => {
+      expect(fallbackSpy.start).toHaveBeenCalledWith(fake.ctx, fake.ctx.destination, 'rooftop');
+    });
+    resilientBackend.setScene('solve');
+    expect(fallbackSpy.setScene).toHaveBeenCalledWith('solve');
+    resilientBackend.stop(0.2);
+    expect(fallbackSpy.stop).toHaveBeenCalledWith(0.2);
     resilientBackend.dispose();
+    expect(fallbackSpy.dispose).toHaveBeenCalledTimes(1);
+
+    // Rooftop acoustic track keeps bright studio clarity (>= 12 kHz) and softens cleanly on solve
+    expect(fake.filterTargets.some((hz) => hz >= 12000)).toBe(true);
+
     fileBackend.dispose();
     racingBackend.dispose();
   });
