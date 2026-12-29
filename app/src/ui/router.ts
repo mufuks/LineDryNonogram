@@ -1,9 +1,16 @@
 import type { AudioEngine } from '../audio/audioEngine';
 import type { PortfolioLoader } from '../data/portfolioLoader';
 import type { HapticsService } from '../platform/haptics';
+import type { RewardedAdOutcome, RewardedAdService } from '../platform/rewardedAds';
 import type { GameStore } from '../state/gameStore';
 import type { ManifestData, PaletteData, PieceData } from '../types/portfolio';
 import type { RouteState } from '../types/save';
+
+export interface OutOfLivesOptions {
+  onRestart: () => void;
+  onBack: () => void;
+  onWatchAdContinue?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
+}
 
 export interface ScreenView {
   mount(container: HTMLElement): void;
@@ -17,6 +24,7 @@ export interface AppContext {
   store: GameStore;
   audio: AudioEngine;
   haptics: HapticsService;
+  ads: RewardedAdService;
   overlayRoot: HTMLElement;
   navigate(route: RouteState): void;
   goBack(): boolean;
@@ -24,6 +32,7 @@ export interface AppContext {
   openSettings(): void;
   openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
   openPieceHang(piece: PieceData, onHang: () => void): void;
+  openOutOfLives(options: OutOfLivesOptions): void;
 }
 
 export type ScreenFactory = (route: RouteState, ctx: AppContext) => ScreenView;

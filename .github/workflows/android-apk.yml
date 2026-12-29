@@ -81,6 +81,8 @@ jobs:
 
       - name: Run typecheck, unit tests & SW-free Capacitor build
         working-directory: app
+        env:
+          VITE_ADMOB_ANDROID_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_UNIT_ID }}
         run: |
           npm run typecheck
           npm test
@@ -113,6 +115,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           BUILD_AAB: ${{ inputs.build_aab }}
         run: |
           chmod +x ./gradlew
@@ -125,6 +128,8 @@ jobs:
       - name: Build Debug APK (Fallback when signing secrets absent)
         if: steps.sign.outputs.signed != 'true'
         working-directory: app/android
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
         run: |
           if [ "${{ inputs.build_aab }}" = "true" ]; then
             echo "::warning::Skipping .aab bundle because release signing secrets are not configured."

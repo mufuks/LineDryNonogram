@@ -41,7 +41,7 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
   it('round-trips valid SaveStateV1 through StorageAdapter', async () => {
     const adapter = createMemoryStorage();
     const state = createDefaultSaveState('tr');
-    state.settings.solveMode = 'pure';
+    state.settings.autoCross = false;
     state.pieces['runner-01'] = {
       checksum: runner01.checksum,
       solvedTiles: [0, 3],
@@ -55,7 +55,7 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
 
     expect(loaded.schemaVersion).toBe(1);
     expect(loaded.settings.language).toBe('tr');
-    expect(loaded.settings.solveMode).toBe('pure');
+    expect(loaded.settings.autoCross).toBe(false);
     expect(loaded.pieces['runner-01']?.solvedTiles).toEqual([0, 3]);
     expect(loaded.pieces['runner-01']?.drafts[2]).toHaveLength(100);
   });
@@ -203,5 +203,35 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     };
     expect(detectDeviceLanguage()).toBe('en');
     expect(resolveLanguage('auto')).toBe('en');
+  });
+
+  it('sanitizes and preserves in-progress tileMistakes (1..2) while stripping invalid or stale entries', () => {
+    const validDraft = '012'.repeat(33) + '0';
+    const reconciled = reconcilePieceRecord(runner01, {
+      checksum: runner01.checksum,
+      solvedTiles: [0],
+      discoveredStories: [],
+      completed: false,
+      drafts: { 2: validDraft },
+      tileMistakes: {
+        0: 2, // already solved -> strip
+        2: 2, // valid in-progress mistake count -> keep
+        3: 0, // < 1 -> strip
+        4: 3, // >= MAX_TILE_MISTAKES -> strip
+        99: 1, // out of bounds -> strip
+      },
+    });
+    expect(reconciled.tileMistakes).toEqual({ 2: 2 });
+
+    // Checksum mismatch clears both drafts and tileMistakes
+    const mismatched = reconcilePieceRecord(runner01, {
+      checksum: 'sha256:stale',
+      solvedTiles: [0],
+      discoveredStories: [],
+      completed: false,
+      drafts: { 2: validDraft },
+      tileMistakes: { 2: 2 },
+    });
+    expect(mismatched.tileMistakes).toBeUndefined();
   });
 });

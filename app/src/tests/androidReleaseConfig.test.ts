@@ -88,4 +88,32 @@ describe('Android release build & splash screen invariants', () => {
       mainActivity.indexOf('super.load()'),
     );
   });
+
+  it('configures AdMob APPLICATION_ID manifest placeholder, ProGuard keep, and non-hanging RewardedAd listeners', () => {
+    const manifest = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/AndroidManifest.xml'),
+      'utf-8',
+    );
+    const buildGradle = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/build.gradle'),
+      'utf-8',
+    );
+    const proguard = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/proguard-rules.pro'),
+      'utf-8',
+    );
+    const rewardedAds = fs.readFileSync(
+      path.join(APP_ROOT, 'src/platform/rewardedAds.ts'),
+      'utf-8',
+    );
+
+    expect(manifest).toContain('com.google.android.gms.ads.APPLICATION_ID');
+    expect(manifest).toContain('${admobAppId}');
+    expect(buildGradle).toContain('manifestPlaceholders = [admobAppId: admobAppId]');
+    expect(proguard).toContain('com.getcapacitor.community.admob.**');
+    // Must handle Dismissed & FailedToShow alongside Rewarded so early ad closes never hang
+    expect(rewardedAds).toContain('RewardAdPluginEvents.Rewarded');
+    expect(rewardedAds).toContain('RewardAdPluginEvents.Dismissed');
+    expect(rewardedAds).toContain('RewardAdPluginEvents.FailedToShow');
+  });
 });

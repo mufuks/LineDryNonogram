@@ -21,10 +21,16 @@ import { getActivePieceId } from './engine/progression';
 import { detectDeviceLanguage, resolveLanguage, t } from './i18n/strings';
 import { createHapticsService } from './platform/haptics';
 import { hideNativeSplash, initPlatformLifecycle } from './platform/lifecycle';
+import { createRewardedAdService } from './platform/rewardedAds';
 import { GameStore } from './state/gameStore';
 import { createPlatformStorageAdapter, loadSaveState } from './state/persistence';
 import { HomeScreen } from './ui/homeScreen';
-import { openPieceHangModal, openSettingsSheet, openStoryDiscoverySheet } from './ui/overlays';
+import {
+  openOutOfLivesModal,
+  openPieceHangModal,
+  openSettingsSheet,
+  openStoryDiscoverySheet,
+} from './ui/overlays';
 import { PieceScreen } from './ui/pieceScreen';
 import { AppRouter, type AppContext } from './ui/router';
 import { SolveScreen } from './ui/solveScreen';
@@ -81,6 +87,7 @@ async function bootstrap(): Promise<void> {
       breezeEnabled: initialSave.settings.breezeEnabled,
     });
     const haptics = createHapticsService(initialSave.settings.hapticsEnabled);
+    const ads = createRewardedAdService();
 
     // Sync HTML lang attribute with active resolved language setting
     let activeResolvedLang = resolveLanguage(initialSave.settings.language);
@@ -107,6 +114,7 @@ async function bootstrap(): Promise<void> {
       store,
       audio,
       haptics,
+      ads,
       overlayRoot,
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
@@ -115,6 +123,7 @@ async function bootstrap(): Promise<void> {
       openStoryDiscovery: (piece, indices, onContinue) =>
         openStoryDiscoverySheet(ctx, router, piece, indices, onContinue),
       openPieceHang: (piece, onHang) => openPieceHangModal(ctx, router, piece, onHang),
+      openOutOfLives: (options) => openOutOfLivesModal(ctx, router, options),
     };
 
     router.attachContext(ctx);
@@ -123,6 +132,9 @@ async function bootstrap(): Promise<void> {
     router.navigate({ screen: 'home', focusPieceId: activePieceId });
     registerWebOnlyServiceWorker();
     void hideNativeSplash();
+    if (ads.isAvailable()) {
+      void ads.preload();
+    }
 
     void initPlatformLifecycle({
       onBack: () => router.goBack(),

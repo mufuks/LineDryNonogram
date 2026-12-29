@@ -10,6 +10,23 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
 
+/** Hand-inked Ghibli terracotta wool heart icon for the 3-life puzzle HUD. */
+export function lifeHeartSvg(filled: boolean): string {
+  if (filled) {
+    return `
+      <svg class="life-heart-svg" viewBox="0 0 24 22" width="18" height="17" aria-hidden="true">
+        <path d="M12 19.6 C12 19.6 3.2 14.1 2.4 7.9 C1.8 4.1 4.6 1.8 7.8 2.1 C9.8 2.3 11.2 3.6 12 5.1 C12.8 3.6 14.2 2.3 16.2 2.1 C19.4 1.8 22.2 4.1 21.6 7.9 C20.8 14.1 12 19.6 12 19.6 Z" fill="#bc4b39" stroke="#682219" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M6.4 5.8 C7.3 4.8 8.7 4.7 9.6 5.4" stroke="#f6d5c4" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+  return `
+    <svg class="life-heart-svg" viewBox="0 0 24 22" width="18" height="17" aria-hidden="true">
+      <path d="M12 19.6 C12 19.6 3.2 14.1 2.4 7.9 C1.8 4.1 4.6 1.8 7.8 2.1 C9.8 2.3 11.2 3.6 12 5.1 C12.8 3.6 14.2 2.3 16.2 2.1 C19.4 1.8 22.2 4.1 21.6 7.9 C20.8 14.1 12 19.6 12 19.6 Z" fill="#e6dac4" stroke="#a68a6a" stroke-width="1.4" stroke-dasharray="2.4 2" stroke-linejoin="round"/>
+    </svg>
+  `;
+}
+
 /** Delicate hand-inked Ghibli clothesline, kerchief & olive-geranium divider crest for sheets & modals. */
 export function ghibliCrestSvg(): string {
   return `

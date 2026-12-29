@@ -10,10 +10,9 @@ import {
   evaluateClueSegments,
   evaluateLineStatus,
   extractTargetBits,
-  findSoftCheckConflicts,
   initializeTileGrid,
-  isLineOverflow,
   isTileSolved,
+  MAX_TILE_MISTAKES,
   resolveDragAction,
   serializeGrid,
   type TargetBits10,
@@ -79,48 +78,44 @@ describe('10x10 nonogram engine', () => {
     expect(bits[0]?.every((b) => !b)).toBe(true);
   });
 
-  it('handles [0] empty rows/cols cleanly in Soft-Touch vs Pure mode (Review Focus #1)', () => {
+  it('handles [0] empty rows/cols cleanly with autoCross ON and OFF', () => {
     const bits = makeBitsFromRows(SAMPLE_MASK_ROWS);
     const tile = makeTileFromBits(bits);
 
-    // Soft-Touch + autoCross ON: pre-crosses row 0 and col 9, does not falsely solve
-    const softGrid = initializeTileGrid(tile, { solveMode: 'soft', autoCross: true });
-    expect(softGrid[0]?.every((v) => v === 2)).toBe(true);
-    expect(softGrid.every((row) => row[9] === 2)).toBe(true);
-    expect(softGrid[1]?.[0]).toBe(0);
-    expect(isTileSolved(softGrid, bits)).toBe(false);
+    // autoCross ON: pre-crosses row 0 and col 9, does not falsely solve
+    const autoGrid = initializeTileGrid(tile, { autoCross: true });
+    expect(autoGrid[0]?.every((v) => v === 2)).toBe(true);
+    expect(autoGrid.every((row) => row[9] === 2)).toBe(true);
+    expect(autoGrid[1]?.[0]).toBe(0);
+    expect(isTileSolved(autoGrid, bits)).toBe(false);
 
-    const softStatus = evaluateLineStatus(softGrid, bits, tile, 'soft');
-    expect(softStatus.rowsComplete[0]).toBe(true);
-    expect(softStatus.colsComplete[9]).toBe(true);
-    expect(softStatus.rowsComplete[1]).toBe(false);
+    const autoStatus = evaluateLineStatus(autoGrid, bits, tile);
+    expect(autoStatus.rowsComplete[0]).toBe(true);
+    expect(autoStatus.colsComplete[9]).toBe(true);
+    expect(autoStatus.rowsComplete[1]).toBe(false);
 
-    // Soft-Touch + autoCross OFF: leaves [0] lines empty
-    const softNoAuto = initializeTileGrid(tile, { solveMode: 'soft', autoCross: false });
-    expect(softNoAuto[0]?.every((v) => v === 0)).toBe(true);
-
-    // Pure mode: leaves [0] lines untouched and does NOT pre-dim [0] clues until all 10 cells are crossed
-    const pureGrid = initializeTileGrid(tile, { solveMode: 'pure', autoCross: true });
-    expect(pureGrid[0]?.every((v) => v === 0)).toBe(true);
-    const pureBlankStatus = evaluateLineStatus(pureGrid, bits, tile, 'pure');
-    expect(pureBlankStatus.rowsComplete[0]).toBe(false);
-    expect(pureBlankStatus.colsComplete[9]).toBe(false);
+    // autoCross OFF: leaves [0] lines empty until crossed manually
+    const manualGrid = initializeTileGrid(tile, { autoCross: false });
+    expect(manualGrid[0]?.every((v) => v === 0)).toBe(true);
+    const blankStatus = evaluateLineStatus(manualGrid, bits, tile);
+    expect(blankStatus.rowsComplete[0]).toBe(false);
+    expect(blankStatus.colsComplete[9]).toBe(false);
 
     for (let c = 0; c < 10; c++) {
-      pureGrid[0]![c] = 2;
+      manualGrid[0]![c] = 2;
     }
-    const pureCrossedStatus = evaluateLineStatus(pureGrid, bits, tile, 'pure');
-    expect(pureCrossedStatus.rowsComplete[0]).toBe(true);
+    const crossedStatus = evaluateLineStatus(manualGrid, bits, tile);
+    expect(crossedStatus.rowsComplete[0]).toBe(true);
   });
 
-  it('applies Soft-Touch gentle rejection without auto-marking X and halts drag without overwriting opposite states (Review Focus #2)', () => {
+  it('rejects wrong fill/cross without mutating cells, halts drag, and enforces 3-life constant', () => {
+    expect(MAX_TILE_MISTAKES).toBe(3);
     const bits = makeBitsFromRows(SAMPLE_MASK_ROWS);
     const tile = makeTileFromBits(bits);
-    const grid = initializeTileGrid(tile, { solveMode: 'soft', autoCross: true });
+    const grid = initializeTileGrid(tile, { autoCross: true });
 
-    // Wrong fill on target 0 cell -> gentle reject, leaves empty (0) instead of giving a free X, halts drag
+    // Wrong fill on target 0 cell -> rejected, leaves empty (0) instead of giving a free X, halts drag
     const wrongFill = applyCellAction(grid, bits, tile, 1, 4, 'fill', {
-      solveMode: 'soft',
       autoCross: true,
     });
     expect(wrongFill.rejected).toBe(true);
@@ -130,14 +125,12 @@ describe('10x10 nonogram engine', () => {
 
     // Explicit cross on empty cell places X (2), then drag protection prevents fill over existing X
     const explicitCross = applyCellAction(wrongFill.grid, bits, tile, 1, 4, 'cross', {
-      solveMode: 'soft',
       autoCross: true,
     });
     expect(explicitCross.changed).toBe(true);
     expect(explicitCross.grid[1]?.[4]).toBe(2);
 
     const fillOverCross = applyCellAction(explicitCross.grid, bits, tile, 1, 4, 'fill', {
-      solveMode: 'soft',
       autoCross: true,
     });
     expect(fillOverCross.changed).toBe(false);
@@ -145,9 +138,8 @@ describe('10x10 nonogram engine', () => {
     expect(fillOverCross.haltDrag).toBe(false);
     expect(fillOverCross.grid[1]?.[4]).toBe(2);
 
-    // Wrong cross on target 1 cell -> gentle reject, leaves empty (0), halts drag
+    // Wrong cross on target 1 cell -> rejected, leaves empty (0), halts drag
     const wrongCross = applyCellAction(wrongFill.grid, bits, tile, 1, 0, 'cross', {
-      solveMode: 'soft',
       autoCross: true,
     });
     expect(wrongCross.rejected).toBe(true);
@@ -157,7 +149,6 @@ describe('10x10 nonogram engine', () => {
 
     // Valid fill on target 1 cell, then cross over existing filled cell is a silent no-op
     const validFill = applyCellAction(wrongCross.grid, bits, tile, 1, 0, 'fill', {
-      solveMode: 'soft',
       autoCross: true,
     });
     expect(validFill.changed).toBe(true);
@@ -165,7 +156,6 @@ describe('10x10 nonogram engine', () => {
     expect(validFill.grid[1]?.[0]).toBe(1);
 
     const crossOverFilled = applyCellAction(validFill.grid, bits, tile, 1, 0, 'cross', {
-      solveMode: 'soft',
       autoCross: true,
     });
     expect(crossOverFilled.changed).toBe(false);
@@ -173,16 +163,15 @@ describe('10x10 nonogram engine', () => {
     expect(crossOverFilled.grid[1]?.[0]).toBe(1);
   });
 
-  it('auto-crosses remaining empty cells when a line finishes in Soft-Touch mode', () => {
+  it('auto-crosses remaining empty cells when a line finishes and solves without requiring crosses', () => {
     const bits = makeBitsFromRows(SAMPLE_MASK_ROWS);
     const tile = makeTileFromBits(bits);
-    let grid = initializeTileGrid(tile, { solveMode: 'soft', autoCross: true });
+    let grid = initializeTileGrid(tile, { autoCross: true });
 
     // Row 1 target is 1110000000 (cols 0,1,2)
-    grid = applyCellAction(grid, bits, tile, 1, 0, 'fill', { solveMode: 'soft', autoCross: true }).grid;
-    grid = applyCellAction(grid, bits, tile, 1, 1, 'fill', { solveMode: 'soft', autoCross: true }).grid;
+    grid = applyCellAction(grid, bits, tile, 1, 0, 'fill', { autoCross: true }).grid;
+    grid = applyCellAction(grid, bits, tile, 1, 1, 'fill', { autoCross: true }).grid;
     const finishRow = applyCellAction(grid, bits, tile, 1, 2, 'fill', {
-      solveMode: 'soft',
       autoCross: true,
     });
 
@@ -194,55 +183,30 @@ describe('10x10 nonogram engine', () => {
     }
 
     // With autoCross OFF, finishing a row reports completedRows without auto-crossing empty cells
-    let manualGrid = initializeTileGrid(tile, { solveMode: 'soft', autoCross: false });
-    manualGrid = applyCellAction(manualGrid, bits, tile, 1, 0, 'fill', { solveMode: 'soft', autoCross: false }).grid;
-    manualGrid = applyCellAction(manualGrid, bits, tile, 1, 1, 'fill', { solveMode: 'soft', autoCross: false }).grid;
+    let manualGrid = initializeTileGrid(tile, { autoCross: false });
+    manualGrid = applyCellAction(manualGrid, bits, tile, 1, 0, 'fill', { autoCross: false }).grid;
+    manualGrid = applyCellAction(manualGrid, bits, tile, 1, 1, 'fill', { autoCross: false }).grid;
     const finishManual = applyCellAction(manualGrid, bits, tile, 1, 2, 'fill', {
-      solveMode: 'soft',
       autoCross: false,
     });
     expect(finishManual.completedRows).toContain(1);
     expect(finishManual.autoCrossedCells).toEqual([]);
     expect(finishManual.grid[1]?.[4]).toBe(0);
-  });
 
-  it('supports Pure Paper-and-Pencil free drawing, Soft Check conflicts, and win without requiring crosses', () => {
-    const bits = makeBitsFromRows(SAMPLE_MASK_ROWS);
-    const tile = makeTileFromBits(bits);
-    let grid = createEmptyGrid();
-
-    // Place a wrong fill in Pure mode -> allowed without rejection
-    const wrongPure = applyCellAction(grid, bits, tile, 0, 0, 'fill', {
-      solveMode: 'pure',
-      autoCross: false,
-    });
-    expect(wrongPure.rejected).toBe(false);
-    expect(wrongPure.grid[0]?.[0]).toBe(1);
-    expect(findSoftCheckConflicts(wrongPure.grid, bits)).toEqual([{ r: 0, c: 0 }]);
-
-    // Fill all target 1 cells while wrong cell remains -> still not solved
-    grid = wrongPure.grid;
+    // Fill every remaining target cell with autoCross OFF -> solves immediately without needing X marks
+    let g2 = createEmptyGrid();
+    let lastSolved = false;
     for (let r = 0; r < 10; r++) {
       for (let c = 0; c < 10; c++) {
         if (bits[r]?.[c]) {
-          grid = applyCellAction(grid, bits, tile, r, c, 'fill', {
-            solveMode: 'pure',
-            autoCross: false,
-          }).grid;
+          const res = applyCellAction(g2, bits, tile, r, c, 'fill', { autoCross: false });
+          g2 = res.grid;
+          lastSolved = res.solved;
         }
       }
     }
-    expect(isTileSolved(grid, bits)).toBe(false);
-
-    // Erase the one wrong cell -> solved immediately even with uncrossed 0 cells
-    const eraseAction = resolveDragAction(grid[0]![0]!, 'fill');
-    expect(eraseAction).toBe('erase_fill');
-    const solvedRes = applyCellAction(grid, bits, tile, 0, 0, eraseAction, {
-      solveMode: 'pure',
-      autoCross: false,
-    });
-    expect(solvedRes.solved).toBe(true);
-    expect(findSoftCheckConflicts(solvedRes.grid, bits)).toEqual([]);
+    expect(lastSolved).toBe(true);
+    expect(resolveDragAction(g2[1]![0]!, 'fill')).toBe('erase_fill');
   });
 
   it('computes calm hints clearing wrong fills first, then prioritizing nearly finished lines', () => {
@@ -259,25 +223,21 @@ describe('10x10 nonogram engine', () => {
     expect(hint).not.toBeNull();
     expect(hint?.targetState).toBe(1);
     expect(bits[hint!.r]?.[hint!.c]).toBe(true);
-    // Row 8 or row 9 has 1 remaining target cell in row (col 8 has 2 total)
     expect([8, 9]).toContain(hint!.r);
     expect(hint!.c).toBe(8);
 
-    // Pure-mode Hint footgun (Milestone 1 Review #5): target 1 cell mistakenly marked X (2)
+    // Target 1 cell mistakenly marked X (2) still gets resolved cleanly by applyHint
     const tile = makeTileFromBits(bits);
-    const pureGrid = createEmptyGrid();
+    const fullGrid = createEmptyGrid();
     for (let r = 0; r < 10; r++) {
       for (let c = 0; c < 10; c++) {
-        if (bits[r]?.[c]) pureGrid[r]![c] = 1;
+        if (bits[r]?.[c]) fullGrid[r]![c] = 1;
       }
     }
-    pureGrid[8]![8] = 2; // Misplaced cross on the sole remaining target 1 cell
-    const crossedHint = computeGentleHint(pureGrid, bits);
+    fullGrid[8]![8] = 2;
+    const crossedHint = computeGentleHint(fullGrid, bits);
     expect(crossedHint).toEqual({ r: 8, c: 8, targetState: 1 });
-    const applied = applyHint(pureGrid, bits, tile, crossedHint!, {
-      solveMode: 'pure',
-      autoCross: false,
-    });
+    const applied = applyHint(fullGrid, bits, tile, crossedHint!, { autoCross: false });
     expect(applied.changed).toBe(true);
     expect(applied.grid[8]?.[8]).toBe(1);
     expect(applied.solved).toBe(true);
@@ -331,20 +291,5 @@ describe('10x10 nonogram engine', () => {
     // [0] clue line follows lineComplete flag cleanly
     expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0], false)).toEqual([false]);
     expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [0], true)).toEqual([true]);
-  });
-
-  it('detects mathematical clue overflow in Pure mode without peeking at target solution', () => {
-    // Valid partial fills do not overflow
-    expect(isLineOverflow([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], [2, 3])).toBe(false);
-    // Single contiguous run exceeding max clue (4 > 3) overflows
-    expect(isLineOverflow([1, 1, 1, 1, 0, 0, 0, 0, 0, 0], [2, 3])).toBe(true);
-    // Total filled exceeding sum of clues (6 > 5) overflows
-    expect(isLineOverflow([1, 1, 0, 1, 1, 1, 0, 1, 0, 0], [2, 3])).toBe(true);
-    // Any filled cell on a [0] line overflows
-    expect(isLineOverflow([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0])).toBe(true);
-    expect(isLineOverflow([0, 0, 2, 0, 0, 0, 0, 0, 0, 0], [0])).toBe(false);
-    // Fully resolved (no 0 cells left) yet wrong clue pattern overflows
-    expect(isLineOverflow([1, 1, 1, 2, 1, 1, 2, 2, 2, 2], [2, 3])).toBe(true);
-    expect(isLineOverflow([1, 1, 2, 1, 1, 1, 2, 2, 2, 2], [2, 3])).toBe(false);
   });
 });

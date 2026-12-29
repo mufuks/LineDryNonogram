@@ -7,9 +7,8 @@ import {
   evaluateClueSegments,
   evaluateLineStatus,
   extractTargetBits,
-  findSoftCheckConflicts,
   initializeTileGrid,
-  isLineOverflow,
+  MAX_TILE_MISTAKES,
   resolveDragAction,
   type DragAction,
   type Grid10,
@@ -19,12 +18,11 @@ import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression'
 import { resolveLanguage, t } from '../i18n/strings';
 import { playTileRinseWave, type RinseAnimationController } from '../render/rinseEffect';
 import { renderTileColorCanvas } from '../render/textileCanvas';
-import type { Language, PieceData, TileData } from '../types/portfolio';
-import { escapeHtml } from './html';
+import type { PieceData, TileData } from '../types/portfolio';
+import { escapeHtml, lifeHeartSvg } from './html';
 import type { AppContext, ScreenView } from './router';
 
 const MAX_UNDO_STEPS = 50;
-let softTouchTipShownInSession = false;
 
 export class SolveScreen implements ScreenView {
   private readonly ctx: AppContext;
@@ -40,15 +38,13 @@ export class SolveScreen implements ScreenView {
   private undoStack: Grid10[] = [];
 
   private tool: 'fill' | 'cross' = 'fill';
-  private phase: 'playing' | 'rinsing' | 'done' = 'playing';
+  private phase: 'playing' | 'failed' | 'rinsing' | 'done' = 'playing';
+  private mistakes = 0;
   private toastMessage = '';
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
-  private conflictTimer: ReturnType<typeof setTimeout> | null = null;
   private clearArmed = false;
   private clearArmTimer: ReturnType<typeof setTimeout> | null = null;
-  private conflictKeys = new Set<string>();
   private hintKey: string | null = null;
-  private pureMismatchNotified = false;
 
   // Axis-locked drag state
   private activePointerId: number | null = null;
@@ -104,7 +100,7 @@ export class SolveScreen implements ScreenView {
 
     const settingsKeyOf = () => {
       const s = this.ctx.store.getState().settings;
-      return `${resolveLanguage(s.language)}:${s.solveMode}:${s.autoCross}`;
+      return `${resolveLanguage(s.language)}:${s.autoCross}`;
     };
     this.lastSettingsKey = settingsKeyOf();
 
@@ -131,7 +127,6 @@ export class SolveScreen implements ScreenView {
     this.rinseCtrl?.cancel();
     this.rinseCtrl = null;
     if (this.toastTimer !== null) clearTimeout(this.toastTimer);
-    if (this.conflictTimer !== null) clearTimeout(this.conflictTimer);
     if (this.clearArmTimer !== null) clearTimeout(this.clearArmTimer);
     window.removeEventListener('pointermove', this.handlePointerMove);
     window.removeEventListener('pointerup', this.onWindowPointerRelease);
@@ -165,6 +160,9 @@ export class SolveScreen implements ScreenView {
       const savedDraft = !this.isReplay ? record.drafts[tile.index] : undefined;
       const restored = savedDraft ? deserializeGrid(savedDraft) : null;
       this.grid = restored ?? initializeTileGrid(tile, settings);
+      const savedMistakes = !this.isReplay ? (record.tileMistakes?.[tile.index] ?? 0) : 0;
+      this.mistakes =
+        restored && savedMistakes >= 1 && savedMistakes < MAX_TILE_MISTAKES ? savedMistakes : 0;
       this.undoStack = [];
       this.phase = 'playing';
 
@@ -335,17 +333,33 @@ export class SolveScreen implements ScreenView {
       this.grid = result.grid;
       this.strokeVisited.add(key);
       this.hintKey = null;
-      this.conflictKeys.delete(key);
     }
 
     if (result.rejected) {
       this.ctx.audio.playSoftReject();
       this.ctx.haptics.softReject();
       this.flashCellNudge(r, c, this.dragAction === 'fill');
-      if (!softTouchTipShownInSession && settings.solveMode === 'soft') {
-        softTouchTipShownInSession = true;
-        this.setToast(t(resolveLanguage(settings.language), 'softTouchFirstTip'), 3800);
+      this.mistakes = Math.min(MAX_TILE_MISTAKES, this.mistakes + 1);
+      const remaining = MAX_TILE_MISTAKES - this.mistakes;
+      const lang = resolveLanguage(settings.language);
+      this.syncLivesInPlace(remaining);
+
+      if (remaining <= 0) {
+        this.phase = 'failed';
+        this.releaseDrag();
+        this.openOutOfLivesPrompt();
+        return false;
       }
+
+      if (!this.isReplay && this.piece && this.tile) {
+        this.ctx.store.saveTileMistakes(this.piece, this.tile.index, this.mistakes);
+      }
+      this.setToast(
+        remaining === 1
+          ? t(lang, 'mistakeLastToast')
+          : t(lang, 'mistakeToast', { remaining }),
+        2400,
+      );
       if (result.haltDrag) {
         this.releaseDrag();
         return false;
@@ -378,7 +392,6 @@ export class SolveScreen implements ScreenView {
         this.triggerSolvedSequence();
         return false;
       }
-      this.maybeToastPureMismatch(settings.solveMode, resolveLanguage(settings.language));
       this.persistDraft();
     }
 
@@ -462,7 +475,6 @@ export class SolveScreen implements ScreenView {
     const prev = this.undoStack.pop();
     if (!prev) return;
     this.grid = prev;
-    this.conflictKeys.clear();
     this.hintKey = null;
     this.ctx.audio.playErase();
     this.ctx.haptics.tapLight();
@@ -493,17 +505,109 @@ export class SolveScreen implements ScreenView {
     }
     const settings = this.ctx.store.getState().settings;
     const fresh = initializeTileGrid(this.tile, settings);
-    this.pushUndo(this.grid);
+    if (this.mistakes > 0) {
+      // Prevent restoring a half-solved board with refreshed lives via Undo
+      this.undoStack = [];
+      this.mistakes = 0;
+    } else {
+      this.pushUndo(this.grid);
+    }
     this.grid = fresh;
-    this.conflictKeys.clear();
     this.hintKey = null;
     this.ctx.audio.playErase();
     this.ctx.haptics.tapLight();
     this.syncCellsAndClues([]);
+    this.syncLivesInPlace();
     if (!this.isReplay && this.piece) {
       this.ctx.store.clearDraft(this.piece, this.tile.index);
     }
     this.updateToolbarInPlace();
+  }
+
+  private restartTileFresh(): void {
+    if (!this.tile || !this.piece) return;
+    const settings = this.ctx.store.getState().settings;
+    this.grid = initializeTileGrid(this.tile, settings);
+    this.mistakes = 0;
+    this.undoStack = [];
+    this.hintKey = null;
+    this.clearArmed = false;
+    this.phase = 'playing';
+    this.toastMessage = '';
+    if (!this.isReplay) {
+      this.ctx.store.clearDraft(this.piece, this.tile.index);
+    }
+    this.renderShell();
+  }
+
+  private grantExtraLife(): void {
+    this.mistakes = Math.max(0, MAX_TILE_MISTAKES - 1);
+    this.phase = 'playing';
+    if (!this.isReplay && this.piece && this.tile) {
+      this.ctx.store.saveTileMistakes(this.piece, this.tile.index, this.mistakes);
+    }
+    this.syncLivesInPlace();
+    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+    this.ctx.audio.playLineComplete();
+    this.ctx.haptics.lineComplete();
+    this.setToast(t(lang, 'adRewardGranted'), 2600);
+  }
+
+  private openOutOfLivesPrompt(): void {
+    const canOfferAd = this.ctx.ads.isAvailable();
+    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+    this.ctx.openOutOfLives({
+      onRestart: () => {
+        this.restartTileFresh();
+      },
+      onBack: () => {
+        if (!this.isReplay && this.piece && this.tile) {
+          this.ctx.store.clearDraft(this.piece, this.tile.index);
+        }
+        this.ctx.goBack();
+      },
+      ...(canOfferAd
+        ? {
+            onWatchAdContinue: async (setStatus) => {
+              this.ctx.audio.setPaused(true);
+              try {
+                const outcome = await this.ctx.ads.showExtraLifeAd((sec) => {
+                  setStatus(t(lang, 'adTestCountdown', { sec }));
+                });
+                if (this.mounted && outcome === 'rewarded') {
+                  this.grantExtraLife();
+                }
+                return outcome;
+              } finally {
+                this.ctx.audio.setPaused(false);
+              }
+            },
+          }
+        : {}),
+    });
+  }
+
+  private buildLivesInnerHtml(lostIndex?: number): string {
+    const remaining = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
+    return Array.from({ length: MAX_TILE_MISTAKES }, (_, idx) => {
+      const filled = idx < remaining;
+      const cls = ['life-heart', filled ? 'active' : 'empty'];
+      if (lostIndex === idx) cls.push('just-lost');
+      return `<span class="${cls.join(' ')}">${lifeHeartSvg(filled)}</span>`;
+    }).join('');
+  }
+
+  private syncLivesInPlace(lostIndex?: number): void {
+    const pill = this.root?.querySelector<HTMLElement>('#solve-lives-pill');
+    if (!pill) return;
+    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+    const remaining = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
+    pill.setAttribute(
+      'aria-label',
+      t(lang, 'livesAriaLabel', { remaining, max: MAX_TILE_MISTAKES }),
+    );
+    pill.classList.toggle('danger', remaining === 1);
+    pill.innerHTML = this.buildLivesInnerHtml(lostIndex);
   }
 
   private handleHint(): void {
@@ -518,7 +622,6 @@ export class SolveScreen implements ScreenView {
     if (res.changed) {
       this.grid = res.grid;
       this.hintKey = `${hint.r},${hint.c}`;
-      this.conflictKeys.delete(this.hintKey);
       if (hint.targetState === 0) {
         this.ctx.audio.playErase();
       } else {
@@ -538,34 +641,6 @@ export class SolveScreen implements ScreenView {
         this.persistDraft();
       }
     }
-  }
-
-  private handleSoftCheck(): void {
-    if (this.phase !== 'playing') return;
-    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
-    const conflicts = findSoftCheckConflicts(this.grid, this.targetBits);
-    this.conflictKeys.clear();
-    if (this.conflictTimer !== null) clearTimeout(this.conflictTimer);
-
-    if (conflicts.length === 0) {
-      this.ctx.haptics.tapLight();
-      this.setToast(t(lang, 'softCheckClean'));
-      this.syncCellsAndClues([]);
-      return;
-    }
-
-    for (const pos of conflicts) {
-      this.conflictKeys.add(`${pos.r},${pos.c}`);
-    }
-    this.ctx.audio.playSoftReject();
-    this.ctx.haptics.softReject();
-    this.setToast(t(lang, 'softCheckFound', { count: conflicts.length }));
-    this.syncCellsAndClues([]);
-
-    this.conflictTimer = setTimeout(() => {
-      this.conflictKeys.clear();
-      this.syncCellsAndClues([]);
-    }, 1500);
   }
 
   private triggerSolvedSequence(): void {
@@ -645,25 +720,6 @@ export class SolveScreen implements ScreenView {
     }
   }
 
-  private maybeToastPureMismatch(solveMode: 'soft' | 'pure', lang: Language): void {
-    if (solveMode !== 'pure' || this.pureMismatchNotified) return;
-    let filled = 0;
-    let empty = 0;
-    let targetFilled = 0;
-    for (let r = 0; r < 10; r++) {
-      for (let c = 0; c < 10; c++) {
-        const v = this.grid[r]![c]!;
-        if (v === 1) filled += 1;
-        else if (v === 0) empty += 1;
-        if (this.targetBits[r]?.[c]) targetFilled += 1;
-      }
-    }
-    if (empty === 0 || (targetFilled > 0 && filled >= targetFilled)) {
-      this.pureMismatchNotified = true;
-      this.setToast(t(lang, 'pureMismatchHint'), 3600);
-    }
-  }
-
   private flashCellNudge(r: number, c: number, showRejectX: boolean): void {
     const cell = this.cellEls[r]?.[c];
     if (!cell) return;
@@ -676,18 +732,13 @@ export class SolveScreen implements ScreenView {
   private syncCellsAndClues(autoCrossed: Array<{ r: number; c: number }>): void {
     if (!this.root || !this.tile || this.cellEls.length === 0) return;
     const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
-    const solveMode = this.ctx.store.getState().settings.solveMode;
-    const status = evaluateLineStatus(this.grid, this.targetBits, this.tile, solveMode);
+    const status = evaluateLineStatus(this.grid, this.targetBits, this.tile);
 
     for (let r = 0; r < 10; r++) {
       const rowComplete = Boolean(status.rowsComplete[r]);
       const rowClues = this.tile.rowClues[r] ?? [0];
       const rowEl = this.rowClueEls[r];
       rowEl?.classList.toggle('clue-done', rowComplete);
-      rowEl?.classList.toggle(
-        'clue-overflow',
-        solveMode === 'pure' && isLineOverflow(this.grid[r]!, rowClues),
-      );
       const segs = evaluateClueSegments(this.grid[r]!, rowClues, rowComplete);
       const spans = this.rowClueNumEls[r] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
@@ -700,10 +751,6 @@ export class SolveScreen implements ScreenView {
       const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
       const colEl = this.colClueEls[c];
       colEl?.classList.toggle('clue-done', colComplete);
-      colEl?.classList.toggle(
-        'clue-overflow',
-        solveMode === 'pure' && isLineOverflow(colCells, colClues),
-      );
       const segs = evaluateClueSegments(colCells, colClues, colComplete);
       const spans = this.colClueNumEls[c] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
@@ -721,7 +768,6 @@ export class SolveScreen implements ScreenView {
         cell.classList.toggle('filled', val === 1);
         cell.textContent = val === 2 ? '×' : '';
         if (val !== 0) cell.classList.remove('soft-reject-x');
-        cell.classList.toggle('conflict-pulse', this.conflictKeys.has(key));
         cell.classList.toggle('hint-pulse', this.hintKey === key);
         if (autoSet.has(key)) {
           cell.classList.remove('auto-crossed');
@@ -850,7 +896,7 @@ export class SolveScreen implements ScreenView {
     const save = this.ctx.store.getState();
     const settings = save.settings;
     const lang = resolveLanguage(settings.language);
-    this.lastSettingsKey = `${lang}:${settings.solveMode}:${settings.autoCross}`;
+    this.lastSettingsKey = `${lang}:${settings.autoCross}`;
     const entry = this.ctx.manifest.pieces.find((p) => p.id === piece.id)!;
     const meta = getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length);
 
@@ -859,7 +905,7 @@ export class SolveScreen implements ScreenView {
         ? `${t(lang, 'memoryTileLabel')}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`
         : `${t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 })}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`;
 
-    const status = evaluateLineStatus(this.grid, this.targetBits, tile, settings.solveMode);
+    const status = evaluateLineStatus(this.grid, this.targetBits, tile);
     const boardPx = this.cellSizePx * 10;
     const rec = save.pieces[piece.id];
     const solvedSet = new Set(
@@ -885,10 +931,9 @@ export class SolveScreen implements ScreenView {
       .map((clues, c) => {
         const colComplete = Boolean(status.colsComplete[c]);
         const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
-        const colOverflow = settings.solveMode === 'pure' && isLineOverflow(colCells, clues);
         const segs = evaluateClueSegments(colCells, clues, colComplete);
         return `
-        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${colOverflow ? 'clue-overflow' : ''}" data-clue-col="${c}">
+        <div class="clue-col ${colComplete ? 'clue-done' : ''}" data-clue-col="${c}">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
       `;
@@ -898,10 +943,9 @@ export class SolveScreen implements ScreenView {
     const rowCluesHtml = tile.rowClues
       .map((clues, r) => {
         const rowComplete = Boolean(status.rowsComplete[r]);
-        const rowOverflow = settings.solveMode === 'pure' && isLineOverflow(this.grid[r]!, clues);
         const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
         return `
-        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${rowOverflow ? 'clue-overflow' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
       `;
@@ -918,7 +962,6 @@ export class SolveScreen implements ScreenView {
         if (c === 4) cls.push('sep-right');
         if (r === 4) cls.push('sep-bottom');
         const key = `${r},${c}`;
-        if (this.conflictKeys.has(key)) cls.push('conflict-pulse');
         if (this.hintKey === key) cls.push('hint-pulse');
         const aria = escapeHtml(t(lang, 'cellAriaLabel', { row: r + 1, col: c + 1 }));
         cellsHtml += `<div class="${cls.join(' ')}" role="button" aria-label="${aria}" data-r="${r}" data-c="${c}">${val === 2 ? '×' : ''}</div>`;
@@ -926,6 +969,8 @@ export class SolveScreen implements ScreenView {
     }
 
     const isFinishedView = this.phase === 'rinsing' || this.phase === 'done';
+    const remainingLives = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
+    const showLives = !isFinishedView;
 
     this.root.innerHTML = `
       <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
@@ -949,7 +994,14 @@ export class SolveScreen implements ScreenView {
       </header>
 
       <div class="solve-body">
-        <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>
+        <div class="solve-hud">
+          ${
+            showLives
+              ? `<div class="lives-pill ${remainingLives === 1 ? 'danger' : ''}" id="solve-lives-pill" role="status" aria-label="${escapeHtml(t(lang, 'livesAriaLabel', { remaining: remainingLives, max: MAX_TILE_MISTAKES }))}">${this.buildLivesInnerHtml()}</div>`
+              : ''
+          }
+          <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>
+        </div>
         <div class="board-shell ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
           <div class="stroke-pill" id="stroke-pill" style="display:none;"></div>
           <div class="nono-layout" style="grid-template-columns: ${this.rowGutterPx}px ${boardPx}px; grid-template-rows: ${this.colHeaderPx}px ${boardPx}px;">
@@ -987,11 +1039,6 @@ export class SolveScreen implements ScreenView {
             <img class="ui-icon" src="./art/icons/icon-clear.png" alt="" aria-hidden="true" />
             <span id="solve-clear-label">${escapeHtml(this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear'))}</span>
           </button>
-          ${
-            settings.solveMode === 'pure'
-              ? `<button class="tool-action-btn" id="btn-solve-check">✓ ${escapeHtml(t(lang, 'btnSoftCheck'))}</button>`
-              : ''
-          }
         </div>
       </footer>
     `;
@@ -1062,7 +1109,6 @@ export class SolveScreen implements ScreenView {
 
     this.root.querySelector('#btn-solve-undo')?.addEventListener('click', () => this.handleUndo());
     this.root.querySelector('#btn-solve-clear')?.addEventListener('click', () => this.handleClear());
-    this.root.querySelector('#btn-solve-check')?.addEventListener('click', () => this.handleSoftCheck());
 
     if (this.phase === 'done') {
       const wrap = this.root.querySelector<HTMLElement>('#nono-grid-cells');

@@ -1,5 +1,5 @@
 import type { PieceData, TileData } from '../types/portfolio';
-import type { SolveMode, UserSettings } from '../types/save';
+import type { UserSettings } from '../types/save';
 
 export type CellState = 0 | 1 | 2;
 export type Grid10 = CellState[][];
@@ -29,6 +29,7 @@ export interface HintResult {
 }
 
 const GRID_SIZE = 10;
+export const MAX_TILE_MISTAKES = 3;
 
 export function createEmptyGrid(): Grid10 {
   return Array.from({ length: GRID_SIZE }, () => Array<CellState>(GRID_SIZE).fill(0));
@@ -74,20 +75,12 @@ function isZeroClue(clues: readonly number[] | undefined): boolean {
   return clues !== undefined && clues.length === 1 && clues[0] === 0;
 }
 
-function cluesEqual(a: readonly number[], b: readonly number[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
-
 export function initializeTileGrid(
   tile: TileData,
-  settings: Pick<UserSettings, 'solveMode' | 'autoCross'>,
+  settings: Pick<UserSettings, 'autoCross'>,
 ): Grid10 {
   const grid = createEmptyGrid();
-  if (settings.solveMode === 'soft' && settings.autoCross) {
+  if (settings.autoCross) {
     for (let r = 0; r < GRID_SIZE; r++) {
       if (isZeroClue(tile.rowClues[r])) {
         for (let c = 0; c < GRID_SIZE; c++) {
@@ -110,23 +103,14 @@ function isLineComplete(
   cells: readonly CellState[],
   targetLine: readonly boolean[],
   clue: readonly number[],
-  solveMode: SolveMode,
 ): boolean {
   if (isZeroClue(clue)) {
     return cells.every((cell) => cell === 2);
   }
-
-  if (solveMode === 'soft') {
-    for (let i = 0; i < GRID_SIZE; i++) {
-      if ((targetLine[i] ?? false) !== (cells[i] === 1)) return false;
-    }
-    return true;
+  for (let i = 0; i < GRID_SIZE; i++) {
+    if ((targetLine[i] ?? false) !== (cells[i] === 1)) return false;
   }
-
-  return cluesEqual(
-    computeLineClues(cells.map((cell) => cell === 1)),
-    clue,
-  );
+  return true;
 }
 
 function isRowComplete(
@@ -134,9 +118,8 @@ function isRowComplete(
   targetBits: TargetBits10,
   tile: TileData,
   r: number,
-  solveMode: SolveMode,
 ): boolean {
-  return isLineComplete(grid[r]!, targetBits[r]!, tile.rowClues[r] ?? [0], solveMode);
+  return isLineComplete(grid[r]!, targetBits[r]!, tile.rowClues[r] ?? [0]);
 }
 
 function isColComplete(
@@ -144,49 +127,24 @@ function isColComplete(
   targetBits: TargetBits10,
   tile: TileData,
   c: number,
-  solveMode: SolveMode,
 ): boolean {
   const colCells = Array.from({ length: GRID_SIZE }, (_, r) => grid[r]![c]!);
   const colTarget = Array.from({ length: GRID_SIZE }, (_, r) => targetBits[r]?.[c] ?? false);
-  return isLineComplete(colCells, colTarget, tile.colClues[c] ?? [0], solveMode);
+  return isLineComplete(colCells, colTarget, tile.colClues[c] ?? [0]);
 }
 
 export function evaluateLineStatus(
   grid: Grid10,
   targetBits: TargetBits10,
   tile: TileData,
-  solveMode: SolveMode,
 ): LineStatus {
   const rowsComplete: boolean[] = [];
   const colsComplete: boolean[] = [];
   for (let i = 0; i < GRID_SIZE; i++) {
-    rowsComplete.push(isRowComplete(grid, targetBits, tile, i, solveMode));
-    colsComplete.push(isColComplete(grid, targetBits, tile, i, solveMode));
+    rowsComplete.push(isRowComplete(grid, targetBits, tile, i));
+    colsComplete.push(isColComplete(grid, targetBits, tile, i));
   }
   return { rowsComplete, colsComplete };
-}
-
-export function isLineOverflow(line: readonly CellState[], clues: readonly number[]): boolean {
-  if (isZeroClue(clues)) {
-    return line.some((cell) => cell === 1);
-  }
-  let filled = 0;
-  let empty = 0;
-  for (const cell of line) {
-    if (cell === 1) filled += 1;
-    else if (cell === 0) empty += 1;
-  }
-  if (filled === 0) return false;
-
-  const clueSum = clues.reduce((acc, n) => acc + n, 0);
-  if (filled > clueSum) return true;
-
-  const maxClue = Math.max(...clues);
-  const runs = computeLineClues(line.map((cell) => cell === 1));
-  if (runs.some((run) => run > maxClue)) return true;
-
-  if (empty === 0 && !cluesEqual(runs, clues)) return true;
-  return false;
 }
 
 export function evaluateClueSegments(
@@ -274,7 +232,7 @@ export function applyCellAction(
   r: number,
   c: number,
   action: DragAction,
-  settings: Pick<UserSettings, 'solveMode' | 'autoCross'>,
+  settings: Pick<UserSettings, 'autoCross'>,
 ): CellApplyResult {
   const noop = (): CellApplyResult => ({
     grid,
@@ -300,37 +258,35 @@ export function applyCellAction(
   if (action === 'erase_fill' && current !== 1) return noop();
   if (action === 'erase_cross' && current !== 2) return noop();
 
-  const wasRowDone = isRowComplete(grid, targetBits, tile, r, settings.solveMode);
-  const wasColDone = isColComplete(grid, targetBits, tile, c, settings.solveMode);
+  const wasRowDone = isRowComplete(grid, targetBits, tile, r);
+  const wasColDone = isColComplete(grid, targetBits, tile, c);
   const next = cloneGrid(grid);
 
-  if (settings.solveMode === 'soft') {
-    if (action === 'fill' && !target) {
-      // Gentle zero-penalty nudge: leave empty (never hand out a free permanent X) and halt drag
-      return {
-        grid,
-        changed: false,
-        rejected: true,
-        haltDrag: true,
-        autoCrossedCells: [],
-        completedRows: [],
-        completedCols: [],
-        solved: false,
-      };
-    }
-    if (action === 'cross' && target) {
-      // Gentle zero-penalty nudge: refuse cross on true cell without auto-filling and halt drag
-      return {
-        grid,
-        changed: false,
-        rejected: true,
-        haltDrag: true,
-        autoCrossedCells: [],
-        completedRows: [],
-        completedCols: [],
-        solved: false,
-      };
-    }
+  if (action === 'fill' && !target) {
+    // Reject wrong fill: leave empty (never hand out a free permanent X) and halt drag
+    return {
+      grid,
+      changed: false,
+      rejected: true,
+      haltDrag: true,
+      autoCrossedCells: [],
+      completedRows: [],
+      completedCols: [],
+      solved: false,
+    };
+  }
+  if (action === 'cross' && target) {
+    // Reject wrong cross on a target filled cell and halt drag
+    return {
+      grid,
+      changed: false,
+      rejected: true,
+      haltDrag: true,
+      autoCrossedCells: [],
+      completedRows: [],
+      completedCols: [],
+      solved: false,
+    };
   }
 
   if (action === 'fill') {
@@ -341,15 +297,15 @@ export function applyCellAction(
     next[r]![c] = 0;
   }
 
-  const isRowDone = isRowComplete(next, targetBits, tile, r, settings.solveMode);
-  const isColDone = isColComplete(next, targetBits, tile, c, settings.solveMode);
+  const isRowDone = isRowComplete(next, targetBits, tile, r);
+  const isColDone = isColComplete(next, targetBits, tile, c);
   const completedRows: number[] = [];
   const completedCols: number[] = [];
   const autoCrossedCells: Array<{ r: number; c: number }> = [];
 
   if (!wasRowDone && isRowDone) {
     completedRows.push(r);
-    if (settings.solveMode === 'soft' && settings.autoCross) {
+    if (settings.autoCross) {
       for (let cc = 0; cc < GRID_SIZE; cc++) {
         if (next[r]![cc] === 0) {
           next[r]![cc] = 2;
@@ -361,7 +317,7 @@ export function applyCellAction(
 
   if (!wasColDone && isColDone) {
     completedCols.push(c);
-    if (settings.solveMode === 'soft' && settings.autoCross) {
+    if (settings.autoCross) {
       for (let rr = 0; rr < GRID_SIZE; rr++) {
         if (next[rr]![c] === 0) {
           next[rr]![c] = 2;
@@ -381,21 +337,6 @@ export function applyCellAction(
     completedCols,
     solved: isTileSolved(next, targetBits),
   };
-}
-
-export function findSoftCheckConflicts(
-  grid: Grid10,
-  targetBits: TargetBits10,
-): Array<{ r: number; c: number }> {
-  const conflicts: Array<{ r: number; c: number }> = [];
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
-      if (grid[r]![c] === 1 && !(targetBits[r]?.[c] ?? false)) {
-        conflicts.push({ r, c });
-      }
-    }
-  }
-  return conflicts;
 }
 
 export function computeGentleHint(grid: Grid10, targetBits: TargetBits10): HintResult | null {
@@ -443,7 +384,7 @@ export function applyHint(
   targetBits: TargetBits10,
   tile: TileData,
   hint: HintResult,
-  settings: Pick<UserSettings, 'solveMode' | 'autoCross'>,
+  settings: Pick<UserSettings, 'autoCross'>,
 ): CellApplyResult {
   const base = cloneGrid(grid);
   if (hint.targetState === 0) {

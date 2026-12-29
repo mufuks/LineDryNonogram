@@ -1,4 +1,4 @@
-import { serializeGrid, type Grid10 } from '../engine/nonogram';
+import { MAX_TILE_MISTAKES, serializeGrid, type Grid10 } from '../engine/nonogram';
 import { getNewlyDiscoveredStories } from '../engine/progression';
 import type { ManifestData, PieceData } from '../types/portfolio';
 import type { PieceSaveRecord, SaveStateV1, UserSettings } from '../types/save';
@@ -125,21 +125,68 @@ export class GameStore {
     this.scheduleDebouncedSave();
   }
 
-  clearDraft(piece: PieceData, tileIndex: number): void {
-    const record = this.state.pieces[piece.id];
-    if (!record || !(tileIndex in record.drafts)) return;
-    const nextDrafts = { ...record.drafts };
-    delete nextDrafts[tileIndex];
+  saveTileMistakes(piece: PieceData, tileIndex: number, mistakes: number): void {
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
+    const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
+    if (record.completed || record.solvedTiles.includes(tileIndex)) return;
+
+    const nextMistakes = { ...(record.tileMistakes ?? {}) };
+    if (mistakes >= 1 && mistakes < MAX_TILE_MISTAKES) {
+      if (nextMistakes[tileIndex] === mistakes) return;
+      nextMistakes[tileIndex] = mistakes;
+    } else {
+      if (!(tileIndex in nextMistakes)) return;
+      delete nextMistakes[tileIndex];
+    }
+
+    const nextRecord: PieceSaveRecord = {
+      ...record,
+      ...(Object.keys(nextMistakes).length > 0
+        ? { tileMistakes: nextMistakes }
+        : { tileMistakes: undefined }),
+    };
+    if (nextRecord.tileMistakes === undefined) {
+      delete nextRecord.tileMistakes;
+    }
 
     this.state = {
       ...this.state,
       updatedAt: new Date().toISOString(),
       pieces: {
         ...this.state.pieces,
-        [piece.id]: {
-          ...record,
-          drafts: nextDrafts,
-        },
+        [piece.id]: nextRecord,
+      },
+    };
+    this.emit();
+    void this.enqueueImmediateSave();
+  }
+
+  clearDraft(piece: PieceData, tileIndex: number): void {
+    const record = this.state.pieces[piece.id];
+    const hasDraft = Boolean(record && tileIndex in record.drafts);
+    const hasMistakes = Boolean(record?.tileMistakes && tileIndex in record.tileMistakes);
+    if (!record || (!hasDraft && !hasMistakes)) return;
+    const nextDrafts = { ...record.drafts };
+    delete nextDrafts[tileIndex];
+    const nextMistakes = { ...(record.tileMistakes ?? {}) };
+    delete nextMistakes[tileIndex];
+
+    const updatedRecord: PieceSaveRecord = {
+      ...record,
+      drafts: nextDrafts,
+    };
+    if (Object.keys(nextMistakes).length > 0) {
+      updatedRecord.tileMistakes = nextMistakes;
+    } else {
+      delete updatedRecord.tileMistakes;
+    }
+
+    this.state = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+      pieces: {
+        ...this.state.pieces,
+        [piece.id]: updatedRecord,
       },
     };
     this.emit();
@@ -176,6 +223,8 @@ export class GameStore {
 
     const nextDrafts = { ...record.drafts };
     delete nextDrafts[tileIndex];
+    const nextMistakes = { ...(record.tileMistakes ?? {}) };
+    delete nextMistakes[tileIndex];
 
     const pieceJustCompleted = nextSolved.length >= piece.tiles.length;
     const nowIso = new Date().toISOString();
@@ -187,6 +236,9 @@ export class GameStore {
       completed: pieceJustCompleted,
       ...(pieceJustCompleted ? { completedAt: nowIso } : {}),
       drafts: pieceJustCompleted ? {} : nextDrafts,
+      ...(!pieceJustCompleted && Object.keys(nextMistakes).length > 0
+        ? { tileMistakes: nextMistakes }
+        : {}),
     };
 
     this.state = {

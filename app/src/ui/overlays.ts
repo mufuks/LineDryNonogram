@@ -1,9 +1,10 @@
+import { MAX_TILE_MISTAKES } from '../engine/nonogram';
 import { resolveLanguage, t } from '../i18n/strings';
 import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
 import type { PieceData } from '../types/portfolio';
-import type { LanguagePreference, SolveMode } from '../types/save';
-import { escapeHtml, ghibliCrestSvg } from './html';
-import type { AppContext, AppRouter } from './router';
+import type { LanguagePreference } from '../types/save';
+import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
+import type { AppContext, AppRouter, OutOfLivesOptions } from './router';
 
 export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
   const backdrop = document.createElement('div');
@@ -75,17 +76,6 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
           <button class="toggle-switch ${settings.hapticsEnabled ? 'on' : ''}" id="toggle-haptics" aria-pressed="${settings.hapticsEnabled}"></button>
         </div>
 
-        <div class="setting-row stacked">
-          <div class="setting-info">
-            <p class="setting-label">${escapeHtml(t(lang, 'settingSolveMode'))}</p>
-            <p class="setting-hint">${escapeHtml(t(lang, settings.solveMode === 'soft' ? 'solveModeSoftHint' : 'solveModePureHint'))}</p>
-          </div>
-          <div class="seg-pill full-width" role="group">
-            <button data-mode="soft" class="${settings.solveMode === 'soft' ? 'active' : ''}">${escapeHtml(t(lang, 'solveModeSoft'))}</button>
-            <button data-mode="pure" class="${settings.solveMode === 'pure' ? 'active' : ''}">${escapeHtml(t(lang, 'solveModePure'))}</button>
-          </div>
-        </div>
-
         <div class="setting-row">
           <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingAutoCross'))}</p>
@@ -146,14 +136,6 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
       ctx.haptics.setEnabled(next);
       if (next) ctx.haptics.tapLight();
       void ctx.store.updateSettings({ hapticsEnabled: next }).then(() => render());
-    });
-
-    backdrop.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextMode = btn.dataset.mode as SolveMode;
-        ctx.haptics.tapLight();
-        void ctx.store.updateSettings({ solveMode: nextMode }).then(() => render());
-      });
     });
 
     backdrop.querySelector('#toggle-autocross')?.addEventListener('click', () => {
@@ -317,5 +299,115 @@ export function openPieceHangModal(
   }
 
   backdrop.querySelector('#btn-hang-done')?.addEventListener('click', close);
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openOutOfLivesModal(
+  ctx: AppContext,
+  router: AppRouter,
+  options: OutOfLivesOptions,
+): void {
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop centered';
+  let closed = false;
+  let busy = false;
+
+  const dismiss = (action: 'restart' | 'back' | 'rewarded') => {
+    if (closed) return;
+    closed = true;
+    router.removeOverlay(closeByBack);
+    backdrop.remove();
+    if (action === 'restart') {
+      options.onRestart();
+    } else if (action === 'back') {
+      options.onBack();
+    }
+  };
+
+  const closeByBack = () => {
+    if (busy) return;
+    dismiss('back');
+  };
+  router.pushOverlay(closeByBack);
+
+  const emptyHearts = Array.from({ length: MAX_TILE_MISTAKES }, () => lifeHeartSvg(false)).join('');
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'outOfLivesTitle'))}">
+      ${ghibliCrestSvg()}
+      <div class="modal-hearts-row" aria-hidden="true">${emptyHearts}</div>
+      <p class="ceremony-kicker madder">${escapeHtml(t(lang, 'outOfLivesKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(t(lang, 'outOfLivesTitle'))}</h2>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'outOfLivesBody'))}</p>
+      <p class="modal-ad-status" id="modal-ad-status"></p>
+      <div class="modal-action-stack">
+        ${
+          options.onWatchAdContinue
+            ? `<button class="primary-btn sage" id="btn-lives-ad">${escapeHtml(t(lang, 'btnWatchAdExtraLife'))}</button>`
+            : ''
+        }
+        <button class="primary-btn accent" id="btn-lives-restart">${escapeHtml(t(lang, 'btnRestartTile'))}</button>
+        <button class="secondary-btn" style="width:100%;" id="btn-lives-back">${escapeHtml(t(lang, 'btnBack'))}</button>
+      </div>
+    </div>
+  `;
+
+  const adBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-ad');
+  const restartBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-restart');
+  const backBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-back');
+  const statusEl = backdrop.querySelector<HTMLElement>('#modal-ad-status');
+
+  const setStatus = (msg: string) => {
+    if (statusEl) statusEl.textContent = msg;
+  };
+
+  restartBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    dismiss('restart');
+  });
+
+  backBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    dismiss('back');
+  });
+
+  adBtn?.addEventListener('click', () => {
+    if (busy || !options.onWatchAdContinue) return;
+    busy = true;
+    ctx.haptics.tapLight();
+    adBtn.disabled = true;
+    if (restartBtn) restartBtn.disabled = true;
+    if (backBtn) backBtn.disabled = true;
+    setStatus(t(lang, 'adLoading'));
+
+    void options
+      .onWatchAdContinue(setStatus)
+      .then((outcome) => {
+        if (closed) return;
+        busy = false;
+        if (outcome === 'rewarded') {
+          dismiss('rewarded');
+          return;
+        }
+        adBtn.disabled = false;
+        if (restartBtn) restartBtn.disabled = false;
+        if (backBtn) backBtn.disabled = false;
+        setStatus(
+          outcome === 'dismissed' ? t(lang, 'adNotCompleted') : t(lang, 'adUnavailable'),
+        );
+      })
+      .catch(() => {
+        if (closed) return;
+        busy = false;
+        adBtn.disabled = false;
+        if (restartBtn) restartBtn.disabled = false;
+        if (backBtn) backBtn.disabled = false;
+        setStatus(t(lang, 'adUnavailable'));
+      });
+  });
+
   ctx.overlayRoot.appendChild(backdrop);
 }
