@@ -2,7 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { detectDeviceLanguage, resolveLanguage } from '../i18n/strings';
-import type { PieceData } from '../types/portfolio';
+import { GameStore } from '../state/gameStore';
+import type { ManifestData, PieceData } from '../types/portfolio';
 import {
   SAVE_STORAGE_KEY,
   createDefaultSaveState,
@@ -205,7 +206,7 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(resolveLanguage('auto')).toBe('en');
   });
 
-  it('sanitizes and preserves in-progress tileMistakes (1..2) while stripping invalid or stale entries', () => {
+  it('sanitizes and preserves in-progress tileMistakes (1..MAX_TILE_MISTAKES) even without a draft, while stripping invalid entries', () => {
     const validDraft = '012'.repeat(33) + '0';
     const reconciled = reconcilePieceRecord(runner01, {
       checksum: runner01.checksum,
@@ -215,13 +216,15 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
       drafts: { 2: validDraft },
       tileMistakes: {
         0: 2, // already solved -> strip
+        1: 2, // valid mistake count even with NO draft cells filled -> keep
         2: 2, // valid in-progress mistake count -> keep
         3: 0, // < 1 -> strip
-        4: 3, // >= MAX_TILE_MISTAKES -> strip
+        4: 3, // === MAX_TILE_MISTAKES (0 lives left, awaiting ad/restart) -> keep
+        5: 4, // > MAX_TILE_MISTAKES -> strip
         99: 1, // out of bounds -> strip
       },
     });
-    expect(reconciled.tileMistakes).toEqual({ 2: 2 });
+    expect(reconciled.tileMistakes).toEqual({ 1: 2, 2: 2, 4: 3 });
 
     // Checksum mismatch clears both drafts and tileMistakes
     const mismatched = reconcilePieceRecord(runner01, {
@@ -230,9 +233,37 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
       discoveredStories: [],
       completed: false,
       drafts: { 2: validDraft },
-      tileMistakes: { 2: 2 },
+      tileMistakes: { 2: 2, 4: 3 },
     });
     expect(mismatched.tileMistakes).toBeUndefined();
+  });
+
+  it('GameStore persists 1..3 mistakes (including 3rd mistake without a draft) and clears them on clearDraft', async () => {
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+
+    // 1st, 2nd, and 3rd mistake all persist even when no draft exists yet
+    store.saveTileMistakes(runner01, 2, 1);
+    store.saveTileMistakes(runner01, 2, 3);
+    await store.flush();
+
+    const reloaded = await loadSaveState(adapter, 'tr');
+    expect(reloaded.pieces[runner01.id]?.tileMistakes).toEqual({ 2: 3 });
+
+    // Granting +1 ad life sets mistakes back to 2 (1 life remaining)
+    store.saveTileMistakes(runner01, 2, 2);
+    await store.flush();
+    const afterAd = await loadSaveState(adapter, 'tr');
+    expect(afterAd.pieces[runner01.id]?.tileMistakes).toEqual({ 2: 2 });
+
+    // Clearing / restarting tile resets saved mistakes
+    store.clearDraft(runner01, 2);
+    await store.flush();
+    const afterReset = await loadSaveState(adapter, 'tr');
+    expect(afterReset.pieces[runner01.id]?.tileMistakes).toBeUndefined();
   });
 
   it('defaults musicEnabled to true for fresh & legacy saves and round-trips explicit false', async () => {

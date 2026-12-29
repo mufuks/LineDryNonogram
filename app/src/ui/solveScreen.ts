@@ -1,7 +1,6 @@
 import {
   applyCellAction,
   applyHint,
-  cloneGrid,
   computeGentleHint,
   deserializeGrid,
   evaluateClueSegments,
@@ -22,8 +21,6 @@ import type { PieceData, TileData } from '../types/portfolio';
 import { escapeHtml, lifeHeartSvg } from './html';
 import type { AppContext, ScreenView } from './router';
 
-const MAX_UNDO_STEPS = 50;
-
 export class SolveScreen implements ScreenView {
   private readonly ctx: AppContext;
   private readonly pieceId: string;
@@ -35,7 +32,6 @@ export class SolveScreen implements ScreenView {
   private tile: TileData | null = null;
   private targetBits: TargetBits10 = [];
   private grid: Grid10 = [];
-  private undoStack: Grid10[] = [];
 
   private tool: 'fill' | 'cross' = 'fill';
   private phase: 'playing' | 'failed' | 'rinsing' | 'done' = 'playing';
@@ -54,7 +50,6 @@ export class SolveScreen implements ScreenView {
   private lastR = -1;
   private lastC = -1;
   private lockedAxis: 'row' | 'col' | null = null;
-  private strokePushedUndo = false;
   private strokeVisited = new Set<string>();
   private activeCrosshairR = -1;
   private activeCrosshairC = -1;
@@ -162,12 +157,14 @@ export class SolveScreen implements ScreenView {
       this.grid = restored ?? initializeTileGrid(tile, settings);
       const savedMistakes = !this.isReplay ? (record.tileMistakes?.[tile.index] ?? 0) : 0;
       this.mistakes =
-        restored && savedMistakes >= 1 && savedMistakes < MAX_TILE_MISTAKES ? savedMistakes : 0;
-      this.undoStack = [];
-      this.phase = 'playing';
+        savedMistakes >= 1 && savedMistakes <= MAX_TILE_MISTAKES ? savedMistakes : 0;
+      this.phase = this.mistakes >= MAX_TILE_MISTAKES ? 'failed' : 'playing';
 
       this.recomputeBoardSizing();
       this.renderShell();
+      if (this.phase === 'failed') {
+        this.openOutOfLivesPrompt();
+      }
     } catch {
       if (!this.mounted || !this.root) return;
       const lang = resolveLanguage(this.ctx.store.getState().settings.language);
@@ -243,14 +240,6 @@ export class SolveScreen implements ScreenView {
     this.updateToolbarInPlace();
   }
 
-  private pushUndo(snapshot: Grid10): void {
-    this.disarmClear();
-    this.undoStack.push(cloneGrid(snapshot));
-    if (this.undoStack.length > MAX_UNDO_STEPS) {
-      this.undoStack.shift();
-    }
-  }
-
   private persistDraft(): void {
     if (this.isReplay || !this.piece || !this.tile || this.phase !== 'playing') return;
     this.ctx.store.saveDraftDebounced(this.piece, this.tile.index, this.grid);
@@ -262,9 +251,6 @@ export class SolveScreen implements ScreenView {
       e.preventDefault();
       this.tool = this.tool === 'fill' ? 'cross' : 'fill';
       this.updateToolbarInPlace();
-    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') {
-      e.preventDefault();
-      this.handleUndo();
     }
   };
 
@@ -282,7 +268,6 @@ export class SolveScreen implements ScreenView {
     this.anchorC = -1;
     this.lastR = -1;
     this.lastC = -1;
-    this.strokePushedUndo = false;
     this.strokeVisited.clear();
     this.activeCrosshairR = -1;
     this.activeCrosshairC = -1;
@@ -326,10 +311,7 @@ export class SolveScreen implements ScreenView {
     );
 
     if (result.changed) {
-      if (!this.strokePushedUndo) {
-        this.pushUndo(prevGrid);
-        this.strokePushedUndo = true;
-      }
+      this.disarmClear();
       this.grid = result.grid;
       this.strokeVisited.add(key);
       this.hintKey = null;
@@ -344,6 +326,10 @@ export class SolveScreen implements ScreenView {
       const lang = resolveLanguage(settings.language);
       this.syncLivesInPlace(remaining);
 
+      if (!this.isReplay && this.piece && this.tile) {
+        this.ctx.store.saveTileMistakes(this.piece, this.tile.index, this.mistakes);
+      }
+
       if (remaining <= 0) {
         this.phase = 'failed';
         this.releaseDrag();
@@ -351,9 +337,6 @@ export class SolveScreen implements ScreenView {
         return false;
       }
 
-      if (!this.isReplay && this.piece && this.tile) {
-        this.ctx.store.saveTileMistakes(this.piece, this.tile.index, this.mistakes);
-      }
       this.setToast(
         remaining === 1
           ? t(lang, 'mistakeLastToast')
@@ -416,7 +399,6 @@ export class SolveScreen implements ScreenView {
     this.lastR = hit.r;
     this.lastC = hit.c;
     this.lockedAxis = null;
-    this.strokePushedUndo = false;
     this.strokeVisited.clear();
     this.activeCrosshairR = hit.r;
     this.activeCrosshairC = hit.c;
@@ -470,19 +452,6 @@ export class SolveScreen implements ScreenView {
     this.syncCrosshairAndPill();
   };
 
-  private handleUndo(): void {
-    if (this.phase !== 'playing' || this.undoStack.length === 0) return;
-    const prev = this.undoStack.pop();
-    if (!prev) return;
-    this.grid = prev;
-    this.hintKey = null;
-    this.ctx.audio.playErase();
-    this.ctx.haptics.tapLight();
-    this.syncCellsAndClues([]);
-    this.persistDraft();
-    this.updateToolbarInPlace();
-  }
-
   private handleClear(): void {
     if (this.phase !== 'playing' || !this.tile) return;
     if (!this.clearArmed) {
@@ -504,15 +473,8 @@ export class SolveScreen implements ScreenView {
       this.clearArmTimer = null;
     }
     const settings = this.ctx.store.getState().settings;
-    const fresh = initializeTileGrid(this.tile, settings);
-    if (this.mistakes > 0) {
-      // Prevent restoring a half-solved board with refreshed lives via Undo
-      this.undoStack = [];
-      this.mistakes = 0;
-    } else {
-      this.pushUndo(this.grid);
-    }
-    this.grid = fresh;
+    this.grid = initializeTileGrid(this.tile, settings);
+    this.mistakes = 0;
     this.hintKey = null;
     this.ctx.audio.playErase();
     this.ctx.haptics.tapLight();
@@ -529,7 +491,6 @@ export class SolveScreen implements ScreenView {
     const settings = this.ctx.store.getState().settings;
     this.grid = initializeTileGrid(this.tile, settings);
     this.mistakes = 0;
-    this.undoStack = [];
     this.hintKey = null;
     this.clearArmed = false;
     this.phase = 'playing';
@@ -617,7 +578,7 @@ export class SolveScreen implements ScreenView {
     if (!hint) return;
 
     const settings = this.ctx.store.getState().settings;
-    this.pushUndo(this.grid);
+    this.disarmClear();
     const res = applyHint(this.grid, this.targetBits, this.tile, hint, settings);
     if (res.changed) {
       this.grid = res.grid;
@@ -822,9 +783,6 @@ export class SolveScreen implements ScreenView {
     const crossBtn = this.root.querySelector('#btn-tool-cross');
     fillBtn?.classList.toggle('active', this.tool === 'fill');
     crossBtn?.classList.toggle('active', this.tool === 'cross');
-
-    const undoBtn = this.root.querySelector<HTMLButtonElement>('#btn-solve-undo');
-    if (undoBtn) undoBtn.disabled = this.undoStack.length === 0;
 
     const clearBtn = this.root.querySelector<HTMLButtonElement>('#btn-solve-clear');
     const clearLabel = this.root.querySelector<HTMLElement>('#solve-clear-label');
@@ -1033,10 +991,6 @@ export class SolveScreen implements ScreenView {
           </button>
         </div>
         <div class="tool-actions-row">
-          <button class="tool-action-btn" id="btn-solve-undo" ${this.undoStack.length === 0 ? 'disabled' : ''}>
-            <img class="ui-icon" src="./art/icons/icon-undo.png" alt="" aria-hidden="true" />
-            <span>${escapeHtml(t(lang, 'btnUndo'))}</span>
-          </button>
           <button class="tool-action-btn ${this.clearArmed ? 'armed' : ''}" id="btn-solve-clear">
             <img class="ui-icon" src="./art/icons/icon-clear.png" alt="" aria-hidden="true" />
             <span id="solve-clear-label">${escapeHtml(this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear'))}</span>
@@ -1109,7 +1063,6 @@ export class SolveScreen implements ScreenView {
       this.updateToolbarInPlace();
     });
 
-    this.root.querySelector('#btn-solve-undo')?.addEventListener('click', () => this.handleUndo());
     this.root.querySelector('#btn-solve-clear')?.addEventListener('click', () => this.handleClear());
 
     if (this.phase === 'done') {

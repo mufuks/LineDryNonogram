@@ -80,7 +80,9 @@ export class GameStore {
         existing.completed !== reconciled.completed ||
         existing.solvedTiles.length !== reconciled.solvedTiles.length ||
         existing.discoveredStories.length !== reconciled.discoveredStories.length ||
-        Object.keys(existing.drafts).length !== Object.keys(reconciled.drafts).length);
+        Object.keys(existing.drafts).length !== Object.keys(reconciled.drafts).length ||
+        Object.keys(existing.tileMistakes ?? {}).length !==
+          Object.keys(reconciled.tileMistakes ?? {}).length);
 
     if (changed) {
       this.state = {
@@ -131,7 +133,7 @@ export class GameStore {
     if (record.completed || record.solvedTiles.includes(tileIndex)) return;
 
     const nextMistakes = { ...(record.tileMistakes ?? {}) };
-    if (mistakes >= 1 && mistakes < MAX_TILE_MISTAKES) {
+    if (mistakes >= 1 && mistakes <= MAX_TILE_MISTAKES) {
       if (nextMistakes[tileIndex] === mistakes) return;
       nextMistakes[tileIndex] = mistakes;
     } else {

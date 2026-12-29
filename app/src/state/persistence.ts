@@ -164,7 +164,7 @@ function sanitizeTileMistakes(
     if (!Number.isInteger(idx) || idx < 0 || idx >= maxTileExclusive) continue;
     if (solvedSet.has(idx)) continue;
     if (typeof val !== 'number' || !Number.isInteger(val)) continue;
-    if (val < 1 || val >= MAX_TILE_MISTAKES) continue;
+    if (val < 1 || val > MAX_TILE_MISTAKES) continue;
     clean[idx] = val;
   }
   return clean;
