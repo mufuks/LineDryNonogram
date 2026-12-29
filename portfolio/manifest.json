@@ -5,6 +5,7 @@
   "season": 1,
   "totalPieces": 28,
   "totalTiles": 276,
+  "totalSecrets": 9,
   "paletteFile": "palette.json",
   "pieces": [
     {
@@ -762,6 +763,260 @@
       "storyTileCount": 1,
       "file": "season-01/mem-06.json",
       "checksum": "sha256:cb0424f0ca0106749c4666c6fe43f53941ad844d8a1fd5971656eaa602443df1"
+    }
+  ],
+  "secrets": [
+    {
+      "id": "secret-01",
+      "orderIndex": 1,
+      "slotPosition": 0.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Dried Lavender Pitcher",
+        "tr": "Kuru Lavanta Testisi",
+        "de": "Getrockneter Lavendelkrug"
+      },
+      "subtitle": {
+        "en": "Sun-dried stalks in a clay pitcher",
+        "tr": "Toprak testide kurutulmuş lavanta",
+        "de": "Sonnengetrocknete Stängel im Tonkrug"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-01.json",
+      "checksum": "sha256:88f30c9469772762333179c5f4f4d0a513b3ce9bfcd7ed1fd450fa4edac589a4"
+    },
+    {
+      "id": "secret-02",
+      "orderIndex": 2,
+      "slotPosition": 3.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Curled Rooftop Cat",
+        "tr": "Uyuyan Tekir",
+        "de": "Schlafende Dachkatze"
+      },
+      "subtitle": {
+        "en": "Napping where the stone stays warmest",
+        "tr": "Taşın en sıcak köşesinde kestiriyor",
+        "de": "Schlummert auf dem wärmsten Stein"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-02.json",
+      "checksum": "sha256:b76804ea69a6777a94879a702a52a8934427ca99ea41f26b1fade69fdc9db239"
+    },
+    {
+      "id": "secret-03",
+      "orderIndex": 3,
+      "slotPosition": 6.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Blue Evil-Eye Charm",
+        "tr": "Nazar Boncuğu",
+        "de": "Nazar-Amulett"
+      },
+      "subtitle": {
+        "en": "Hand-blown glass & hemp twine",
+        "tr": "El üflemesi cam ve kendir ip",
+        "de": "Mundgeblasenes Glas & Hanfschnur"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-03.json",
+      "checksum": "sha256:258910d77e1e0e326e312b7973b437e38da2bff9be5ce41e2cf99a517cae79c4"
+    },
+    {
+      "id": "secret-04",
+      "orderIndex": 4,
+      "slotPosition": 9.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Copper Coffee Pot",
+        "tr": "Bakır Cezve",
+        "de": "Kupfer-Cezve"
+      },
+      "subtitle": {
+        "en": "Hammered copper with walnut handle",
+        "tr": "Dövme bakır ve ceviz sap",
+        "de": "Gehämmertes Kupfer mit Nussbaumgriff"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-04.json",
+      "checksum": "sha256:ec61f4c4a2f39eabba552c4682c9b5c32d55d8805d0000985266bdf180eabcc4"
+    },
+    {
+      "id": "secret-05",
+      "orderIndex": 5,
+      "slotPosition": 12.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Folded Paper Boat",
+        "tr": "Kâğıt Gemi",
+        "de": "Papierboot"
+      },
+      "subtitle": {
+        "en": "Creased from Sunday's newspaper",
+        "tr": "Pazar gazetesinden katlanmış",
+        "de": "Aus der Sonntagszeitung gefaltet"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-05.json",
+      "checksum": "sha256:b15e629a8f8354d457cfcfb44b6d8ff8ff83007bbad71eb12427ca89c2ee3dc9"
+    },
+    {
+      "id": "secret-06",
+      "orderIndex": 6,
+      "slotPosition": 15.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Brass Balcony Lantern",
+        "tr": "Balkon Feneri",
+        "de": "Balkonlaterne"
+      },
+      "subtitle": {
+        "en": "Warm candle glow for dusk laundry",
+        "tr": "Akşam çamaşırı için sıcak fener",
+        "de": "Warmes Kerzenlicht für die Abendwäsche"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-06.json",
+      "checksum": "sha256:147989258b91df5b7b36cce48537d37e8e41b163ad7f317911456799f2dbb6e7"
+    },
+    {
+      "id": "secret-07",
+      "orderIndex": 7,
+      "slotPosition": 18.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Turkish Double Teapot",
+        "tr": "Emaye Çaydanlık",
+        "de": "Türkische Doppelkanne"
+      },
+      "subtitle": {
+        "en": "Medallion enamel demlik & caramel kettle",
+        "tr": "Madalyonlu beyaz demlik ve karamel altlık",
+        "de": "Weißer Aufsatz mit Medaillon & Karamellkessel"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-07.json",
+      "checksum": "sha256:0005396d5d3d1800b85bb0a41cc51ff333c8ff36a06e1b8e227e2749c511378a"
+    },
+    {
+      "id": "secret-08",
+      "orderIndex": 8,
+      "slotPosition": 21.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Vintage Tabletop Radio",
+        "tr": "Eski Kutu Radyo",
+        "de": "Altes Tischradio"
+      },
+      "subtitle": {
+        "en": "Warm walnut case & brass dial",
+        "tr": "Ceviz kasa ve ışıklı pirinç kadran",
+        "de": "Nussbaumgehäuse & Messingskala"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-08.json",
+      "checksum": "sha256:69e3a6ab91088a4e50ba6b6195c15d7df33eae071c87d2485f5330d34b9635ef"
+    },
+    {
+      "id": "secret-09",
+      "orderIndex": 9,
+      "slotPosition": 24.5,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "Painted Birdhouse",
+        "tr": "Boyalı Kuş Evi",
+        "de": "Kleines Vogelhaus"
+      },
+      "subtitle": {
+        "en": "Tiled roof waiting for the robin",
+        "tr": "Kızılgerdanı bekleyen kiremit çatı",
+        "de": "Ziegeldach fürs Rotkehlchen"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 15,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "secrets/secret-09.json",
+      "checksum": "sha256:fb0d15eeaa21e73e28c25b50a900ab2bf9bccb69a0b28699dfa53c97bf267340"
     }
   ]
 }

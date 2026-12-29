@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Line Dry: Nonogram — Sezon 1 Portföy Görüntüleyici</title>
+  <title>Line Dry: Nonogram — Portföy Görüntüleyici (Sezon 1 + Balkon Sırları)</title>
   <style>
     :root {
       --bg: #efe9dd;
@@ -37,12 +37,13 @@
     }
 
     .app-shell {
-      max-width: 1240px;
+      max-width: 1560px;
       margin: 0 auto;
-      padding: 20px 20px 40px;
+      padding: 16px 20px 28px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 14px;
+      min-height: 100vh;
     }
 
     .topbar {
@@ -51,20 +52,20 @@
       align-items: flex-end;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
     .brand-kicker {
-      font-size: 12px;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.14em;
       color: var(--muted);
-      margin: 0 0 4px;
+      margin: 0 0 3px;
     }
 
     .brand-title {
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.02em;
       margin: 0;
@@ -75,7 +76,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .badge {
@@ -84,11 +85,17 @@
       gap: 6px;
       font-size: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      padding: 6px 10px;
+      padding: 5px 10px;
       border-radius: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--slate);
+    }
+
+    .badge.secret {
+      color: #7a5219;
+      border-color: #d7b779;
+      background: #fbf4e2;
     }
 
     .badge-dot {
@@ -113,7 +120,7 @@
       color: var(--muted);
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 6px;
       cursor: pointer;
     }
@@ -123,104 +130,30 @@
       color: var(--ivory);
     }
 
-    /* Season 1 Strip */
-    .strip-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .strip-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .season-strip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      user-select: none;
-    }
-
-    .strip-card {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      color: var(--ink);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .strip-card:hover {
-      border-color: var(--border-strong);
-      background: var(--surface);
-    }
-
-    .strip-card.active {
-      border-color: var(--madder);
-      background: var(--surface);
-      box-shadow: 0 0 0 1px var(--madder);
-    }
-
-    .strip-thumb {
-      width: 34px;
-      height: 34px;
-      border-radius: 4px;
-      background: var(--well);
-      padding: 2px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .strip-card.memory .strip-thumb {
-      width: 28px;
-      height: 28px;
-    }
-
-    .strip-kind {
-      font-size: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: var(--muted);
-      line-height: 1.1;
-    }
-
-    .strip-name {
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      line-height: 1.2;
-    }
-
-    .strip-arrow {
-      color: var(--border-strong);
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-
-    /* Main 2-column Desktop-First Workbench */
-    .workbench {
+    /* Desktop-First 3-Column Layout: Vertical Portfolio Rail + Stage + Tile Inspector */
+    .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 7fr) minmax(340px, 5fr);
-      gap: 20px;
+      grid-template-columns: 288px minmax(0, 1fr) minmax(370px, 470px);
+      gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 960px) {
-      .workbench {
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 260px minmax(0, 1fr);
+      }
+      .inspector-card {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .workspace {
         grid-template-columns: 1fr;
+      }
+      .sidebar-card {
+        position: static !important;
+        max-height: 360px !important;
       }
     }
 
@@ -228,10 +161,212 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
+    }
+
+    /* Vertical Portfolio Sidebar */
+    .sidebar-card {
+      position: sticky;
+      top: 14px;
+      max-height: calc(100vh - 28px);
+      padding: 12px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .sidebar-head {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .sidebar-kbd {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+    }
+
+    .filter-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .filter-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .filter-btn.active {
+      background: var(--slate);
+      color: var(--ivory);
+    }
+
+    .portfolio-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    .list-group-header {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      padding: 8px 4px 3px;
+      border-bottom: 1px dashed var(--border);
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .list-group-header.secrets {
+      color: #8a5e1d;
+      border-bottom-color: #dec28a;
+      margin-top: 6px;
+    }
+
+    .list-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .list-item:hover {
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    .list-item.active {
+      background: #fffcf5;
+      border-color: var(--madder);
+      box-shadow: inset 3px 0 0 var(--madder);
+    }
+
+    .list-item.secret.active {
+      border-color: #b78028;
+      box-shadow: inset 3px 0 0 #b78028;
+      background: #fef9ed;
+    }
+
+    .list-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 5px;
+      background: var(--well);
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .list-item.memory .list-thumb {
+      width: 30px;
+      height: 30px;
+    }
+
+    .list-item.secret .list-thumb {
+      background: #f3e8d0;
+      border: 1px solid #dec695;
+    }
+
+    .list-item-body {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .list-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .list-num {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .list-tag {
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--well);
+      color: var(--slate);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .list-tag.giant {
+      background: #e2e8ec;
+      color: var(--slate);
+    }
+
+    .list-tag.secret {
+      background: #f4e2bc;
+      color: #774e12;
+    }
+
+    .list-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink);
     }
 
     .card-header {
@@ -302,27 +437,64 @@
       display: block;
     }
 
-    /* Carpet Well */
+    /* Center Stage */
     .carpet-well {
       background: var(--well);
       border-radius: 12px;
       padding: 18px;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       justify-content: center;
       gap: 12px;
       overflow-x: auto;
       user-select: none;
     }
 
+    .stage-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      width: 100%;
+    }
+
     .carpet-stage {
       position: relative;
       display: inline-block;
-      margin-inline: auto;
       border-radius: 3px;
       overflow: hidden;
       box-shadow: 0 14px 32px rgba(30, 36, 43, 0.18);
+    }
+
+    .ghibli-prop-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(250, 246, 238, 0.85);
+      border: 1px dashed #c8ad7c;
+      box-shadow: 0 10px 22px rgba(48, 34, 20, 0.12);
+    }
+
+    .ghibli-prop-box.visible {
+      display: flex;
+    }
+
+    .ghibli-prop-img {
+      width: 168px;
+      height: 168px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(48, 34, 20, 0.22));
+    }
+
+    .ghibli-prop-caption {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #6b5332;
     }
 
     .tile-overlay {
@@ -364,7 +536,7 @@
 
     .meta-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
     }
 
@@ -379,14 +551,14 @@
     }
 
     .meta-label {
-      font-size: 12px;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
     }
 
     .meta-quote {
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--ink);
       margin: 0;
     }
@@ -409,12 +581,12 @@
       color: var(--madder);
     }
 
-    /* Right Panel: Inspector & Play-Tester */
+    /* Right Panel: N×N Inspector & Play-Tester */
     .nono-well {
       background: var(--mono-ground);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -436,7 +608,7 @@
       align-items: center;
       justify-content: flex-end;
       padding-bottom: 4px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       line-height: 1.05;
       color: var(--ink);
@@ -447,10 +619,11 @@
       align-items: center;
       justify-content: flex-end;
       padding-right: 6px;
-      gap: 4px;
-      font-size: 12px;
+      gap: 3.5px;
+      font-size: 11.5px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       color: var(--ink);
+      white-space: nowrap;
     }
 
     .clue-done {
@@ -458,8 +631,8 @@
     }
 
     .nono-cell {
-      width: 24px;
-      height: 24px;
+      width: var(--cell-px, 24px);
+      height: var(--cell-px, 24px);
       border-radius: 3px;
       border: 1px solid #c9bfad;
       background: #faf7f0;
@@ -468,7 +641,7 @@
       align-items: center;
       justify-content: center;
       padding: 0;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -554,28 +727,39 @@
   <div class="app-shell" id="app">
     <header class="topbar">
       <div>
-        <p class="brand-kicker">Sezon 1 Portföy Görüntüleyici · Klasik Yün</p>
+        <p class="brand-kicker">Portföy Görüntüleyici · Klasik Yün + Ghibli Balkon Sırları</p>
         <h1 class="brand-title">Line Dry: Nonogram</h1>
       </div>
       <div class="topbar-right">
         <span class="badge" id="verified-badge"><span class="badge-dot"></span> Yükleniyor…</span>
+        <span class="badge secret" id="secrets-badge" style="display:none;"></span>
+        <span class="badge" id="strip-progress"></span>
         <div class="seg-group" aria-label="Metin Dili">
           <button class="seg-btn active" data-lang="tr">TR</button>
           <button class="seg-btn" data-lang="en">EN</button>
+          <button class="seg-btn" data-lang="de">DE</button>
         </div>
       </div>
     </header>
 
-    <section class="strip-wrap">
-      <div class="strip-meta">
-        <span>Sezon 1 Akışı — incelemek ya da oynamak için bir halı veya ara hatıra seç</span>
-        <span id="strip-progress" class="kicker"></span>
-      </div>
-      <div class="season-strip" id="season-strip"></div>
-    </section>
+    <div class="workspace">
+      <!-- Left: Vertical Portfolio List -->
+      <aside class="card sidebar-card" aria-label="Portföy Listesi">
+        <div class="sidebar-head">
+          <div class="sidebar-title-row">
+            <h2 class="sidebar-title" id="sidebar-heading">Portföy</h2>
+            <span class="sidebar-kbd" title="Klavye ile hızlı gezinme">↑ / ↓</span>
+          </div>
+          <div class="filter-tabs" role="tablist">
+            <button class="filter-btn active" data-filter="all" id="flt-all">Tümü</button>
+            <button class="filter-btn" data-filter="season" id="flt-season">Sezon 1</button>
+            <button class="filter-btn" data-filter="secrets" id="flt-secrets">✦ Sırlar</button>
+          </div>
+        </div>
+        <div class="portfolio-list" id="portfolio-list"></div>
+      </aside>
 
-    <main class="workbench">
-      <!-- Left: Giant Textile / Memory Stage -->
+      <!-- Center: Textile / Memory / Secret Stage -->
       <section class="card">
         <div class="card-header">
           <div>
@@ -592,9 +776,15 @@
         </div>
 
         <div class="carpet-well" id="carpet-well">
-          <div class="carpet-stage" id="carpet-stage">
-            <canvas id="carpet-canvas" class="pixel-canvas"></canvas>
-            <div id="tile-overlay" class="tile-overlay"></div>
+          <div class="stage-row">
+            <div class="carpet-stage" id="carpet-stage">
+              <canvas id="carpet-canvas" class="pixel-canvas"></canvas>
+              <div id="tile-overlay" class="tile-overlay"></div>
+            </div>
+            <div class="ghibli-prop-box" id="ghibli-prop-box">
+              <img id="ghibli-prop-img" class="ghibli-prop-img" alt="" />
+              <span class="ghibli-prop-caption" id="ghibli-prop-caption">Duvar Üstü Ghibli Eşyası (PNG)</span>
+            </div>
           </div>
           <p class="carpet-hint" id="carpet-hint"></p>
         </div>
@@ -611,16 +801,16 @@
         </div>
       </section>
 
-      <!-- Right: 10x10 Tile Inspector & Play-Tester -->
-      <section class="card">
+      <!-- Right: N×N Tile Inspector & Play-Tester -->
+      <section class="card inspector-card">
         <div class="card-header">
           <div>
-            <div class="kicker" id="tile-kicker">Seçili 10×10 Kare</div>
+            <div class="kicker" id="tile-kicker">Seçili Kare</div>
             <h2 class="section-title" id="tile-title"></h2>
           </div>
           <div class="seg-group">
             <button class="seg-btn active" data-panel="inspect">İncele</button>
-            <button class="seg-btn" data-panel="play">Oyna (10×10)</button>
+            <button class="seg-btn" data-panel="play" id="btn-panel-play">Oyna</button>
           </div>
         </div>
 
@@ -630,7 +820,7 @@
 
         <div id="panel-footer"></div>
       </section>
-    </main>
+    </div>
   </div>
 
   <script src="./portfolio-bundle.js"></script>
@@ -650,21 +840,23 @@
       paletteColors[code] = meta.hex;
     }
     const mono = bundle.palette.monochromeSurface;
-    const pieces = bundle.pieces;
+    const seasonPieces = bundle.pieces;
+    const secretPieces = Array.isArray(bundle.secrets) ? bundle.secrets : [];
+    const allPieces = [...seasonPieces, ...secretPieces];
 
     // App State
     let lang = "tr";
-    let pieceIdx = 0;
+    let listFilter = "all"; // "all" | "season" | "secrets"
+    let activeId = allPieces[0]?.id || "";
     let viewMode = "partial"; // "partial" | "mono" | "full"
     let showStories = true;
     let panelMode = "inspect"; // "inspect" | "play"
     let selectedTileIdx = 0;
-    let storyJumpCursor = 0;
     let timelapseId = null;
 
     // Per-piece rinsed state map: pieceId -> boolean[]
     const rinsedByPiece = {};
-    for (const p of pieces) {
+    for (const p of allPieces) {
       const total = p.tiles.length;
       if (total === 1) {
         rinsedByPiece[p.id] = [true];
@@ -679,8 +871,8 @@
       }
     }
 
-    // Play-tester state for active 10x10 tile
-    let playGrid = makePlayGrid();
+    // Play-tester state for active N×N tile
+    let playGrid = makePlayGrid(10);
     let playTool = "fill"; // "fill" | "cross"
     let playUndo = [];
     let playSolved = false;
@@ -688,12 +880,27 @@
     let dragValue = null;
     let strokePushed = false;
 
-    function makePlayGrid() {
-      return Array.from({ length: 10 }, () => Array(10).fill(0));
+    function pickText(bi) {
+      if (!bi) return "";
+      return bi[lang] || bi.tr || bi.en || "";
+    }
+
+    function tileSizeOf(piece) {
+      return (piece && piece.dimensions && piece.dimensions.tileSize) || 10;
+    }
+
+    function makePlayGrid(n) {
+      return Array.from({ length: n }, () => Array(n).fill(0));
+    }
+
+    function visiblePieces() {
+      if (listFilter === "season") return seasonPieces;
+      if (listFilter === "secrets") return secretPieces;
+      return allPieces;
     }
 
     function activePiece() {
-      return pieces[pieceIdx];
+      return allPieces.find((p) => p.id === activeId) || allPieces[0];
     }
 
     function activeTile() {
@@ -713,12 +920,13 @@
     }
 
     function getTargetTileBits(piece, tile) {
-      const x0 = tile.tx * 10;
-      const y0 = tile.ty * 10;
+      const n = tileSizeOf(piece);
+      const x0 = tile.tx * n;
+      const y0 = tile.ty * n;
       const bits = [];
-      for (let r = 0; r < 10; r++) {
+      for (let r = 0; r < n; r++) {
         const row = [];
-        for (let c = 0; c < 10; c++) {
+        for (let c = 0; c < n; c++) {
           row.push(piece.solveMask[y0 + r][x0 + c] === "1" ? 1 : 0);
         }
         bits.push(row);
@@ -727,10 +935,10 @@
     }
 
     function checkPlaySolved(piece, tile) {
+      const n = tileSizeOf(piece);
       const target = getTargetTileBits(piece, tile);
-      // Completion ignores X cross-marks (val === 2) on empty cells (Review Focus #5)
-      for (let r = 0; r < 10; r++) {
-        for (let c = 0; c < 10; c++) {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
           const filled = playGrid[r][c] === 1 ? 1 : 0;
           if (filled !== target[r][c]) return false;
         }
@@ -739,7 +947,8 @@
     }
 
     function resetPlayTester() {
-      playGrid = makePlayGrid();
+      const n = tileSizeOf(activePiece());
+      playGrid = makePlayGrid(n);
       playUndo = [];
       playSolved = false;
       isPointerDown = false;
@@ -751,6 +960,20 @@
       if (timelapseId !== null) {
         clearInterval(timelapseId);
         timelapseId = null;
+      }
+    }
+
+    function selectPieceById(id, scrollIntoView) {
+      stopTimelapse();
+      activeId = id;
+      const p = activePiece();
+      const firstStory = p.tiles.find((t) => t.isStoryTile);
+      selectedTileIdx = firstStory ? firstStory.index : 0;
+      resetPlayTester();
+      renderAll();
+      if (scrollIntoView) {
+        const el = document.querySelector(`.list-item[data-pid="${CSS.escape(id)}"]`);
+        if (el) el.scrollIntoView({ block: "nearest" });
       }
     }
 
@@ -775,13 +998,14 @@
     }
 
     function drawSingleTileCanvas(canvas, piece, tile, isColor) {
+      const n = tileSizeOf(piece);
       const ctx = canvas.getContext("2d");
-      const scale = canvas.width / 10;
-      const x0 = tile.tx * 10;
-      const y0 = tile.ty * 10;
+      const scale = canvas.width / n;
+      const x0 = tile.tx * n;
+      const y0 = tile.ty * n;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let r = 0; r < 10; r++) {
-        for (let c = 0; c < 10; c++) {
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
           const ch = piece.colorGrid[y0 + r][x0 + c];
           const bit = piece.solveMask[y0 + r][x0 + c] === "1";
           if (ch === "X") {
@@ -796,66 +1020,110 @@
       }
     }
 
-    // Render Header & Season 1 Strip
-    function renderStrip() {
+    function buildListItemHtml(p) {
+      const isAct = p.id === activeId;
+      const isMem = p.kind === "memory";
+      const isSec = p.kind === "secret";
+      const numLabel = isSec ? `✦ #${p.orderIndex}` : `#${p.orderIndex}`;
+      const tagLabel = isSec
+        ? `${p.dimensions.width}×${p.dimensions.height}`
+        : isMem
+          ? "10×10"
+          : `${p.dimensions.width}×${p.dimensions.height}`;
+      const tagCls = isSec ? "list-tag secret" : isMem ? "list-tag" : "list-tag giant";
+      const itemCls = ["list-item"];
+      if (isAct) itemCls.push("active");
+      if (isMem) itemCls.push("memory");
+      if (isSec) itemCls.push("secret");
+      return `
+        <button type="button" class="${itemCls.join(" ")}" data-pid="${p.id}">
+          <div class="list-thumb">
+            <canvas id="thumb-${p.id}" class="pixel-canvas" style="max-width:100%;max-height:100%"></canvas>
+          </div>
+          <div class="list-item-body">
+            <div class="list-item-top">
+              <span class="list-num">${numLabel}</span>
+              <span class="${tagCls}">${tagLabel}</span>
+            </div>
+            <div class="list-name">${pickText(p.title)}</div>
+          </div>
+        </button>
+      `;
+    }
+
+    // Render Header & Left Vertical Portfolio List
+    function renderSidebar() {
       const m = bundle.manifest;
       document.getElementById("verified-badge").innerHTML =
-        `<span class="badge-dot"></span> ${m.totalPieces} parça · ${m.totalTiles}/${m.totalTiles} doğrulandı`;
+        `<span class="badge-dot"></span> Sezon 1: ${m.totalPieces} parça · ${m.totalTiles} kare`;
+
+      const secBadge = document.getElementById("secrets-badge");
+      if (secretPieces.length > 0) {
+        const sDim = secretPieces[0].dimensions.tileSize || 15;
+        secBadge.style.display = "inline-flex";
+        secBadge.textContent = `✦ ${secretPieces.length} Balkon Sırrı (${sDim}×${sDim})`;
+      } else {
+        secBadge.style.display = "none";
+      }
 
       let totalRinsed = 0;
-      for (const p of pieces) {
+      const totalAllTiles = m.totalTiles + secretPieces.length;
+      for (const p of allPieces) {
         totalRinsed += rinsedByPiece[p.id].filter(Boolean).length;
       }
       document.getElementById("strip-progress").textContent =
-        `Durulanan: ${totalRinsed}/${m.totalTiles} kare`;
+        `Durulanan: ${totalRinsed}/${totalAllTiles}`;
 
-      const strip = document.getElementById("season-strip");
-      strip.innerHTML = pieces.map((p, idx) => {
-        const isAct = idx === pieceIdx;
-        const isMem = p.kind === "memory";
-        const kindTag = isMem ? "HATIRA" : `${p.dimensions.width}×${p.dimensions.height}`;
-        return `
-          <button class="strip-card ${isAct ? "active" : ""} ${isMem ? "memory" : ""}" data-pidx="${idx}">
-            <div class="strip-thumb"><canvas id="thumb-${p.id}" class="pixel-canvas" style="max-width:100%;max-height:100%"></canvas></div>
-            <div>
-              <div class="strip-kind">${kindTag}</div>
-              <div class="strip-name">${p.title[lang]}</div>
-            </div>
-          </button>
-          ${idx < pieces.length - 1 ? '<span class="strip-arrow">→</span>' : ""}
-        `;
-      }).join("");
+      document.getElementById("flt-all").textContent = `Tümü (${allPieces.length})`;
+      document.getElementById("flt-season").textContent = `Sezon 1 (${seasonPieces.length})`;
+      document.getElementById("flt-secrets").textContent = `✦ Sırlar (${secretPieces.length})`;
 
-      for (const p of pieces) {
+      document.querySelectorAll("[data-filter]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === listFilter);
+      });
+
+      const listEl = document.getElementById("portfolio-list");
+      const scrollTopBefore = listEl.scrollTop;
+      let html = "";
+
+      if (listFilter === "all" || listFilter === "season") {
+        html += `<div class="list-group-header"><span>Sezon 1</span><span>${seasonPieces.length} parça</span></div>`;
+        html += seasonPieces.map(buildListItemHtml).join("");
+      }
+
+      if ((listFilter === "all" || listFilter === "secrets") && secretPieces.length > 0) {
+        const sDim = secretPieces[0].dimensions.tileSize || 15;
+        html += `<div class="list-group-header secrets"><span>✦ Balkon Sırları</span><span>${secretPieces.length} · ${sDim}×${sDim}</span></div>`;
+        html += secretPieces.map(buildListItemHtml).join("");
+      }
+
+      listEl.innerHTML = html;
+      listEl.scrollTop = scrollTopBefore;
+
+      for (const p of visiblePieces()) {
         const c = document.getElementById(`thumb-${p.id}`);
         if (c) drawMatrixThumbnail(c, p);
       }
 
-      strip.querySelectorAll(".strip-card").forEach((btn) => {
+      listEl.querySelectorAll(".list-item").forEach((btn) => {
         btn.addEventListener("click", () => {
-          stopTimelapse();
-          pieceIdx = Number(btn.dataset.pidx);
-          const p = activePiece();
-          const firstStory = p.tiles.find((t) => t.isStoryTile);
-          selectedTileIdx = firstStory ? firstStory.index : 0;
-          storyJumpCursor = 0;
-          resetPlayTester();
-          renderAll();
+          selectPieceById(btn.dataset.pid, false);
         });
       });
     }
 
-    // Render Left Stage (Giant Textile or Memory)
+    // Render Center Stage (Giant Textile, Memory, or Balcony Secret)
     function renderStage() {
       const p = activePiece();
       const rinsedArr = rinsedByPiece[p.id];
+      const n = tileSizeOf(p);
       const w = p.dimensions.width;
       const h = p.dimensions.height;
       const cols = p.dimensions.tileCols;
       const rows = p.dimensions.tileRows;
       const doneCount = rinsedArr.filter(Boolean).length;
 
-      const scale = w <= 10 ? 22 : (w >= 60 ? 6 : (w >= 50 ? 6 : 7));
+      const scale = w <= 10 ? 22 : (w <= 15 ? 16 : (w >= 60 ? 6 : (w >= 50 ? 6 : 7)));
       const canvas = document.getElementById("carpet-canvas");
       canvas.width = w * scale;
       canvas.height = h * scale;
@@ -869,10 +1137,10 @@
 
       for (const tile of p.tiles) {
         const isColor = viewMode === "full" ? true : (viewMode === "mono" ? false : rinsedArr[tile.index]);
-        const x0 = tile.tx * 10;
-        const y0 = tile.ty * 10;
-        for (let r = 0; r < 10; r++) {
-          for (let c = 0; c < 10; c++) {
+        const x0 = tile.tx * n;
+        const y0 = tile.ty * n;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
             const ch = p.colorGrid[y0 + r][x0 + c];
             const bit = p.solveMask[y0 + r][x0 + c] === "1";
             if (ch === "X") {
@@ -888,8 +1156,21 @@
         if (!isSeamless && p.tiles.length > 1) {
           ctx.strokeStyle = isColor ? "rgba(244,237,224,0.24)" : "rgba(35,38,41,0.32)";
           ctx.lineWidth = 1;
-          ctx.strokeRect(x0 * scale + 0.5, y0 * scale + 0.5, 10 * scale - 1, 10 * scale - 1);
+          ctx.strokeRect(x0 * scale + 0.5, y0 * scale + 0.5, n * scale - 1, n * scale - 1);
         }
+      }
+
+      // Show matching hand-painted Nano Banana Ghibli PNG alongside 12x12 Balcony Secrets
+      const ghibliBox = document.getElementById("ghibli-prop-box");
+      const ghibliImg = document.getElementById("ghibli-prop-img");
+      const ghibliCap = document.getElementById("ghibli-prop-caption");
+      if (p.kind === "secret") {
+        ghibliImg.src = `../app/public/art/secrets/${p.id}.png`;
+        ghibliImg.alt = pickText(p.title);
+        ghibliCap.textContent = `Parapet Ghibli PNG · Slot ${p.slotPosition ?? "?"}`;
+        ghibliBox.classList.add("visible");
+      } else {
+        ghibliBox.classList.remove("visible");
       }
 
       // Clickable Tile Overlay
@@ -911,39 +1192,43 @@
             if (viewMode === "partial" && panelMode === "inspect") {
               rinsedArr[idx] = !rinsedArr[idx];
               renderStage();
-              renderStrip();
+              renderSidebar();
             }
             return;
           }
           selectedTileIdx = idx;
           resetPlayTester();
           renderStage();
-          renderStrip();
+          renderSidebar();
           renderRightPanel();
         });
       });
 
       // Text & Controls State
-      const kindLabel = p.kind === "memory"
-        ? `ARA HATIRA · 10×10 (1 kare)`
-        : `${w}×${h} (${cols}×${rows} = ${p.tiles.length} kare · ${(w * h).toLocaleString("tr-TR")} ilmek)`;
+      const kindLabel = p.kind === "secret"
+        ? `✦ BALKON SIRRI #${p.orderIndex} · ${n}×${n} (1 kare · parapet slot ${p.slotPosition})`
+        : p.kind === "memory"
+          ? `ARA HATIRA #${p.orderIndex} · 10×10 (1 kare)`
+          : `#${p.orderIndex} · ${w}×${h} (${cols}×${rows} = ${p.tiles.length} kare · ${(w * h).toLocaleString("tr-TR")} ilmek)`;
       document.getElementById("piece-kicker").textContent = `${kindLabel} · ${doneCount}/${p.tiles.length} durulandı`;
-      document.getElementById("piece-title").textContent = p.title[lang];
-      document.getElementById("piece-ticket").textContent = `“${p.hemTicket[lang]}”`;
+      document.getElementById("piece-title").textContent = pickText(p.title);
+      document.getElementById("piece-ticket").textContent = `“${pickText(p.hemTicket)}”`;
 
       const storiesEl = document.getElementById("piece-stories");
       storiesEl.innerHTML = p.storyDetails.map((sd) => `
-        <li class="story-item"><strong>${sd.label[lang]}:</strong> ${sd.description[lang]}</li>
+        <li class="story-item"><strong>${pickText(sd.label)}:</strong> ${pickText(sd.description)}</li>
       `).join("");
 
       document.getElementById("carpet-hint").textContent =
-        p.tiles.length === 1
-          ? "10×10 tek karelik ara hatıra — sağdan “Oyna (10×10)” sekmesine geçip doğrudan çözebilirsin."
-          : viewMode === "mono"
-            ? "Siyah çözüm görünümü: herhangi bir 10×10 kareye tıkla, sağda sayı ipuçlarını gör ya da oyna."
-            : viewMode === "full"
-              ? "Tüm kareler dikişsiz birleşti. Herhangi bir 10×10 kareye tıklayıp sağda inceleyebilirsin."
-              : "Bir 10×10 kareye tıkla → sağda incele ya da oyna; aynı kareye tekrar tıkla → durula / karart.";
+        p.kind === "secret"
+          ? `${n}×${n} gizli balkon hatırası (5|5|5 bölünmüş) — sağdan “Oyna (${n}×${n})” sekmesine geçip doğrudan test edebilirsin.`
+          : p.tiles.length === 1
+            ? "10×10 tek karelik ara hatıra — sağdan “Oyna (10×10)” sekmesine geçip doğrudan çözebilirsin."
+            : viewMode === "mono"
+              ? "Siyah çözüm görünümü: herhangi bir 10×10 kareye tıkla, sağda sayı ipuçlarını gör ya da oyna."
+              : viewMode === "full"
+                ? "Tüm kareler dikişsiz birleşti. Herhangi bir 10×10 kareye tıklayıp sağda inceleyebilirsin."
+                : "Bir 10×10 kareye tıkla → sağda incele ya da oyna; aynı kareye tekrar tıkla → durula / karart.";
 
       document.querySelectorAll("[data-view]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.view === viewMode);
@@ -951,14 +1236,25 @@
       document.getElementById("btn-story").classList.toggle("ochre-active", showStories);
     }
 
-    // Render Right Panel: Inspect or Play 10x10
+    function isDividerIdx(idx, n) {
+      if (n === 12) return idx === 3 || idx === 7;
+      return (idx + 1) % 5 === 0 && idx < n - 1;
+    }
+
+    // Render Right Panel: Inspect or Play N×N (10×10 or 15×15)
     function renderRightPanel() {
       const p = activePiece();
       const tile = activeTile();
+      const n = tileSizeOf(p);
+      const cellPx = n >= 15 ? 19 : n === 12 ? 21 : 24;
+      const clueGutterPx = n >= 15 ? 64 : n === 12 ? 68 : 60;
       const targetBits = getTargetTileBits(p, tile);
 
+      document.getElementById("btn-panel-play").textContent = `Oyna (${n}×${n})`;
       document.getElementById("tile-kicker").textContent =
-        p.tiles.length === 1 ? "Tek 10×10 Bulmaca" : `Seçili 10×10 Kare · #${tile.index + 1}/${p.tiles.length}`;
+        p.tiles.length === 1
+          ? `Tek ${n}×${n} Bulmaca`
+          : `Seçili ${n}×${n} Kare · #${tile.index + 1}/${p.tiles.length}`;
       document.getElementById("tile-title").textContent =
         `Kare (${tile.tx + 1}, ${tile.ty + 1})${tile.isStoryTile ? " · Hikâye İzi" : ""}`;
 
@@ -968,44 +1264,44 @@
 
       document.getElementById("tile-badges").innerHTML = `
         <span class="badge"><span class="badge-dot"></span> Tahminsiz Doğrulandı (line_logic)</span>
-        <span class="badge">%${tile.fillPercent} siyah</span>
+        <span class="badge">%${tile.fillPercent} siyah · ${n}×${n}</span>
       `;
 
       const well = document.getElementById("nono-well");
       const footer = document.getElementById("panel-footer");
 
       if (panelMode === "inspect") {
-        // Static clue + monochrome preview grid
-        let html = `<div class="nono-grid" style="grid-template-columns: 60px repeat(10, 24px);"><div></div>`;
+        let html = `<div class="nono-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${n}, ${cellPx}px);"><div></div>`;
         for (const cl of tile.colClues) {
-          html += `<div class="clue-col">${cl.map((n) => `<span>${n}</span>`).join("")}</div>`;
+          html += `<div class="clue-col">${cl.map((num) => `<span>${num}</span>`).join("")}</div>`;
         }
-        for (let r = 0; r < 10; r++) {
-          html += `<div class="clue-row">${tile.rowClues[r].map((n) => `<span>${n}</span>`).join("")}</div>`;
-          for (let c = 0; c < 10; c++) {
+        for (let r = 0; r < n; r++) {
+          html += `<div class="clue-row">${tile.rowClues[r].map((num) => `<span>${num}</span>`).join("")}</div>`;
+          for (let c = 0; c < n; c++) {
             const cls = ["nono-cell", targetBits[r][c] ? "preview-filled" : "preview-empty"];
-            if (c === 4) cls.push("sep-right");
-            if (r === 4) cls.push("sep-bottom");
+            if (isDividerIdx(c, n)) cls.push("sep-right");
+            if (isDividerIdx(r, n)) cls.push("sep-bottom");
             html += `<div class="${cls.join(" ")}"></div>`;
           }
         }
         html += `</div>`;
         well.innerHTML = html;
 
+        const cmpCanvasPx = n >= 15 ? n * 7 : n * 8;
         footer.innerHTML = `
           <div class="compare-row" style="margin-bottom:12px;">
             <div class="compare-box">
-              <span>Siyah Çözüm</span>
-              <canvas id="cmp-mono" width="100" height="100" class="pixel-canvas" style="width:92px;height:92px;border-radius:4px;border:1px solid var(--border);"></canvas>
+              <span>Siyah Çözüm (${n}×${n})</span>
+              <canvas id="cmp-mono" width="${cmpCanvasPx}" height="${cmpCanvasPx}" class="pixel-canvas" style="width:${cmpCanvasPx}px;height:${cmpCanvasPx}px;border-radius:4px;border:1px solid var(--border);"></canvas>
             </div>
             <div class="compare-box">
               <span>Durulanmış Yün</span>
-              <canvas id="cmp-color" width="100" height="100" class="pixel-canvas" style="width:92px;height:92px;border-radius:4px;border:1px solid var(--border);"></canvas>
+              <canvas id="cmp-color" width="${cmpCanvasPx}" height="${cmpCanvasPx}" class="pixel-canvas" style="width:${cmpCanvasPx}px;height:${cmpCanvasPx}px;border-radius:4px;border:1px solid var(--border);"></canvas>
             </div>
           </div>
           <div class="btn-row">
             <button class="btn active" id="btn-toggle-rinse">Bu Kareyi Durula / Karart</button>
-            <button class="btn" id="btn-jump-story">Hikâye Karesine Git</button>
+            ${p.tiles.length > 1 ? '<button class="btn" id="btn-jump-story">Hikâye Karesine Git</button>' : ''}
             <button class="btn accent" id="btn-start-play">Bu Kareyi Oyna</button>
           </div>
         `;
@@ -1021,22 +1317,25 @@
           }
           rinsedByPiece[p.id][tile.index] = !rinsedByPiece[p.id][tile.index];
           renderStage();
-          renderStrip();
+          renderSidebar();
         });
 
-        document.getElementById("btn-jump-story").addEventListener("click", () => {
-          stopTimelapse();
-          const storyTiles = p.tiles.filter((t) => t.isStoryTile);
-          if (!storyTiles.length) return;
-          const curPos = storyTiles.findIndex((t) => t.index === selectedTileIdx);
-          const nextTile = storyTiles[(curPos + 1) % storyTiles.length];
-          const changed = nextTile.index !== selectedTileIdx;
-          selectedTileIdx = nextTile.index;
-          showStories = true;
-          if (changed) resetPlayTester();
-          renderStage();
-          renderRightPanel();
-        });
+        const jumpBtn = document.getElementById("btn-jump-story");
+        if (jumpBtn) {
+          jumpBtn.addEventListener("click", () => {
+            stopTimelapse();
+            const storyTiles = p.tiles.filter((t) => t.isStoryTile);
+            if (!storyTiles.length) return;
+            const curPos = storyTiles.findIndex((t) => t.index === selectedTileIdx);
+            const nextTile = storyTiles[(curPos + 1) % storyTiles.length];
+            const changed = nextTile.index !== selectedTileIdx;
+            selectedTileIdx = nextTile.index;
+            showStories = true;
+            if (changed) resetPlayTester();
+            renderStage();
+            renderRightPanel();
+          });
+        }
 
         document.getElementById("btn-start-play").addEventListener("click", () => {
           stopTimelapse();
@@ -1045,32 +1344,33 @@
           renderRightPanel();
         });
       } else {
-        // PLAY MODE (Interactive 10x10 Nonogram!)
+        // PLAY MODE (Interactive 10×10 or 12×12 Nonogram!)
         if (playSolved) {
+          const vPx = n * 16;
           well.innerHTML = `
             <div class="victory-banner">
-              <canvas id="victory-canvas" width="200" height="200" class="pixel-canvas rinse-bloom" style="width:200px;height:200px;border-radius:6px;box-shadow:0 8px 20px rgba(30,36,43,0.16);"></canvas>
-              <p class="victory-title">Kare durulandı ve büyük kumaşa yerleşti.</p>
+              <canvas id="victory-canvas" width="${vPx}" height="${vPx}" class="pixel-canvas rinse-bloom" style="width:${vPx}px;height:${vPx}px;border-radius:6px;box-shadow:0 8px 20px rgba(30,36,43,0.16);"></canvas>
+              <p class="victory-title">${p.kind === "secret" ? "Balkon sırrı durulandı!" : "Kare durulandı ve büyük kumaşa yerleşti."}</p>
             </div>
           `;
           drawSingleTileCanvas(document.getElementById("victory-canvas"), p, tile, true);
         } else {
-          let html = `<div class="nono-grid" id="play-grid" style="grid-template-columns: 60px repeat(10, 24px);"><div></div>`;
-          for (let c = 0; c < 10; c++) {
+          let html = `<div class="nono-grid" id="play-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${n}, ${cellPx}px);"><div></div>`;
+          for (let c = 0; c < n; c++) {
             const curCol = computeLineClues(playGrid.map((row) => (row[c] === 1 ? 1 : 0)));
             const done = curCol.join(",") === tile.colClues[c].join(",");
-            html += `<div class="clue-col ${done ? "clue-done" : ""}" data-clue-col="${c}">${tile.colClues[c].map((n) => `<span>${n}</span>`).join("")}</div>`;
+            html += `<div class="clue-col ${done ? "clue-done" : ""}" data-clue-col="${c}">${tile.colClues[c].map((num) => `<span>${num}</span>`).join("")}</div>`;
           }
-          for (let r = 0; r < 10; r++) {
+          for (let r = 0; r < n; r++) {
             const curRow = computeLineClues(playGrid[r].map((v) => (v === 1 ? 1 : 0)));
             const done = curRow.join(",") === tile.rowClues[r].join(",");
-            html += `<div class="clue-row ${done ? "clue-done" : ""}" data-clue-row="${r}">${tile.rowClues[r].map((n) => `<span>${n}</span>`).join("")}</div>`;
-            for (let c = 0; c < 10; c++) {
+            html += `<div class="clue-row ${done ? "clue-done" : ""}" data-clue-row="${r}">${tile.rowClues[r].map((num) => `<span>${num}</span>`).join("")}</div>`;
+            for (let c = 0; c < n; c++) {
               const val = playGrid[r][c];
               const cls = ["nono-cell"];
               if (val === 1) cls.push("filled");
-              if (c === 4) cls.push("sep-right");
-              if (r === 4) cls.push("sep-bottom");
+              if (isDividerIdx(c, n)) cls.push("sep-right");
+              if (isDividerIdx(r, n)) cls.push("sep-bottom");
               html += `<button class="${cls.join(" ")}" data-r="${r}" data-c="${c}">${val === 2 ? "×" : ""}</button>`;
             }
           }
@@ -1108,7 +1408,7 @@
               releasePointerDrag();
               rinsedByPiece[p.id][tile.index] = true;
               renderStage();
-              renderStrip();
+              renderSidebar();
               renderRightPanel();
               return;
             }
@@ -1184,14 +1484,13 @@
             playSolved = true;
             rinsedByPiece[p.id][tile.index] = true;
             renderStage();
-            renderStrip();
+            renderSidebar();
           }
           renderRightPanel();
         });
       }
     }
 
-    // Global drag release safety (Review Focus #5)
     function releasePointerDrag() {
       isPointerDown = false;
       dragValue = null;
@@ -1201,7 +1500,36 @@
     window.addEventListener("pointercancel", releasePointerDrag);
     window.addEventListener("blur", releasePointerDrag);
 
-    // Top-level button bindings
+    // Quick keyboard Up/Down navigation through vertical portfolio list
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      const list = visiblePieces();
+      if (!list.length) return;
+      e.preventDefault();
+      const idx = list.findIndex((p) => p.id === activeId);
+      const delta = e.key === "ArrowDown" ? 1 : -1;
+      const nextIdx = idx < 0 ? 0 : Math.max(0, Math.min(list.length - 1, idx + delta));
+      if (list[nextIdx] && list[nextIdx].id !== activeId) {
+        selectPieceById(list[nextIdx].id, true);
+      }
+    });
+
+    // Filter tabs
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        listFilter = btn.dataset.filter;
+        const list = visiblePieces();
+        if (list.length && !list.some((p) => p.id === activeId)) {
+          selectPieceById(list[0].id, true);
+          return;
+        }
+        renderSidebar();
+      });
+    });
+
+    // Language toggle
     document.querySelectorAll("[data-lang]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stopTimelapse();
@@ -1213,6 +1541,7 @@
       });
     });
 
+    // View mode toggle
     document.querySelectorAll("[data-view]").forEach((btn) => {
       btn.addEventListener("click", () => {
         stopTimelapse();
@@ -1233,7 +1562,7 @@
       rinsedByPiece[p.id] = p.tiles.map(() => false);
       let cursor = 0;
       renderStage();
-      renderStrip();
+      renderSidebar();
       timelapseId = setInterval(() => {
         if (cursor >= p.tiles.length) {
           stopTimelapse();
@@ -1245,7 +1574,7 @@
           renderRightPanel();
         }
         renderStage();
-        renderStrip();
+        renderSidebar();
         cursor++;
       }, 80);
     });
@@ -1261,13 +1590,14 @@
     });
 
     function renderAll() {
-      renderStrip();
+      renderSidebar();
       renderStage();
       renderRightPanel();
     }
 
-    // Start on Piece 0 (runner-01) with its first story tile selected
-    selectedTileIdx = pieces[0].tiles.find((t) => t.isStoryTile)?.index ?? 0;
+    // Start on first Season 1 piece with its first story tile selected
+    selectedTileIdx = allPieces[0].tiles.find((t) => t.isStoryTile)?.index ?? 0;
+    resetPlayTester();
     renderAll();
   })();
   </script>

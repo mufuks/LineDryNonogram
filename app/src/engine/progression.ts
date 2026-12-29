@@ -77,6 +77,27 @@ function getMemoryOrdinal(manifest: ManifestData, pieceId: string): number {
   return idx >= 0 ? idx + 1 : 1;
 }
 
+export function getSecretAccessState(
+  save: SaveStateV1,
+  secretId: string,
+): PieceAccessState {
+  if (save.pieces[secretId]?.completed) return 'completed';
+  if (save.unlockedSecrets?.includes(secretId)) return 'active';
+  return 'locked';
+}
+
+export function computeSecretSummary(
+  manifest: ManifestData,
+  save: SaveStateV1,
+): { solvedSecrets: number; totalSecrets: number } {
+  const secrets = manifest.secrets ?? [];
+  let solvedSecrets = 0;
+  for (const s of secrets) {
+    if (save.pieces[s.id]?.completed) solvedSecrets += 1;
+  }
+  return { solvedSecrets, totalSecrets: secrets.length };
+}
+
 export function getDisplayMetadata(
   manifest: ManifestData,
   entry: ManifestPieceEntry,
@@ -84,6 +105,24 @@ export function getDisplayMetadata(
   lang: Language,
   totalStoryGroups?: number,
 ): PieceDisplayMetadata {
+  if (entry.kind === 'secret') {
+    const access = getSecretAccessState(save, entry.id);
+    if (access === 'completed') {
+      return {
+        title: entry.title[lang],
+        subtitle: entry.subtitle[lang],
+        showRealArtwork: true,
+        showHemTicket: true,
+      };
+    }
+    return {
+      title: t(lang, 'secretSilhouetteTitle', { order: entry.orderIndex }),
+      subtitle: t(lang, 'secretSilhouetteSubtitle'),
+      showRealArtwork: false,
+      showHemTicket: false,
+    };
+  }
+
   const access = getPieceAccessState(manifest, save, entry.id);
 
   if (access === 'locked') {

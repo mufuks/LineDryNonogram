@@ -1,15 +1,25 @@
+import type { MusicMood } from '../types/save';
+
 export type MusicScene = 'rooftop' | 'solve';
 
 export interface MusicBackend {
   start(ctx: AudioContext, destination: AudioNode, scene: MusicScene): void;
   setScene(scene: MusicScene): void;
+  setMood?(mood: MusicMood): void;
   stop(fadeSec?: number): void;
   dispose(): void;
+}
+
+export interface AudioFileMusicTrack {
+  rooftopUrl: string;
+  solveUrl?: string;
 }
 
 export interface AudioFileMusicConfig {
   rooftopUrl: string;
   solveUrl?: string;
+  initialMood?: MusicMood;
+  tracks?: Partial<Record<MusicMood, AudioFileMusicTrack>>;
   fetchFn?: typeof fetch;
   fallbackBackend?: MusicBackend;
 }
@@ -674,6 +684,7 @@ export class AudioFileMusicBackend implements MusicBackend {
   private loadingUrl: string | null = null;
   private usingFallback = false;
   private scene: MusicScene = 'rooftop';
+  private mood: MusicMood;
   private activeToken = 0;
   private teardownTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingTeardown: (() => void) | null = null;
@@ -681,10 +692,32 @@ export class AudioFileMusicBackend implements MusicBackend {
 
   constructor(config: AudioFileMusicConfig) {
     this.config = config;
+    this.mood = config.initialMood ?? 'calm';
   }
 
   private resolveUrl(scene: MusicScene): string {
-    return scene === 'solve' && this.config.solveUrl ? this.config.solveUrl : this.config.rooftopUrl;
+    const moodTrack = this.config.tracks?.[this.mood];
+    const rooftop = moodTrack?.rooftopUrl ?? this.config.rooftopUrl;
+    const solve = moodTrack?.solveUrl ?? this.config.solveUrl;
+    return scene === 'solve' && solve ? solve : rooftop;
+  }
+
+  setMood(mood: MusicMood): void {
+    if (this.mood === mood) return;
+    this.mood = mood;
+    if (this.disposed || !this.ctx || !this.destination || this.ctx.state === 'closed') return;
+    const nextUrl = this.resolveUrl(this.scene);
+    const currentUrl = this.loadingUrl ?? this.activeUrl;
+    if ((this.source || this.loadingUrl || this.usingFallback) && currentUrl !== nextUrl) {
+      const ctx = this.ctx;
+      const dest = this.destination;
+      this.stop(0.35);
+      this.ctx = ctx;
+      this.destination = dest;
+      this.loadingUrl = nextUrl;
+      const token = ++this.activeToken;
+      void this.loadAndPlay(ctx, dest, nextUrl, token);
+    }
   }
 
   start(ctx: AudioContext, destination: AudioNode, scene: MusicScene): void {

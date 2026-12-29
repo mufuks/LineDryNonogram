@@ -35,11 +35,12 @@ export interface Dimensions {
   tileSize: number;
 }
 
-export type PieceKind = 'giant_textile' | 'memory';
+export type PieceKind = 'giant_textile' | 'memory' | 'secret';
 
 export interface ManifestPieceEntry {
   id: string;
   orderIndex: number;
+  slotPosition?: number;
   kind: PieceKind;
   category: string;
   title: BilingualText;
@@ -58,8 +59,10 @@ export interface ManifestData {
   season: number;
   totalPieces: number;
   totalTiles: number;
+  totalSecrets?: number;
   paletteFile: string;
   pieces: ManifestPieceEntry[];
+  secrets?: ManifestPieceEntry[];
 }
 
 export interface StoryDetail {
@@ -84,6 +87,7 @@ export interface PieceData {
   id: string;
   season: number;
   orderIndex: number;
+  slotPosition?: number;
   kind: PieceKind;
   category: string;
   title: BilingualText;

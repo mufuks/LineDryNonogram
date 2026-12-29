@@ -3,11 +3,13 @@ import type { PortfolioLoader } from '../data/portfolioLoader';
 import type { HapticsService } from '../platform/haptics';
 import type { RewardedAdOutcome, RewardedAdService } from '../platform/rewardedAds';
 import type { GameStore } from '../state/gameStore';
-import type { ManifestData, PaletteData, PieceData } from '../types/portfolio';
+import type { ManifestData, PaletteData, PieceData, PieceKind } from '../types/portfolio';
 import type { RouteState } from '../types/save';
 
 export interface OutOfLivesOptions {
   isSingleTile?: boolean;
+  gridSize?: number;
+  pieceKind?: PieceKind;
   onRestart: () => void;
   onBack: () => void;
   onWatchAdContinue?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
@@ -15,7 +17,15 @@ export interface OutOfLivesOptions {
 }
 
 export interface HintAdOptions {
+  gridSize?: number;
   onWatchAdHint: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
+  onRewarded?: () => void;
+}
+
+export interface SecretUnlockOptions {
+  secretId: string;
+  orderIndex: number;
+  onWatchAdUnlock?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
   onRewarded?: () => void;
 }
 
@@ -44,6 +54,8 @@ export interface AppContext {
   openPieceHang(piece: PieceData, onHang: () => void): void;
   openOutOfLives(options: OutOfLivesOptions): void;
   openHintAd(options: HintAdOptions): void;
+  openSecretUnlock(options: SecretUnlockOptions): void;
+  openSecretInspect(piece: PieceData, onReplay: () => void): void;
 }
 
 export type ScreenFactory = (route: RouteState, ctx: AppContext) => ScreenView;
@@ -119,6 +131,11 @@ export class AppRouter {
 
     if (this.currentRoute.screen === 'solve') {
       const { pieceId } = this.currentRoute;
+      const secretEntry = this.ctx.manifest.secrets?.find((s) => s.id === pieceId);
+      if (secretEntry) {
+        this.navigate({ screen: 'home', focusSlotX: secretEntry.slotPosition });
+        return true;
+      }
       const entry = this.ctx.manifest.pieces.find((p) => p.id === pieceId);
       const isCompleted = Boolean(this.ctx.store.getState().pieces[pieceId]?.completed);
       if (entry?.kind === 'memory' && !isCompleted) {

@@ -1,4 +1,4 @@
-import type { UserSettings } from '../types/save';
+import type { MusicMood, UserSettings } from '../types/save';
 import type { AudioEngine } from './audioEngine';
 import {
   GenerativeMusicBackend,
@@ -10,6 +10,7 @@ export interface ProceduralAudioOptions {
   soundEnabled: boolean;
   breezeEnabled: boolean;
   musicEnabled?: boolean;
+  musicMood?: MusicMood;
   createContext?: () => AudioContext | null;
   musicBackend?: MusicBackend;
 }
@@ -70,6 +71,9 @@ export class ProceduralAudioEngine implements AudioEngine {
     this.musicEnabled = options.musicEnabled ?? true;
     this.createContext = options.createContext ?? defaultCreateContext;
     this.music = options.musicBackend ?? new GenerativeMusicBackend();
+    if (options.musicMood) {
+      this.music.setMood?.(options.musicMood);
+    }
   }
 
   private isPaused(): boolean {
@@ -100,12 +104,17 @@ export class ProceduralAudioEngine implements AudioEngine {
   }
 
   syncSettings(
-    settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled' | 'musicEnabled'>,
+    settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled' | 'musicEnabled'> & {
+      musicMood?: MusicMood;
+    },
   ): void {
     const hadAnyEnabled = this.anyAudioEnabled();
     this.soundEnabled = settings.soundEnabled;
     this.breezeEnabled = settings.breezeEnabled;
     this.musicEnabled = settings.musicEnabled;
+    if (settings.musicMood) {
+      this.music.setMood?.(settings.musicMood);
+    }
 
     if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
 

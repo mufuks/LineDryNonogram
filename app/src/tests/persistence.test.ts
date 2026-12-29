@@ -335,11 +335,55 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(hydrated.settings.musicEnabled).toBe(true);
     expect(hydrated.settings.soundEnabled).toBe(false);
 
-    // Explicit false persists across save/load
+    // Explicit false & lively mood persist across save/load
     const adapter = createMemoryStorage();
+    expect(fresh.settings.musicMood).toBe('calm');
+    expect(hydrated.settings.musicMood).toBe('calm');
     fresh.settings.musicEnabled = false;
+    fresh.settings.musicMood = 'lively';
     await saveStateNow(adapter, fresh);
     const reloaded = await loadSaveState(adapter);
     expect(reloaded.settings.musicEnabled).toBe(false);
+    expect(reloaded.settings.musicMood).toBe('lively');
+  });
+
+  it('persists unlockedSecrets permanently across reloads and validates 225-char 15x15 drafts', async () => {
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const secret01 = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'secrets/secret-01.json'), 'utf-8'),
+    ) as PieceData;
+
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+    expect(store.isSecretUnlocked('secret-01')).toBe(false);
+
+    store.unlockSecret('secret-01');
+    expect(store.isSecretUnlocked('secret-01')).toBe(true);
+    await store.flush();
+
+    const reloaded = await loadSaveState(adapter, 'tr');
+    expect(reloaded.unlockedSecrets).toEqual(['secret-01']);
+
+    // Reconcile accepts valid 225-char 15x15 draft and strips invalid 100-char draft on a 15x15 secret
+    const valid225 = '01'.repeat(112) + '0';
+    const kept = reconcilePieceRecord(secret01, {
+      checksum: secret01.checksum,
+      solvedTiles: [],
+      discoveredStories: [],
+      completed: false,
+      drafts: { 0: valid225 },
+    });
+    expect(kept.drafts[0]).toBe(valid225);
+
+    const wrongSize = reconcilePieceRecord(secret01, {
+      checksum: secret01.checksum,
+      solvedTiles: [],
+      discoveredStories: [],
+      completed: false,
+      drafts: { 0: '0'.repeat(100) },
+    });
+    expect(wrongSize.drafts[0]).toBeUndefined();
   });
 });

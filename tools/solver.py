@@ -1,4 +1,4 @@
-"""Exact 10x10 line-logic nonogram solver and piece validation/compilation gate."""
+"""Exact N×N line-logic nonogram solver and piece validation/compilation gate."""
 
 from __future__ import annotations
 
@@ -28,14 +28,15 @@ class PieceSpec:
     id: str
     season: int
     order_index: int
-    kind: str  # "giant_textile" | "memory"
-    category: str  # "runner" | "carpet" | "lace" | "kilim" | "quilt" | "memory"
+    kind: str  # "giant_textile" | "memory" | "secret"
+    category: str  # "runner" | "carpet" | "lace" | "kilim" | "quilt" | "memory" | "secret"
     title: dict[str, str]
     subtitle: dict[str, str]
     hem_ticket: dict[str, str]
     story_details: list[dict[str, object]]
     color_grid: list[str]
     solve_mask: list[str]
+    slot_position: float | None = None
 
 
 MAX_LINE_LENGTH = 16
@@ -218,7 +219,7 @@ def validate_and_compile_piece(
     if tile_size < 1 or tile_size > MAX_LINE_LENGTH:
         return None, [f"{spec.id}: tileSize {tile_size} out of supported range 1..{MAX_LINE_LENGTH}"]
 
-    if spec.kind not in ("giant_textile", "memory"):
+    if spec.kind not in ("giant_textile", "memory", "secret"):
         errors.append(f"{spec.id}: invalid kind {spec.kind!r}")
     _check_bilingual(f"{spec.id}.title", spec.title, errors)
     _check_bilingual(f"{spec.id}.subtitle", spec.subtitle, errors)
@@ -365,6 +366,11 @@ def validate_and_compile_piece(
         "orderIndex": spec.order_index,
         "kind": spec.kind,
         "category": spec.category,
+        **(
+            {"slotPosition": spec.slot_position}
+            if spec.slot_position is not None
+            else {}
+        ),
         "title": dict(spec.title),
         "subtitle": dict(spec.subtitle),
         "hemTicket": dict(spec.hem_ticket),

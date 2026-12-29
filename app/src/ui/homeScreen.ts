@@ -1,24 +1,30 @@
 import {
   computeSeasonSummary,
+  computeSecretSummary,
   computeUnlockedPieceIds,
   getActivePieceId,
   getDisplayMetadata,
   getPieceAccessState,
+  getSecretAccessState,
 } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
-import { RooftopScene } from '../render/rooftopScene';
+import { RooftopScene, type SecretHitRect } from '../render/rooftopScene';
 import type { ManifestPieceEntry } from '../types/portfolio';
 import { escapeHtml, leafArrowSvg } from './html';
 import type { AppContext, ScreenView } from './router';
 
+let seasonBannerDismissed = false;
+
 export class HomeScreen implements ScreenView {
   private readonly ctx: AppContext;
   private readonly initialFocusId?: string;
+  private readonly initialFocusSlotX?: number;
   private root: HTMLElement | null = null;
   private scene: RooftopScene | null = null;
   private unsubscribe: (() => void) | null = null;
   private focusedPieceId = '';
   private mounted = false;
+  private readonly secretHitButtons = new Map<string, HTMLButtonElement>();
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private activeHoldDir: -1 | 0 | 1 = 0;
   private activeHoldPointerId: number | null = null;
@@ -27,9 +33,10 @@ export class HomeScreen implements ScreenView {
   private holdStartX = 0;
   private holdStartY = 0;
 
-  constructor(ctx: AppContext, focusPieceId?: string) {
+  constructor(ctx: AppContext, focusPieceId?: string, focusSlotX?: number) {
     this.ctx = ctx;
     this.initialFocusId = focusPieceId;
+    this.initialFocusSlotX = focusSlotX;
   }
 
   mount(container: HTMLElement): void {
@@ -55,6 +62,8 @@ export class HomeScreen implements ScreenView {
 
       <div class="home-stage-wrap">
         <canvas class="rooftop-canvas" id="rooftop-canvas"></canvas>
+        <div class="home-secret-hits" id="home-secret-hits"></div>
+        <div class="secret-counter-pill" id="home-secrets-pill" role="status"></div>
         <div id="season-banner-slot"></div>
         <div class="home-nav-bar">
           <button type="button" class="rooftop-nav-btn prev" id="btn-rooftop-prev" aria-label="Previous">
@@ -82,6 +91,8 @@ export class HomeScreen implements ScreenView {
     this.bindGlideButton(screen.querySelector<HTMLButtonElement>('#btn-rooftop-next'), 1);
     window.addEventListener('blur', this.cancelHoldGlide);
 
+    this.buildSecretHitButtons(screen.querySelector<HTMLElement>('#home-secret-hits'));
+
     const canvas = screen.querySelector<HTMLCanvasElement>('#rooftop-canvas');
     if (canvas) {
       this.scene = new RooftopScene(canvas, this.ctx.manifest, this.ctx.palette, {
@@ -93,9 +104,20 @@ export class HomeScreen implements ScreenView {
           this.ctx.audio.unlock();
           this.openFocusedPiece(pieceId);
         },
+        onSecretTap: (secretId) => {
+          this.ctx.audio.unlock();
+          this.handleSecretTap(secretId);
+        },
+        onSecretLayout: (rects) => {
+          this.syncSecretHitButtons(rects);
+        },
       });
       this.scene.updateState(save, (id) => this.ctx.loader.getCachedPiece(id), this.focusedPieceId);
-      this.scene.scrollToPiece(this.focusedPieceId, true);
+      if (this.initialFocusSlotX !== undefined) {
+        this.scene.scrollToSlotX(this.initialFocusSlotX, true);
+      } else {
+        this.scene.scrollToPiece(this.focusedPieceId, true);
+      }
       this.scene.start();
     }
 
@@ -122,7 +144,44 @@ export class HomeScreen implements ScreenView {
     this.unsubscribe = null;
     this.scene?.destroy();
     this.scene = null;
+    this.secretHitButtons.clear();
     this.root = null;
+  }
+
+  private buildSecretHitButtons(host: HTMLElement | null): void {
+    this.secretHitButtons.clear();
+    if (!host) return;
+    const secrets = [...(this.ctx.manifest.secrets ?? [])].sort(
+      (a, b) => a.orderIndex - b.orderIndex,
+    );
+    for (const secret of secrets) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rooftop-secret-hit';
+      btn.dataset.secretId = secret.id;
+      btn.hidden = true;
+      btn.addEventListener('click', () => {
+        if (this.scene?.shouldSuppressSecretClick()) return;
+        this.ctx.audio.unlock();
+        this.handleSecretTap(secret.id);
+      });
+      host.appendChild(btn);
+      this.secretHitButtons.set(secret.id, btn);
+    }
+  }
+
+  private syncSecretHitButtons(rects: ReadonlyMap<string, SecretHitRect>): void {
+    for (const [secretId, btn] of this.secretHitButtons.entries()) {
+      const box = rects.get(secretId);
+      if (!box) {
+        btn.hidden = true;
+        continue;
+      }
+      btn.hidden = false;
+      btn.style.width = `${box.w}px`;
+      btn.style.height = `${box.h}px`;
+      btn.style.transform = `translate3d(${Math.round(box.x)}px, ${Math.round(box.y)}px, 0)`;
+    }
   }
 
   private readonly cancelHoldGlide = (): void => {
@@ -259,6 +318,71 @@ export class HomeScreen implements ScreenView {
     this.ctx.navigate({ screen: 'piece', pieceId: entry.id });
   }
 
+  private handleSecretTap(secretId: string): void {
+    const entry = this.ctx.manifest.secrets?.find((s) => s.id === secretId);
+    if (!entry) return;
+    if (entry.slotPosition !== undefined) {
+      this.scene?.scrollToSlotX(entry.slotPosition, false);
+    }
+
+    const save = this.ctx.store.getState();
+    const access = getSecretAccessState(save, secretId);
+    this.ctx.haptics.tapLight();
+
+    if (access === 'active') {
+      this.ctx.navigate({ screen: 'solve', pieceId: secretId, tileIndex: 0, isReplay: false });
+      return;
+    }
+
+    if (access === 'completed') {
+      void this.ctx.loader
+        .loadPiece(entry.file)
+        .then((piece) => {
+          if (!this.mounted) return;
+          this.ctx.openSecretInspect(piece, () => {
+            this.ctx.navigate({ screen: 'solve', pieceId: secretId, tileIndex: 0, isReplay: true });
+          });
+        })
+        .catch(() => {
+          // Ignore transient fetch failure
+        });
+      return;
+    }
+
+    const lang = resolveLanguage(save.settings.language);
+    const canOfferAd = this.ctx.ads.isAvailable();
+    this.ctx.openSecretUnlock({
+      secretId: entry.id,
+      orderIndex: entry.orderIndex,
+      ...(canOfferAd
+        ? {
+            onWatchAdUnlock: async (setStatus) => {
+              this.ctx.audio.setPaused(true, 'ad');
+              try {
+                return await this.ctx.ads.showRewardedAd((sec) => {
+                  setStatus(t(lang, 'adTestCountdown', { sec }));
+                });
+              } finally {
+                this.ctx.audio.setPaused(false, 'ad');
+              }
+            },
+            onRewarded: () => {
+              if (!this.mounted) return;
+              this.ctx.store.unlockSecret(entry.id);
+              this.ctx.audio.playStoryDiscover();
+              this.ctx.haptics.success();
+              this.ctx.navigate({
+                screen: 'solve',
+                pieceId: entry.id,
+                tileIndex: 0,
+                isReplay: false,
+              });
+            },
+          }
+        : {}),
+    });
+  }
+
   private renderChrome(): void {
     if (!this.root) return;
     const save = this.ctx.store.getState();
@@ -282,16 +406,57 @@ export class HomeScreen implements ScreenView {
       });
     }
 
+    const secretPillEl = this.root.querySelector<HTMLElement>('#home-secrets-pill');
+    if (secretPillEl) {
+      const secretSummary = computeSecretSummary(this.ctx.manifest, save);
+      if (secretSummary.totalSecrets > 0) {
+        secretPillEl.style.display = 'inline-flex';
+        secretPillEl.textContent = `✦ ${secretSummary.solvedSecrets}/${secretSummary.totalSecrets}`;
+        secretPillEl.setAttribute(
+          'aria-label',
+          t(lang, 'secretCounterAria', {
+            solved: secretSummary.solvedSecrets,
+            total: secretSummary.totalSecrets,
+          }),
+        );
+      } else {
+        secretPillEl.style.display = 'none';
+      }
+    }
+
     const bannerSlot = this.root.querySelector('#season-banner-slot');
     if (bannerSlot) {
-      bannerSlot.innerHTML = summary.isSeasonComplete
-        ? `
+      if (!summary.isSeasonComplete) {
+        seasonBannerDismissed = false;
+      }
+      if (summary.isSeasonComplete && !seasonBannerDismissed) {
+        bannerSlot.innerHTML = `
           <div class="season-banner">
+            <button type="button" class="season-banner-close" id="btn-season-banner-close" aria-label="${escapeHtml(t(lang, 'btnClose'))}">✕</button>
             <h3>${escapeHtml(t(lang, 'seasonCompleteTitle'))}</h3>
             <p>${escapeHtml(t(lang, 'seasonCompleteBody'))}</p>
           </div>
-        `
-        : '';
+        `;
+        bannerSlot.querySelector('#btn-season-banner-close')?.addEventListener('click', () => {
+          this.ctx.haptics.tapLight();
+          seasonBannerDismissed = true;
+          this.renderChrome();
+        });
+      } else {
+        bannerSlot.innerHTML = '';
+      }
+    }
+
+    for (const secret of this.ctx.manifest.secrets ?? []) {
+      const btn = this.secretHitButtons.get(secret.id);
+      if (!btn) continue;
+      const secAccess = getSecretAccessState(save, secret.id);
+      const dim = secret.dimensions.tileSize || 15;
+      const label =
+        secAccess === 'completed'
+          ? `${secret.title[lang]} (${dim}×${dim})`
+          : `${t(lang, 'secretSilhouetteTitle', { order: secret.orderIndex })} (${dim}×${dim})`;
+      btn.setAttribute('aria-label', label);
     }
 
     const unlocked = computeUnlockedPieceIds(this.ctx.manifest, save);
@@ -391,7 +556,7 @@ export class HomeScreen implements ScreenView {
     const card = this.root.querySelector('#home-card');
     if (card) {
       card.innerHTML = `
-        <img class="home-card-pin" src="./art/clothespin.png" alt="" aria-hidden="true" />
+        <img class="home-card-pin" src="./art/props/clothespin.png" alt="" aria-hidden="true" />
         <div class="home-card-head">
           <h2 class="home-card-title">${escapeHtml(meta.title)}</h2>
           <span class="home-order">#${entry.orderIndex} / ${this.ctx.manifest.totalPieces}</span>

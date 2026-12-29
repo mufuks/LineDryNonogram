@@ -28,12 +28,12 @@ export interface HintResult {
   targetState: 0 | 1;
 }
 
-const GRID_SIZE = 10;
+const DEFAULT_GRID_SIZE = 10;
 export const MAX_TILE_MISTAKES = 3;
 export const MAX_FREE_TILE_HINTS = 1;
 
-export function createEmptyGrid(): Grid10 {
-  return Array.from({ length: GRID_SIZE }, () => Array<CellState>(GRID_SIZE).fill(0));
+export function createEmptyGrid(size: number = DEFAULT_GRID_SIZE): Grid10 {
+  return Array.from({ length: size }, () => Array<CellState>(size).fill(0));
 }
 
 export function cloneGrid(grid: Grid10): Grid10 {
@@ -41,13 +41,14 @@ export function cloneGrid(grid: Grid10): Grid10 {
 }
 
 export function extractTargetBits(piece: PieceData, tile: TileData): TargetBits10 {
-  const x0 = tile.tx * GRID_SIZE;
-  const y0 = tile.ty * GRID_SIZE;
+  const size = piece.dimensions?.tileSize || tile.rowClues?.length || DEFAULT_GRID_SIZE;
+  const x0 = tile.tx * size;
+  const y0 = tile.ty * size;
   const bits: TargetBits10 = [];
-  for (let r = 0; r < GRID_SIZE; r++) {
+  for (let r = 0; r < size; r++) {
     const maskRow = piece.solveMask[y0 + r] ?? '';
     const rowBits: boolean[] = [];
-    for (let c = 0; c < GRID_SIZE; c++) {
+    for (let c = 0; c < size; c++) {
       rowBits.push(maskRow[x0 + c] === '1');
     }
     bits.push(rowBits);
@@ -80,18 +81,19 @@ export function initializeTileGrid(
   tile: TileData,
   settings: Pick<UserSettings, 'autoCross'>,
 ): Grid10 {
-  const grid = createEmptyGrid();
+  const size = tile.rowClues.length || DEFAULT_GRID_SIZE;
+  const grid = createEmptyGrid(size);
   if (settings.autoCross) {
-    for (let r = 0; r < GRID_SIZE; r++) {
+    for (let r = 0; r < size; r++) {
       if (isZeroClue(tile.rowClues[r])) {
-        for (let c = 0; c < GRID_SIZE; c++) {
+        for (let c = 0; c < size; c++) {
           grid[r]![c] = 2;
         }
       }
     }
-    for (let c = 0; c < GRID_SIZE; c++) {
+    for (let c = 0; c < size; c++) {
       if (isZeroClue(tile.colClues[c])) {
-        for (let r = 0; r < GRID_SIZE; r++) {
+        for (let r = 0; r < size; r++) {
           grid[r]![c] = 2;
         }
       }
@@ -108,7 +110,8 @@ function isLineComplete(
   if (isZeroClue(clue)) {
     return cells.every((cell) => cell === 2);
   }
-  for (let i = 0; i < GRID_SIZE; i++) {
+  const size = cells.length;
+  for (let i = 0; i < size; i++) {
     if ((targetLine[i] ?? false) !== (cells[i] === 1)) return false;
   }
   return true;
@@ -129,8 +132,9 @@ function isColComplete(
   tile: TileData,
   c: number,
 ): boolean {
-  const colCells = Array.from({ length: GRID_SIZE }, (_, r) => grid[r]![c]!);
-  const colTarget = Array.from({ length: GRID_SIZE }, (_, r) => targetBits[r]?.[c] ?? false);
+  const size = grid.length;
+  const colCells = Array.from({ length: size }, (_, r) => grid[r]![c]!);
+  const colTarget = Array.from({ length: size }, (_, r) => targetBits[r]?.[c] ?? false);
   return isLineComplete(colCells, colTarget, tile.colClues[c] ?? [0]);
 }
 
@@ -139,9 +143,10 @@ export function evaluateLineStatus(
   targetBits: TargetBits10,
   tile: TileData,
 ): LineStatus {
+  const size = grid.length;
   const rowsComplete: boolean[] = [];
   const colsComplete: boolean[] = [];
-  for (let i = 0; i < GRID_SIZE; i++) {
+  for (let i = 0; i < size; i++) {
     rowsComplete.push(isRowComplete(grid, targetBits, tile, i));
     colsComplete.push(isColComplete(grid, targetBits, tile, i));
   }
@@ -175,7 +180,7 @@ export function evaluateClueSegments(
     return clues.map(() => false);
   }
 
-  // Exact logical constraint check on the 10-cell line (never peeks at hidden targetLine).
+  // Exact logical constraint check on the N-cell line (never peeks at hidden targetLine).
   // A clue segment k dims immediately (without waiting for X marks) iff EVERY valid placement
   // of `clues` consistent with current `line` already has all cells of segment k filled.
   const m = clues.length;
@@ -262,8 +267,9 @@ export function resolveDragAction(currentCell: CellState, tool: 'fill' | 'cross'
 }
 
 export function isTileSolved(grid: Grid10, targetBits: TargetBits10): boolean {
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  const size = grid.length;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       const wantFill = targetBits[r]?.[c] ?? false;
       const isFilled = grid[r]?.[c] === 1;
       if (wantFill !== isFilled) return false;
@@ -281,6 +287,7 @@ export function applyCellAction(
   action: DragAction,
   settings: Pick<UserSettings, 'autoCross'>,
 ): CellApplyResult {
+  const size = grid.length;
   const noop = (): CellApplyResult => ({
     grid,
     changed: false,
@@ -292,7 +299,7 @@ export function applyCellAction(
     solved: false,
   });
 
-  if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) {
+  if (r < 0 || r >= size || c < 0 || c >= size) {
     return noop();
   }
 
@@ -364,7 +371,7 @@ export function applyCellAction(
   if (!wasRowDone && isRowDone) {
     completedRows.push(r);
     if (settings.autoCross) {
-      for (let cc = 0; cc < GRID_SIZE; cc++) {
+      for (let cc = 0; cc < size; cc++) {
         if (next[r]![cc] === 0) {
           next[r]![cc] = 2;
           autoCrossedCells.push({ r, c: cc });
@@ -376,7 +383,7 @@ export function applyCellAction(
   if (!wasColDone && isColDone) {
     completedCols.push(c);
     if (settings.autoCross) {
-      for (let rr = 0; rr < GRID_SIZE; rr++) {
+      for (let rr = 0; rr < size; rr++) {
         if (next[rr]![c] === 0) {
           next[rr]![c] = 2;
           autoCrossedCells.push({ r: rr, c });
@@ -402,14 +409,15 @@ export function applyAutoCrossToCompletedLines(
   targetBits: TargetBits10,
   tile: TileData,
 ): { grid: Grid10; autoCrossedCells: Array<{ r: number; c: number }> } {
+  const size = grid.length;
   const next = cloneGrid(grid);
   const autoCrossedCells: Array<{ r: number; c: number }> = [];
 
-  for (let r = 0; r < GRID_SIZE; r++) {
+  for (let r = 0; r < size; r++) {
     const clue = tile.rowClues[r] ?? [0];
     const isZeroRow = clue.length === 1 && clue[0] === 0;
     if (isZeroRow || isRowComplete(next, targetBits, tile, r)) {
-      for (let c = 0; c < GRID_SIZE; c++) {
+      for (let c = 0; c < size; c++) {
         if (next[r]![c] === 0) {
           next[r]![c] = 2;
           autoCrossedCells.push({ r, c });
@@ -418,11 +426,11 @@ export function applyAutoCrossToCompletedLines(
     }
   }
 
-  for (let c = 0; c < GRID_SIZE; c++) {
+  for (let c = 0; c < size; c++) {
     const clue = tile.colClues[c] ?? [0];
     const isZeroCol = clue.length === 1 && clue[0] === 0;
     if (isZeroCol || isColComplete(next, targetBits, tile, c)) {
-      for (let r = 0; r < GRID_SIZE; r++) {
+      for (let r = 0; r < size; r++) {
         if (next[r]![c] === 0) {
           next[r]![c] = 2;
           autoCrossedCells.push({ r, c });
@@ -435,9 +443,10 @@ export function applyAutoCrossToCompletedLines(
 }
 
 export function computeGentleHint(grid: Grid10, targetBits: TargetBits10): HintResult | null {
-  // First clear any misplaced filled cell (relevant in Pure mode)
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  const size = grid.length;
+  // First clear any misplaced filled cell
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       if (grid[r]![c] === 1 && !(targetBits[r]?.[c] ?? false)) {
         return { r, c, targetState: 0 };
       }
@@ -445,17 +454,17 @@ export function computeGentleHint(grid: Grid10, targetBits: TargetBits10): HintR
   }
 
   // Count target totals, filled counts, and remaining target cells per line.
-  // Deprioritize untouched full [10] lines so the single free hint isn't wasted on trivial cells.
-  const rowTotal = Array<number>(GRID_SIZE).fill(0);
-  const colTotal = Array<number>(GRID_SIZE).fill(0);
-  const rowFilled = Array<number>(GRID_SIZE).fill(0);
-  const colFilled = Array<number>(GRID_SIZE).fill(0);
-  const rowRemaining = Array<number>(GRID_SIZE).fill(0);
-  const colRemaining = Array<number>(GRID_SIZE).fill(0);
+  // Deprioritize full [N] lines so the single free hint isn't wasted on trivial cells.
+  const rowTotal = Array<number>(size).fill(0);
+  const colTotal = Array<number>(size).fill(0);
+  const rowFilled = Array<number>(size).fill(0);
+  const colFilled = Array<number>(size).fill(0);
+  const rowRemaining = Array<number>(size).fill(0);
+  const colRemaining = Array<number>(size).fill(0);
   const candidates: Array<{ r: number; c: number }> = [];
 
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       if (targetBits[r]?.[c] ?? false) {
         rowTotal[r] = (rowTotal[r] ?? 0) + 1;
         colTotal[c] = (colTotal[c] ?? 0) + 1;
@@ -475,7 +484,7 @@ export function computeGentleHint(grid: Grid10, targetBits: TargetBits10): HintR
 
   const scoreOf = (cand: { r: number; c: number }): number => {
     const isTrivialFull =
-      rowTotal[cand.r] === GRID_SIZE || colTotal[cand.c] === GRID_SIZE;
+      rowTotal[cand.r] === size || colTotal[cand.c] === size;
     const minRem = Math.min(rowRemaining[cand.r]!, colRemaining[cand.c]!);
     const lineStarted = (rowFilled[cand.r]! > 0 || colFilled[cand.c]! > 0) ? 0 : 1;
     return (isTrivialFull ? 1000 : 0) + minRem * 10 + lineStarted;
@@ -505,7 +514,7 @@ export function applyHint(
   if (hint.targetState === 0) {
     return applyCellAction(base, targetBits, tile, hint.r, hint.c, 'erase_fill', settings);
   }
-  // Clear a misplaced X (2) on a target 1 cell (possible in Pure mode) before filling
+  // Clear a misplaced X (2) on a target 1 cell before filling
   if (base[hint.r]?.[hint.c] === 2) {
     base[hint.r]![hint.c] = 0;
   }
@@ -513,23 +522,32 @@ export function applyHint(
 }
 
 export function serializeGrid(grid: Grid10): string {
+  const size = grid.length;
   let out = '';
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       out += String(grid[r]?.[c] ?? 0);
     }
   }
   return out;
 }
 
-export function deserializeGrid(raw: string): Grid10 | null {
-  if (raw.length !== GRID_SIZE * GRID_SIZE) return null;
-  const grid = createEmptyGrid();
+export function deserializeGrid(raw: string, expectedSize?: number): Grid10 | null {
+  let size: number;
+  if (expectedSize !== undefined) {
+    if (raw.length !== expectedSize * expectedSize) return null;
+    size = expectedSize;
+  } else {
+    const root = Math.round(Math.sqrt(raw.length));
+    if (root * root !== raw.length || (root !== 10 && root !== 12 && root !== 15)) return null;
+    size = root;
+  }
+  const grid = createEmptyGrid(size);
   for (let i = 0; i < raw.length; i++) {
     const ch = raw[i];
     if (ch !== '0' && ch !== '1' && ch !== '2') return null;
-    const r = Math.floor(i / GRID_SIZE);
-    const c = i % GRID_SIZE;
+    const r = Math.floor(i / size);
+    const c = i % size;
     grid[r]![c] = Number(ch) as CellState;
   }
   return grid;

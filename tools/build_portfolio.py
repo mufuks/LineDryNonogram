@@ -17,16 +17,18 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools.palette import export_palette_payload  # noqa: E402
-from tools.recipes import load_season_01_specs  # noqa: E402
+from tools.recipes import load_balcony_secret_specs, load_season_01_specs  # noqa: E402
 from tools.solver import validate_and_compile_piece  # noqa: E402
 
 
 def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]:
-    """Compile and strictly verify every Season 1 piece; export files unless verify_only=True."""
+    """Compile and strictly verify every Season 1 piece & Balcony Secret; export files unless verify_only=True."""
     specs = load_season_01_specs()
+    secret_specs = load_balcony_secret_specs()
     palette_payload = export_palette_payload()
 
     compiled_pieces: list[dict[str, object]] = []
+    compiled_secrets: list[dict[str, object]] = []
     all_errors: list[str] = []
     seen_ids: set[str] = set()
     seen_orders: set[int] = set()
@@ -45,17 +47,39 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
         elif compiled is not None:
             compiled_pieces.append(compiled)
 
+    seen_secret_orders: set[int] = set()
+    for spec in secret_specs:
+        if spec.id in seen_ids:
+            all_errors.append(f"duplicate id across pieces/secrets: {spec.id}")
+        seen_ids.add(spec.id)
+        if spec.order_index in seen_secret_orders:
+            all_errors.append(f"duplicate secret order_index {spec.order_index} on {spec.id}")
+        seen_secret_orders.add(spec.order_index)
+
+        compiled, errs = validate_and_compile_piece(
+            spec,
+            min_fill=25,
+            max_fill=78,
+            tile_size=15,
+        )
+        if errs:
+            all_errors.extend(errs)
+        elif compiled is not None:
+            compiled_secrets.append(compiled)
+
     total_tiles = sum(len(p["tiles"]) for p in compiled_pieces)  # type: ignore[arg-type]
 
     if all_errors:
         return {
             "totalPieces": len(compiled_pieces),
             "totalTiles": total_tiles,
+            "totalSecrets": len(compiled_secrets),
             "errors": all_errors,
             "rows": [],
         }
 
     manifest_entries: list[dict[str, object]] = []
+    secret_entries: list[dict[str, object]] = []
     summary_rows: list[dict[str, object]] = []
 
     for piece in compiled_pieces:
@@ -93,6 +117,42 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
             }
         )
 
+    for secret in compiled_secrets:
+        tiles: list[dict[str, object]] = secret["tiles"]  # type: ignore[assignment]
+        fills = [int(t["fillPercent"]) for t in tiles]  # type: ignore[arg-type]
+        rel_file = f"secrets/{secret['id']}.json"
+        dims: dict[str, int] = secret["dimensions"]  # type: ignore[assignment]
+
+        story_count = sum(1 for t in tiles if t["isStoryTile"])
+        secret_entries.append(
+            {
+                "id": secret["id"],
+                "orderIndex": secret["orderIndex"],
+                "slotPosition": secret["slotPosition"],
+                "kind": secret["kind"],
+                "category": secret["category"],
+                "title": secret["title"],
+                "subtitle": secret["subtitle"],
+                "dimensions": dims,
+                "tileCount": len(tiles),
+                "storyTileCount": story_count,
+                "file": rel_file,
+                "checksum": secret["checksum"],
+            }
+        )
+        summary_rows.append(
+            {
+                "order": secret["orderIndex"],
+                "id": secret["id"],
+                "size": f"{dims['width']}x{dims['height']}",
+                "tiles": len(tiles),
+                "minFill": min(fills),
+                "maxFill": max(fills),
+                "avgFill": round(sum(fills) / len(fills), 1),
+                "storyTiles": story_count,
+            }
+        )
+
     manifest_payload: dict[str, object] = {
         "schemaVersion": "1.0.0",
         "appTitle": "Line Dry: Nonogram",
@@ -100,15 +160,19 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
         "season": 1,
         "totalPieces": len(compiled_pieces),
         "totalTiles": total_tiles,
+        "totalSecrets": len(compiled_secrets),
         "paletteFile": "palette.json",
         "pieces": manifest_entries,
+        "secrets": secret_entries,
     }
 
     if not verify_only:
         portfolio_dir = output_root / "portfolio"
         season_dir = portfolio_dir / "season-01"
+        secrets_dir = portfolio_dir / "secrets"
         viewer_dir = output_root / "viewer"
         season_dir.mkdir(parents=True, exist_ok=True)
+        secrets_dir.mkdir(parents=True, exist_ok=True)
         viewer_dir.mkdir(parents=True, exist_ok=True)
 
         (portfolio_dir / "palette.json").write_text(
@@ -125,11 +189,18 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
                 json.dumps(piece, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
+        for secret in compiled_secrets:
+            secret_path = secrets_dir / f"{secret['id']}.json"
+            secret_path.write_text(
+                json.dumps(secret, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
 
         bundle_payload = {
             "palette": palette_payload,
             "manifest": manifest_payload,
             "pieces": compiled_pieces,
+            "secrets": compiled_secrets,
         }
         bundle_js = (
             "window.LINE_DRY_PORTFOLIO = "
@@ -141,6 +212,7 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
     return {
         "totalPieces": len(compiled_pieces),
         "totalTiles": total_tiles,
+        "totalSecrets": len(compiled_secrets),
         "errors": [],
         "rows": summary_rows,
     }
@@ -186,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     print("-" * 74)
     print(
         f"Total: {summary['totalPieces']} pieces, {summary['totalTiles']}/{summary['totalTiles']} "
-        f"10x10 tiles passed line_logic gate."
+        f"10x10 tiles + {summary['totalSecrets']} 15x15 secrets passed line_logic gate."
     )
     return 0
 

@@ -52,27 +52,28 @@ export function playTileRinseWave(
     return { skip() {}, cancel() {} };
   }
 
+  const tileSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
   const reduced = Boolean(options.reducedMotion);
   const duration = reduced ? 280 : (options.durationMs ?? 950);
-  const cellW = canvas.width / 10;
-  const cellH = canvas.height / 10;
+  const cellW = canvas.width / tileSize;
+  const cellH = canvas.height / tileSize;
 
   const monoFilled = parseHex(palette.monochromeSurface.filled);
   const monoEmpty = parseHex(palette.monochromeSurface.empty);
   const cutoutRgb = parseHex(palette.monochromeSurface.cutout);
 
-  const x0 = tile.tx * 10;
-  const y0 = tile.ty * 10;
+  const x0 = tile.tx * tileSize;
+  const y0 = tile.ty * tileSize;
 
   const fromGrid: Rgb[][] = [];
   const toGrid: Rgb[][] = [];
 
-  for (let r = 0; r < 10; r++) {
+  for (let r = 0; r < tileSize; r++) {
     const maskRow = piece.solveMask[y0 + r] ?? '';
     const colorRow = piece.colorGrid[y0 + r] ?? '';
     const fRow: Rgb[] = [];
     const tRow: Rgb[] = [];
-    for (let c = 0; c < 10; c++) {
+    for (let c = 0; c < tileSize; c++) {
       const bit = maskRow[x0 + c] === '1';
       const ch = colorRow[x0 + c] ?? 'X';
       fRow.push(bit ? monoFilled : monoEmpty);
@@ -91,6 +92,7 @@ export function playTileRinseWave(
   let finished = false;
   let cancelled = false;
   const startTime = performance.now();
+  const maxDiag = Math.max(1, (tileSize - 1) * 2);
 
   const drawFrame = (progress: number) => {
     ctx.imageSmoothingEnabled = false;
@@ -100,9 +102,9 @@ export function playTileRinseWave(
     const wavePos = -0.25 + eased * 1.65; // Sweeps cleanly across diagonal [0..1]
     const bandWidth = 0.34;
 
-    for (let r = 0; r < 10; r++) {
-      for (let c = 0; c < 10; c++) {
-        const diag = (r + c) / 18;
+    for (let r = 0; r < tileSize; r++) {
+      for (let c = 0; c < tileSize; c++) {
+        const diag = (r + c) / maxDiag;
         const blend = reduced
           ? eased
           : Math.max(0, Math.min(1, (wavePos - diag) / bandWidth));

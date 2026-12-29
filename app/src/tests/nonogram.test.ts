@@ -361,4 +361,70 @@ describe('10x10 nonogram engine', () => {
     expect(protectedErase.changed).toBe(false);
     expect(protectedErase.grid[0]?.[2]).toBe(2);
   });
+
+  it('supports 15x15 Balcony Secret grids cleanly across serialize, fill, clue dimming, and solve', () => {
+    const rows15 = [
+      '000000111000000',
+      '000001101100000',
+      '000001101100000',
+      '000000111000000',
+      '000011111110000',
+      '001111111111100',
+      '011100000001110',
+      '111001111100111',
+      '111011111110111',
+      '111011111110111',
+      '111011111110111',
+      '111001111100111',
+      '011100000001110',
+      '001111111111100',
+      '000011111110000',
+    ];
+    const bits15 = makeBitsFromRows(rows15);
+    const tile15: TileData = {
+      index: 0,
+      tx: 0,
+      ty: 0,
+      rowClues: bits15.map((r) => computeLineClues(r)),
+      colClues: Array.from({ length: 15 }, (_, c) =>
+        computeLineClues(bits15.map((r) => r[c] ?? false)),
+      ),
+      fillPercent: 55,
+      solverTier: 'line_logic',
+      isStoryTile: true,
+    };
+
+    let grid = initializeTileGrid(tile15, { autoCross: true });
+    expect(grid).toHaveLength(15);
+    expect(grid[0]).toHaveLength(15);
+
+    // Fill top [3] row (cols 6..8) -> row 0 completes and auto-crosses empties
+    for (let c = 6; c <= 8; c++) {
+      const res = applyCellAction(grid, bits15, tile15, 0, c, 'fill', { autoCross: true });
+      grid = res.grid;
+    }
+    expect(grid[0]?.[0]).toBe(2);
+    expect(grid[0]?.[14]).toBe(2);
+
+    // 225-char draft round-trips cleanly while rejecting mismatched expectedSize
+    const raw225 = serializeGrid(grid);
+    expect(raw225).toHaveLength(225);
+    expect(deserializeGrid(raw225)).toEqual(grid);
+    expect(deserializeGrid(raw225, 15)).toEqual(grid);
+    expect(deserializeGrid(raw225, 10)).toBeNull();
+
+    // Fill remaining target cells -> solves cleanly
+    let solved = false;
+    for (let r = 0; r < 15; r++) {
+      for (let c = 0; c < 15; c++) {
+        if (bits15[r]?.[c] && grid[r]![c] !== 1) {
+          const res = applyCellAction(grid, bits15, tile15, r, c, 'fill', { autoCross: false });
+          grid = res.grid;
+          solved = res.solved;
+        }
+      }
+    }
+    expect(solved).toBe(true);
+    expect(isTileSolved(grid, bits15)).toBe(true);
+  });
 });

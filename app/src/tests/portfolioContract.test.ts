@@ -53,6 +53,58 @@ describe('Phase 1 portfolio contract', () => {
 
     expect(seenOrders.size).toBe(28);
     expect(tileSum).toBe(276);
+
+    // Verify organized art asset folders (backgrounds, poles, props, icons)
+    const artRoot = path.resolve(__dirname, '../../public/art');
+    for (const rel of [
+      'backgrounds/rooftop-panorama.webp',
+      'backgrounds/workbench-bg.webp',
+      'poles/antenna-bird.png',
+      'poles/antenna-plain.png',
+      'poles/pole-iron-post.png',
+      'poles/pole-wood-post.png',
+      'poles/pole-bougainvillea.png',
+      'poles/pole-lamp-post.png',
+      'poles/pole-scroll-iron.png',
+      'poles/pole-weathervane.png',
+      'poles/pole-timber-pouch.png',
+      'props/clothespin.png',
+      'props/locked-bundle.png',
+      'icons/icon-clear.png',
+      'icons/icon-cross.png',
+      'icons/icon-fill.png',
+      'icons/icon-hint.png',
+      'icons/icon-settings.png',
+    ]) {
+      expect(fs.existsSync(path.join(artRoot, rel))).toBe(true);
+    }
+
+    // Verify all 9 15x15 Balcony Secrets & matching hand-painted Ghibli PNG rooftop props
+    expect(manifest.totalSecrets).toBe(9);
+    expect(manifest.secrets).toHaveLength(9);
+    const artSecretsDir = path.resolve(__dirname, '../../public/art/secrets');
+    for (const secretEntry of manifest.secrets ?? []) {
+      expect(secretEntry.kind).toBe('secret');
+      expect(secretEntry.dimensions.tileSize).toBe(15);
+      expect(secretEntry.dimensions.width).toBe(15);
+      expect(secretEntry.dimensions.height).toBe(15);
+      expect(typeof secretEntry.slotPosition).toBe('number');
+      expect(fs.existsSync(path.join(artSecretsDir, `${secretEntry.id}.png`))).toBe(true);
+
+      const secretPiece = await loader.loadPiece(secretEntry.id);
+      expect(secretPiece.id).toBe(secretEntry.id);
+      expect(secretPiece.checksum).toBe(secretEntry.checksum);
+      expect(secretPiece.tiles).toHaveLength(1);
+      const tile = secretPiece.tiles[0]!;
+      const bits = extractTargetBits(secretPiece, tile);
+      expect(bits).toHaveLength(15);
+      const derivedRows = bits.map((row) => computeLineClues(row));
+      const derivedCols = Array.from({ length: 15 }, (_, c) =>
+        computeLineClues(bits.map((row) => row[c] ?? false)),
+      );
+      expect(derivedRows).toEqual(tile.rowClues);
+      expect(derivedCols).toEqual(tile.colClues);
+    }
   });
 
   it('throws descriptive error when a portfolio JSON request fails', async () => {

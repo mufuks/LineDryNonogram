@@ -4,6 +4,7 @@ import { deserializeGrid, MAX_FREE_TILE_HINTS, MAX_TILE_MISTAKES } from '../engi
 import type { PieceData } from '../types/portfolio';
 import type {
   LanguagePreference,
+  MusicMood,
   PieceSaveRecord,
   SaveStateV1,
   UserSettings,
@@ -83,6 +84,7 @@ export function createDefaultSettings(lang: LanguagePreference = 'auto'): UserSe
   return {
     language: lang,
     musicEnabled: true,
+    musicMood: 'calm',
     soundEnabled: true,
     breezeEnabled: true,
     hapticsEnabled: true,
@@ -137,6 +139,7 @@ function sanitizeDrafts(
   rawDrafts: unknown,
   maxTileExclusive: number,
   solvedSet: ReadonlySet<number>,
+  expectedGridSize?: number,
 ): Record<number, string> {
   const clean: Record<number, string> = {};
   if (!isPlainObject(rawDrafts)) return clean;
@@ -145,7 +148,7 @@ function sanitizeDrafts(
     const idx = Number(key);
     if (!Number.isInteger(idx) || idx < 0 || idx >= maxTileExclusive) continue;
     if (solvedSet.has(idx)) continue;
-    if (typeof val !== 'string' || deserializeGrid(val) === null) continue;
+    if (typeof val !== 'string' || deserializeGrid(val, expectedGridSize) === null) continue;
     clean[idx] = val;
   }
   return clean;
@@ -214,7 +217,7 @@ export function reconcilePieceRecord(
 
   const drafts =
     checksumMatches && !isNowComplete
-      ? sanitizeDrafts(existing.drafts, tileCount, solvedSet)
+      ? sanitizeDrafts(existing.drafts, tileCount, solvedSet, piece.dimensions.tileSize || 10)
       : {};
   const tileMistakes =
     checksumMatches && !isNowComplete
@@ -250,9 +253,12 @@ function sanitizeSettings(raw: unknown, fallbackLang?: LanguagePreference): User
       ? obj.language
       : defaults.language;
 
+  const musicMood: MusicMood = obj.musicMood === 'lively' ? 'lively' : defaults.musicMood;
+
   return {
     language,
     musicEnabled: typeof obj.musicEnabled === 'boolean' ? obj.musicEnabled : defaults.musicEnabled,
+    musicMood,
     soundEnabled: typeof obj.soundEnabled === 'boolean' ? obj.soundEnabled : defaults.soundEnabled,
     breezeEnabled: typeof obj.breezeEnabled === 'boolean' ? obj.breezeEnabled : defaults.breezeEnabled,
     hapticsEnabled: typeof obj.hapticsEnabled === 'boolean' ? obj.hapticsEnabled : defaults.hapticsEnabled,
@@ -322,11 +328,28 @@ export async function loadSaveState(
       }
     }
 
+    const unlockedSecrets: string[] = [];
+    if (Array.isArray(obj.unlockedSecrets)) {
+      const seen = new Set<string>();
+      for (const item of obj.unlockedSecrets) {
+        if (
+          typeof item === 'string' &&
+          item.length > 0 &&
+          !FORBIDDEN_RECORD_KEYS.has(item) &&
+          !seen.has(item)
+        ) {
+          seen.add(item);
+          unlockedSecrets.push(item);
+        }
+      }
+    }
+
     return {
       schemaVersion: 1,
       updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
       settings: sanitizeSettings(obj.settings, fallbackLang),
       pieces,
+      ...(unlockedSecrets.length > 0 ? { unlockedSecrets } : {}),
     };
   } catch {
     return createDefaultSaveState(fallbackLang);

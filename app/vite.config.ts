@@ -81,6 +81,7 @@ function portfolioAndOfflineSwPlugin(): Plugin {
         totalPieces: number;
         paletteFile: string;
         pieces: Array<{ id: string; file: string; checksum: string }>;
+        secrets?: Array<{ id: string; file: string; checksum: string }>;
       };
 
       if (!Array.isArray(manifest.pieces) || manifest.pieces.length !== manifest.totalPieces) {
@@ -92,7 +93,12 @@ function portfolioAndOfflineSwPlugin(): Plugin {
       const destPortfolio = path.join(outDir, 'portfolio');
       fs.mkdirSync(destPortfolio, { recursive: true });
 
-      const requiredFiles = ['manifest.json', manifest.paletteFile, ...manifest.pieces.map((p) => p.file)];
+      const requiredFiles = [
+        'manifest.json',
+        manifest.paletteFile,
+        ...manifest.pieces.map((p) => p.file),
+        ...(manifest.secrets ?? []).map((s) => s.file),
+      ];
       for (const rel of requiredFiles) {
         const srcFile = path.join(PORTFOLIO_SRC_DIR, rel);
         if (!fs.existsSync(srcFile)) {

@@ -1,10 +1,12 @@
 import type { Language } from './portfolio';
 
 export type LanguagePreference = 'auto' | Language;
+export type MusicMood = 'calm' | 'lively';
 
 export interface UserSettings {
   language: LanguagePreference;
   musicEnabled: boolean;
+  musicMood: MusicMood;
   soundEnabled: boolean;
   breezeEnabled: boolean;
   hapticsEnabled: boolean;
@@ -27,9 +29,10 @@ export interface SaveStateV1 {
   updatedAt: string;
   settings: UserSettings;
   pieces: Record<string, PieceSaveRecord>;
+  unlockedSecrets?: string[];
 }
 
 export type RouteState =
-  | { screen: 'home'; focusPieceId?: string }
+  | { screen: 'home'; focusPieceId?: string; focusSlotX?: number }
   | { screen: 'piece'; pieceId: string }
   | { screen: 'solve'; pieceId: string; tileIndex: number; isReplay: boolean };

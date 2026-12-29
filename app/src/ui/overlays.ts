@@ -2,9 +2,15 @@ import { MAX_TILE_MISTAKES } from '../engine/nonogram';
 import { resolveLanguage, t } from '../i18n/strings';
 import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
 import type { PieceData } from '../types/portfolio';
-import type { LanguagePreference } from '../types/save';
+import type { LanguagePreference, MusicMood } from '../types/save';
 import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
-import type { AppContext, AppRouter, HintAdOptions, OutOfLivesOptions } from './router';
+import type {
+  AppContext,
+  AppRouter,
+  HintAdOptions,
+  OutOfLivesOptions,
+  SecretUnlockOptions,
+} from './router';
 
 function blurActiveElement(): void {
   const active = document.activeElement;
@@ -69,7 +75,11 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
             <p class="setting-label">${escapeHtml(t(lang, 'settingMusic'))}</p>
             <p class="setting-hint">${escapeHtml(t(lang, 'settingMusicHint'))}</p>
           </div>
-          <button class="toggle-switch ${settings.musicEnabled ? 'on' : ''}" id="toggle-music" aria-pressed="${settings.musicEnabled}" aria-label="${escapeHtml(t(lang, 'settingMusic'))}"></button>
+          <div class="seg-pill" role="group" aria-label="${escapeHtml(t(lang, 'settingMusic'))}">
+            <button data-music-choice="off" class="${!settings.musicEnabled ? 'active' : ''}">${escapeHtml(t(lang, 'musicMoodOff'))}</button>
+            <button data-music-choice="calm" class="${settings.musicEnabled && settings.musicMood === 'calm' ? 'active' : ''}">${escapeHtml(t(lang, 'musicMoodCalm'))}</button>
+            <button data-music-choice="lively" class="${settings.musicEnabled && settings.musicMood === 'lively' ? 'active' : ''}">${escapeHtml(t(lang, 'musicMoodLively'))}</button>
+          </div>
         </div>
 
         <div class="setting-row">
@@ -140,18 +150,32 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
         soundEnabled: s.soundEnabled,
         breezeEnabled: s.breezeEnabled,
         musicEnabled: s.musicEnabled,
+        musicMood: s.musicMood,
       });
       if (s.soundEnabled || s.musicEnabled) ctx.audio.unlock();
     };
 
-    backdrop.querySelector('#toggle-music')?.addEventListener('click', () => {
-      const next = !ctx.store.getState().settings.musicEnabled;
-      ctx.haptics.tapLight();
-      const savePromise = ctx.store.updateSettings({ musicEnabled: next });
-      // Sync & unlock synchronously inside the click gesture for Safari / strict WebView autoplay rules
-      syncAudioSettings();
-      render();
-      void savePromise;
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-music-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset.musicChoice;
+        const cur = ctx.store.getState().settings;
+        const patch: Partial<{ musicEnabled: boolean; musicMood: MusicMood }> =
+          choice === 'off'
+            ? { musicEnabled: false }
+            : { musicEnabled: true, musicMood: choice === 'lively' ? 'lively' : 'calm' };
+        if (
+          patch.musicEnabled === cur.musicEnabled &&
+          (patch.musicMood === undefined || patch.musicMood === cur.musicMood)
+        ) {
+          return;
+        }
+        ctx.haptics.tapLight();
+        const savePromise = ctx.store.updateSettings(patch);
+        // Sync & unlock synchronously inside the click gesture for Safari / strict WebView autoplay rules
+        syncAudioSettings();
+        render();
+        void savePromise;
+      });
     });
 
     backdrop.querySelector('#toggle-sound')?.addEventListener('click', () => {
@@ -382,9 +406,29 @@ export function openPieceHangModal(
   router.pushOverlay(close);
 
   const kicker =
-    piece.kind === 'memory'
-      ? t(lang, 'memoryCompleteKicker')
-      : t(lang, 'pieceCompleteKicker');
+    piece.kind === 'secret'
+      ? t(lang, 'secretCompleteKicker')
+      : piece.kind === 'memory'
+        ? t(lang, 'memoryCompleteKicker')
+        : t(lang, 'pieceCompleteKicker');
+  const ctaText =
+    piece.kind === 'secret' ? t(lang, 'btnPlaceOnWall') : t(lang, 'btnHangOnLine');
+
+  const stageHtml =
+    piece.kind === 'secret'
+      ? `
+        <div class="secret-reveal-stage">
+          <img class="secret-reveal-ghibli" src="./art/secrets/${escapeHtml(piece.id)}.png" alt="" aria-hidden="true" />
+          <canvas id="ceremony-canvas" class="pixel-canvas secret-reveal-pixel"></canvas>
+        </div>
+      `
+      : `
+        <div class="ceremony-hang-stage">
+          <div class="ceremony-sway">
+            <canvas id="ceremony-canvas" class="pixel-canvas"></canvas>
+          </div>
+        </div>
+      `;
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true">
@@ -392,23 +436,24 @@ export function openPieceHangModal(
       <p class="ceremony-kicker">${escapeHtml(kicker)}</p>
       <h2 class="ceremony-title">${escapeHtml(piece.title[lang])}</h2>
       <p class="ceremony-subtitle">${escapeHtml(piece.subtitle[lang])}</p>
-      <div class="ceremony-hang-stage">
-        <div class="ceremony-sway">
-          <canvas id="ceremony-canvas" class="pixel-canvas"></canvas>
-        </div>
-      </div>
+      ${stageHtml}
       <div class="hem-ticket-card" style="width:100%;text-align:left;">
         <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
         <p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>
       </div>
-      <button class="primary-btn sage" id="btn-hang-done">${escapeHtml(t(lang, 'btnHangOnLine'))}</button>
+      <button class="primary-btn sage" id="btn-hang-done">${escapeHtml(ctaText)}</button>
     </div>
   `;
 
   const canvas = backdrop.querySelector<HTMLCanvasElement>('#ceremony-canvas');
   if (canvas) {
     const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
-    const scale = piece.kind === 'memory' ? 12 : Math.max(2, Math.floor(170 / maxDim));
+    const scale =
+      piece.kind === 'secret'
+        ? Math.max(6, Math.floor(108 / maxDim))
+        : piece.kind === 'memory'
+          ? 12
+          : Math.max(2, Math.floor(170 / maxDim));
     renderTextileCanvas(canvas, piece, ctx.palette, {
       scale,
       solvedTiles: new Set(piece.tiles.map((ti) => ti.index)),
@@ -461,7 +506,13 @@ export function openOutOfLivesModal(
   router.pushOverlay(closeByBack);
 
   const emptyHearts = Array.from({ length: MAX_TILE_MISTAKES }, () => lifeHeartSvg(false)).join('');
-  const bodyKey = options.isSingleTile ? 'outOfLivesBodySingle' : 'outOfLivesBody';
+  const size = options.gridSize ?? 10;
+  const bodyKey =
+    options.pieceKind === 'secret'
+      ? 'outOfLivesBodySecret'
+      : options.isSingleTile
+        ? 'outOfLivesBodySingle'
+        : 'outOfLivesBody';
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'outOfLivesTitle'))}">
@@ -469,7 +520,7 @@ export function openOutOfLivesModal(
       <div class="modal-hearts-row" aria-hidden="true">${emptyHearts}</div>
       <p class="ceremony-kicker madder">${escapeHtml(t(lang, 'outOfLivesKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(t(lang, 'outOfLivesTitle'))}</h2>
-      <p class="ceremony-subtitle">${escapeHtml(t(lang, bodyKey))}</p>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, bodyKey, { size }))}</p>
       <p class="modal-ad-status" id="modal-ad-status"></p>
       <div class="modal-action-stack">
         ${
@@ -577,7 +628,7 @@ export function openHintAdModal(
       </div>
       <p class="ceremony-kicker">${escapeHtml(t(lang, 'hintAdKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(t(lang, 'hintAdTitle'))}</h2>
-      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'hintAdBody'))}</p>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'hintAdBody', { size: options.gridSize ?? 10 }))}</p>
       <p class="modal-ad-status" id="modal-hint-ad-status"></p>
       <div class="modal-action-stack">
         <button class="primary-btn sage" id="btn-hint-watch-ad">${escapeHtml(t(lang, 'btnWatchAdHint'))}</button>
@@ -631,6 +682,182 @@ export function openHintAdModal(
         if (cancelBtn) cancelBtn.disabled = false;
         setStatus(t(lang, 'adUnavailable'));
       });
+  });
+
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openSecretUnlockModal(
+  ctx: AppContext,
+  router: AppRouter,
+  options: SecretUnlockOptions,
+): void {
+  if (router.hasActiveOverlay()) return;
+  blurActiveElement();
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop centered';
+  let closed = false;
+  let busy = false;
+
+  const close = (force = false): boolean => {
+    if (closed) return true;
+    if (busy && !force) return false;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+    return true;
+  };
+
+  router.pushOverlay(close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close(false);
+  });
+
+  const canWatchAd = Boolean(options.onWatchAdUnlock);
+  const titleText = t(lang, 'secretSilhouetteTitle', { order: options.orderIndex });
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(titleText)}">
+      ${ghibliCrestSvg()}
+      <div class="secret-modal-emblem" aria-hidden="true">
+        <img class="secret-modal-silhouette" src="./art/secrets/${escapeHtml(options.secretId)}.png" alt="" />
+      </div>
+      <p class="ceremony-kicker">${escapeHtml(t(lang, 'secretUnlockKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(titleText)}</h2>
+      <p class="ceremony-subtitle">${escapeHtml(canWatchAd ? t(lang, 'secretUnlockBody') : t(lang, 'secretUnlockNoAdBody'))}</p>
+      <p class="modal-ad-status" id="modal-secret-ad-status"></p>
+      <div class="modal-action-stack">
+        ${
+          canWatchAd
+            ? `<button class="primary-btn sage" id="btn-secret-watch-ad">${escapeHtml(t(lang, 'btnWatchAdSecret'))}</button>`
+            : ''
+        }
+        <button class="secondary-btn" style="width:100%;" id="btn-secret-cancel">${escapeHtml(t(lang, 'btnLeaveForNow'))}</button>
+      </div>
+    </div>
+  `;
+
+  const adBtn = backdrop.querySelector<HTMLButtonElement>('#btn-secret-watch-ad');
+  const cancelBtn = backdrop.querySelector<HTMLButtonElement>('#btn-secret-cancel');
+  const statusEl = backdrop.querySelector<HTMLElement>('#modal-secret-ad-status');
+
+  const setStatus = (msg: string) => {
+    if (statusEl) statusEl.textContent = msg;
+  };
+
+  cancelBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    close(false);
+  });
+
+  adBtn?.addEventListener('click', () => {
+    if (busy || !options.onWatchAdUnlock) return;
+    busy = true;
+    ctx.haptics.tapLight();
+    adBtn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
+    setStatus(t(lang, 'adLoading'));
+
+    void options
+      .onWatchAdUnlock(setStatus)
+      .then((outcome) => {
+        if (closed) return;
+        busy = false;
+        if (outcome === 'rewarded') {
+          close(true);
+          options.onRewarded?.();
+          return;
+        }
+        adBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+        setStatus(
+          outcome === 'dismissed' ? t(lang, 'secretAdNotCompleted') : t(lang, 'adUnavailable'),
+        );
+      })
+      .catch(() => {
+        if (closed) return;
+        busy = false;
+        adBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+        setStatus(t(lang, 'adUnavailable'));
+      });
+  });
+
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openSecretInspectModal(
+  ctx: AppContext,
+  router: AppRouter,
+  piece: PieceData,
+  onReplay: () => void,
+): void {
+  if (router.hasActiveOverlay()) return;
+  blurActiveElement();
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop centered';
+  let closed = false;
+
+  const close = () => {
+    if (closed) return true;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+    return true;
+  };
+
+  router.pushOverlay(close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(piece.title[lang])}">
+      ${ghibliCrestSvg()}
+      <p class="ceremony-kicker">${escapeHtml(t(lang, 'secretCompleteKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(piece.title[lang])}</h2>
+      <p class="ceremony-subtitle">${escapeHtml(piece.subtitle[lang])}</p>
+      <div class="secret-reveal-stage">
+        <img class="secret-reveal-ghibli" src="./art/secrets/${escapeHtml(piece.id)}.png" alt="" aria-hidden="true" />
+        <canvas id="secret-inspect-canvas" class="pixel-canvas secret-reveal-pixel"></canvas>
+      </div>
+      <div class="hem-ticket-card" style="width:100%;text-align:left;">
+        <p class="hem-ticket-label">${escapeHtml(t(lang, 'hemTicketLabel'))}</p>
+        <p class="hem-ticket-quote">“${escapeHtml(piece.hemTicket[lang])}”</p>
+      </div>
+      <div class="modal-action-stack">
+        <button class="primary-btn accent" id="btn-secret-replay">${escapeHtml(t(lang, 'btnReplaySecret'))}</button>
+        <button class="secondary-btn" style="width:100%;" id="btn-secret-close">${escapeHtml(t(lang, 'btnClose'))}</button>
+      </div>
+    </div>
+  `;
+
+  const canvas = backdrop.querySelector<HTMLCanvasElement>('#secret-inspect-canvas');
+  if (canvas) {
+    const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
+    const scale = Math.max(6, Math.floor(108 / maxDim));
+    renderTextileCanvas(canvas, piece, ctx.palette, {
+      scale,
+      solvedTiles: new Set(piece.tiles.map((ti) => ti.index)),
+      forceFullColor: true,
+      seamlessIfComplete: true,
+      transparentCutout: true,
+    });
+    canvas.style.width = `${piece.dimensions.width * scale}px`;
+    canvas.style.height = `${piece.dimensions.height * scale}px`;
+  }
+
+  backdrop.querySelector('#btn-secret-replay')?.addEventListener('click', () => {
+    ctx.haptics.tapLight();
+    close();
+    onReplay();
+  });
+  backdrop.querySelector('#btn-secret-close')?.addEventListener('click', () => {
+    ctx.haptics.tapLight();
+    close();
   });
 
   ctx.overlayRoot.appendChild(backdrop);

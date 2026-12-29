@@ -56,7 +56,9 @@ export class PortfolioLoader {
     let relFile = fileOrId;
     if (!fileOrId.endsWith('.json')) {
       const manifest = this.manifestCache ?? (await this.loadManifest());
-      const entry = manifest.pieces.find((p) => p.id === fileOrId);
+      const entry =
+        manifest.pieces.find((p) => p.id === fileOrId) ??
+        manifest.secrets?.find((s) => s.id === fileOrId);
       if (!entry) {
         throw new Error(`Unknown piece id "${fileOrId}" in Season 1 manifest`);
       }

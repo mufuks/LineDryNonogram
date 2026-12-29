@@ -322,7 +322,7 @@ export class GameStore {
     };
 
     let nextUnlockedPieceId: string | null = null;
-    if (pieceJustCompleted) {
+    if (pieceJustCompleted && piece.kind !== 'secret') {
       const ordered = [...this.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
       const currentIdx = ordered.findIndex((p) => p.id === piece.id);
       if (currentIdx >= 0 && currentIdx + 1 < ordered.length) {
@@ -338,6 +338,26 @@ export class GameStore {
       pieceJustCompleted,
       nextUnlockedPieceId,
     };
+  }
+
+  isSecretUnlocked(secretId: string): boolean {
+    return (
+      Boolean(this.state.pieces[secretId]?.completed) ||
+      Boolean(this.state.unlockedSecrets?.includes(secretId))
+    );
+  }
+
+  unlockSecret(secretId: string): void {
+    if (!secretId) return;
+    const current = this.state.unlockedSecrets ?? [];
+    if (current.includes(secretId)) return;
+    this.state = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+      unlockedSecrets: [...current, secretId],
+    };
+    this.emit();
+    void this.enqueueImmediateSave();
   }
 
   async updateSettings(patch: Partial<UserSettings>): Promise<void> {

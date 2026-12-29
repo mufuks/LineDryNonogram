@@ -120,7 +120,7 @@ export class PieceScreen implements ScreenView {
     this.shellRendered = true;
 
     this.root.innerHTML = `
-      <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
+      <img class="workbench-bg-img" src="./art/backgrounds/workbench-bg.webp" alt="" aria-hidden="true" />
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn bordered" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">${backArrowSvg()}</button>

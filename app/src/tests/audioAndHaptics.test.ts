@@ -682,4 +682,51 @@ describe('hybrid thematic music backends', () => {
 
     engine.dispose();
   });
+
+  it('switches cleanly between Calm and Lively audio tracks via setMood / syncSettings', async () => {
+    const fake = createFakeAudioContext();
+    const fetchSpy = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          arrayBuffer: async () => new ArrayBuffer(16),
+        }) as unknown as Response,
+    );
+    const backend = new AudioFileMusicBackend({
+      rooftopUrl: './audio/Terrace_at_Noon.mp3',
+      initialMood: 'calm',
+      tracks: {
+        calm: { rooftopUrl: './audio/Terrace_at_Noon.mp3' },
+        lively: { rooftopUrl: './audio/Paper_Planes_at_Dawn.mp3' },
+      },
+      fetchFn: fetchSpy as unknown as typeof fetch,
+    });
+    const engine = new ProceduralAudioEngine({
+      soundEnabled: false,
+      breezeEnabled: false,
+      musicEnabled: true,
+      musicMood: 'calm',
+      createContext: () => fake.ctx,
+      musicBackend: backend,
+    });
+
+    engine.unlock();
+    await vi.waitFor(() => {
+      expect(fake.createdBuffers.length).toBe(1);
+    });
+    expect(fetchSpy).toHaveBeenCalledWith('./audio/Terrace_at_Noon.mp3');
+
+    engine.syncSettings({
+      soundEnabled: false,
+      breezeEnabled: false,
+      musicEnabled: true,
+      musicMood: 'lively',
+    });
+    await vi.waitFor(() => {
+      expect(fake.createdBuffers.length).toBe(2);
+    });
+    expect(fetchSpy).toHaveBeenCalledWith('./audio/Paper_Planes_at_Dawn.mp3');
+
+    engine.dispose();
+  });
 });

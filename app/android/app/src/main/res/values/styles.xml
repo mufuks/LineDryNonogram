@@ -8,6 +8,7 @@
         <item name="colorAccent">@color/colorAccent</item>
         <item name="android:statusBarColor">#efe9dd</item>
         <item name="android:navigationBarColor">#efe9dd</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">#efe9dd</item>
     </style>
 
@@ -16,6 +17,7 @@
         <item name="windowNoTitle">true</item>
         <item name="android:statusBarColor">#efe9dd</item>
         <item name="android:navigationBarColor">#efe9dd</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">#efe9dd</item>
         <item name="android:background">@null</item>
     </style>
@@ -26,5 +28,6 @@
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:statusBarColor">#efe9dd</item>
         <item name="android:navigationBarColor">#efe9dd</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

@@ -11,6 +11,7 @@ from tools.recipes.lace_03 import build_lace_03
 from tools.recipes.memories import build_memories
 from tools.recipes.quilt_05 import build_quilt_05
 from tools.recipes.runner_01 import build_runner_01
+from tools.recipes.secrets import build_balcony_secrets
 from tools.recipes.usak_rug_07 import build_usak_rug_07
 from tools.solver import PieceSpec
 
@@ -30,3 +31,8 @@ def load_season_01_specs() -> list[PieceSpec]:
         *build_memories(),
     ]
     return sorted(specs, key=lambda s: s.order_index)
+
+
+def load_balcony_secret_specs() -> list[PieceSpec]:
+    """Return all 9 standalone 12x12 Balcony Secret keepsake specs sorted by order_index (1..9)."""
+    return sorted(build_balcony_secrets(), key=lambda s: s.order_index)

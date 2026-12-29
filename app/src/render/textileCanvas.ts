@@ -53,6 +53,7 @@ export function renderTextileCanvas(
   options: TextileRenderOptions,
 ): void {
   const { width, height, tileCols, tileRows } = piece.dimensions;
+  const tileSize = piece.dimensions.tileSize || 10;
   const scale = Math.max(1, Math.round(options.scale));
   const pixelW = width * scale;
   const pixelH = height * scale;
@@ -75,16 +76,16 @@ export function renderTextileCanvas(
 
   for (const tile of piece.tiles) {
     const isSolved = options.forceFullColor || options.solvedTiles.has(tile.index);
-    const x0 = tile.tx * 10;
-    const y0 = tile.ty * 10;
+    const x0 = tile.tx * tileSize;
+    const y0 = tile.ty * tileSize;
     const px = x0 * scale;
     const py = y0 * scale;
-    const tilePx = 10 * scale;
+    const tilePx = tileSize * scale;
 
     if (isSolved) {
-      for (let r = 0; r < 10; r++) {
+      for (let r = 0; r < tileSize; r++) {
         const rowStr = piece.colorGrid[y0 + r] ?? '';
-        for (let c = 0; c < 10; c++) {
+        for (let c = 0; c < tileSize; c++) {
           const ch = rowStr[x0 + c] ?? 'X';
           const hex = getColorHex(palette, ch, Boolean(options.transparentCutout));
           if (hex === null) continue;
@@ -116,9 +117,9 @@ export function renderTextileCanvas(
     for (let ty = 0; ty < tileRows; ty++) {
       for (let tx = 0; tx < tileCols; tx++) {
         const thisSolved = solvedLookup(tx, ty);
-        const px = tx * 10 * scale;
-        const py = ty * 10 * scale;
-        const tilePx = 10 * scale;
+        const px = tx * tileSize * scale;
+        const py = ty * tileSize * scale;
+        const tilePx = tileSize * scale;
 
         // Right seam if either side is unsolved
         if (tx + 1 < tileCols && (!thisSolved || !solvedLookup(tx + 1, ty))) {
@@ -146,9 +147,9 @@ export function renderTextileCanvas(
   ) {
     const recTile = piece.tiles[options.recommendedTile];
     if (recTile) {
-      const px = recTile.tx * 10 * scale;
-      const py = recTile.ty * 10 * scale;
-      const tilePx = 10 * scale;
+      const px = recTile.tx * tileSize * scale;
+      const py = recTile.ty * tileSize * scale;
+      const tilePx = tileSize * scale;
 
       ctx.fillStyle = 'rgba(212, 158, 70, 0.14)';
       ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
@@ -183,9 +184,9 @@ export function renderTextileCanvas(
     for (const tileIdx of options.highlightedTiles) {
       const tile = piece.tiles[tileIdx];
       if (!tile) continue;
-      const px = tile.tx * 10 * scale;
-      const py = tile.ty * 10 * scale;
-      const tilePx = 10 * scale;
+      const px = tile.tx * tileSize * scale;
+      const py = tile.ty * tileSize * scale;
+      const tilePx = tileSize * scale;
 
       ctx.strokeStyle = STORY_OUTLINE;
       ctx.lineWidth = Math.max(2, Math.round(scale * 0.45));
@@ -205,8 +206,9 @@ export function renderTileColorCanvas(
   palette: PaletteData,
   scale: number,
 ): void {
+  const tileSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
   const s = Math.max(1, Math.round(scale));
-  const size = 10 * s;
+  const size = tileSize * s;
   if (canvas.width !== size || canvas.height !== size) {
     canvas.width = size;
     canvas.height = size;
@@ -216,11 +218,11 @@ export function renderTileColorCanvas(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, size, size);
 
-  const x0 = tile.tx * 10;
-  const y0 = tile.ty * 10;
-  for (let r = 0; r < 10; r++) {
+  const x0 = tile.tx * tileSize;
+  const y0 = tile.ty * tileSize;
+  for (let r = 0; r < tileSize; r++) {
     const rowStr = piece.colorGrid[y0 + r] ?? '';
-    for (let c = 0; c < 10; c++) {
+    for (let c = 0; c < tileSize; c++) {
       const ch = rowStr[x0 + c] ?? 'X';
       const hex = getColorHex(palette, ch, false) ?? palette.monochromeSurface.cutout;
       ctx.fillStyle = hex;
@@ -256,8 +258,9 @@ export function renderStoryCropCanvas(
   }
 
   const tileCols = piece.dimensions.tileCols;
-  const cropW = (maxTx - minTx + 1) * 10;
-  const cropH = (maxTy - minTy + 1) * 10;
+  const tileSize = piece.dimensions.tileSize || 10;
+  const cropW = (maxTx - minTx + 1) * tileSize;
+  const cropH = (maxTy - minTy + 1) * tileSize;
   const scale = Math.max(2, Math.floor(maxDisplayPx / Math.max(cropW, cropH)));
 
   canvas.width = cropW * scale;
@@ -274,16 +277,16 @@ export function renderStoryCropCanvas(
   for (let ty = minTy; ty <= maxTy; ty++) {
     for (let tx = minTx; tx <= maxTx; tx++) {
       const tileIdx = ty * tileCols + tx;
-      const localPxX = (tx - minTx) * 10 * scale;
-      const localPxY = (ty - minTy) * 10 * scale;
-      const tilePx = 10 * scale;
+      const localPxX = (tx - minTx) * tileSize * scale;
+      const localPxY = (ty - minTy) * tileSize * scale;
+      const tilePx = tileSize * scale;
 
       if (allowedSet.has(tileIdx)) {
-        const x0 = tx * 10;
-        const y0 = ty * 10;
-        for (let r = 0; r < 10; r++) {
+        const x0 = tx * tileSize;
+        const y0 = ty * tileSize;
+        for (let r = 0; r < tileSize; r++) {
           const rowStr = piece.colorGrid[y0 + r] ?? '';
-          for (let c = 0; c < 10; c++) {
+          for (let c = 0; c < tileSize; c++) {
             const ch = rowStr[x0 + c] ?? 'X';
             const hex = getColorHex(palette, ch, false) ?? palette.monochromeSurface.cutout;
             const cellX = localPxX + c * scale;

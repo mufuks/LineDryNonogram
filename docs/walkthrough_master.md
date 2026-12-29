@@ -137,12 +137,15 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
   4. **Rinse Wave & Hang Ceremony:** Diagonal water-sheen dissolve into Classic Wool colors, spoiler-safe zoomed Story Discovery sheet with woven wool texture, and swaying Piece Hang modal revealing the full `hemTicket` quote.
 - **Audio, Music & Trilingual Localization (`en` / `tr` / `de` + `Auto`):**
   - Hybrid thematic music layer (`app/src/audio/musicEngine.ts`) behind `MusicBackend`: active `AudioFileMusicBackend` streaming/looping the original Studio Ghibli × *Alto's Adventure* acoustic soundtrack (`app/public/audio/Terrace_at_Noon.mp3`, full 18 kHz rooftop air + warm 4.6 kHz focus ducking on the Solve screen) with seamless automatic fallback to `GenerativeMusicBackend` (90 BPM E-minor 4-layer procedural soundtrack) if audio decoding ever fails.
-  - Independent **Rooftop Music**, **Wool & Water Sounds**, and **Gentle Rooftop Breeze** toggles in Settings, synchronous gesture unlock, and automatic pause/resume on app backgrounding and AdMob rewarded video ads.
-  - Full `en`, `tr`, and `de` UI + Season 1 narrative localization with `Auto` device-locale detection via `LineDryNative.getLocale()` Android bridge.
+  - **Balcony Secrets (`15×15`, `5 | 5 | 5`):** 9 hidden hand-painted Studio Ghibli keepsakes (`app/public/art/secrets/secret-01.png`..`secret-09.png`) rest on the sunlit stone parapet at exact midpoints between the 9 memory pairs (`slot 0.5..24.5`), backed by 9 verified zero-guess `15×15` Classic Wool puzzles (`portfolio/secrets/`, `unlockedSecrets` permanent rewarded-ad unlock, separate `✦ 0/9` counter, 3 hearts, 1 free hint, accessible `.rooftop-secret-hit` buttons).
+  - **Rooftop Poles & Organized Art Assets:** 8 completely unique interior Mediterranean poles (`app/public/art/poles/` — metal poles bolted onto stone coping, both heavy timber beams wall-clamped to the inner parapet face), clean pot-free `rooftop-panorama.webp`, organized `app/public/art/{backgrounds,poles,props,secrets,icons}/` directories.
+  - **Rooftop Music Mood (`Off | Calm | Lively`):** Single-row zero-shift selector switching smoothly between `Terrace_at_Noon.mp3` (Calm) and `Paper_Planes_at_Dawn.mp3` (Lively) in Settings (`musicMood`), alongside **Wool & Water Sounds** and **Gentle Rooftop Breeze** toggles with automatic pause/resume on backgrounding and AdMob rewarded ads.
+  - Full `en`, `tr`, and `de` UI + Season 1 & Balcony Secrets localization with `Auto` device-locale detection via `LineDryNative.getLocale()` Android bridge.
 - **Offline, Release Hardening & Mobile Packaging:**
-  - Single-source versioning in `app/package.json` (`0.3.0`), injected as `__APP_VERSION__` into Settings and read directly by `app/android/app/build.gradle` (`versionCode = major*10000 + minor*100 + patch`).
+  - Single-source versioning in `app/package.json` (`0.4.0`), injected as `__APP_VERSION__` into Settings and read directly by `app/android/app/build.gradle` (`versionCode = major*10000 + minor*100 + patch`).
+  - Android status bar icons darkened (`android:windowLightStatusBar = true` in `styles.xml`) for crisp visibility over cream topbar; Season 1 completion banner is dismissible (`✕`) per session.
   - R8/ProGuard keep rules in `app/android/app/proguard-rules.pro` preserve `@CapacitorPlugin`, `@PluginMethod`, and `@JavascriptInterface` bridge classes; Android 12+ `Theme.SplashScreen` + `launchAutoHide: true` + non-blocking boot timeout prevent release splash hangs (guarded by `androidReleaseConfig.test.ts`).
-  - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 30 portfolio JSONs into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.
+  - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 39 portfolio JSONs (Season 1 + 9 Balcony Secrets) into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.
   - `src/main.ts` registers `./sw.js` **strictly in production web/PWA mode** (`!Capacitor.isNativePlatform()`), keeping native WebViews cleanly on bundled `dist/` assets.
   - Offline save state (`line_dry_save_v1`, `@capacitor/preferences` on native / `localStorage` on web) reconciles `piece.checksum` safely across content updates without losing completed pieces or corrupting drafts.
   - See [docs/mobile_packaging.md](./mobile_packaging.md) for Android (`.aab`) and iOS (`.ipa`) store packaging steps.
@@ -152,7 +155,7 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
 ```powershell
 Set-Location C:\MUFUKS\Code\LineDryNonogram\app
 
-# Run all 6 Vitest unit & 276-tile contract test suites (43 tests)
+# Run all 6 Vitest unit & 276-tile + 9-secret contract test suites (49 tests)
 npm test
 
 # Strict TypeScript check + production build (dist/portfolio + dist/sw.js)

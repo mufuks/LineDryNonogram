@@ -31,6 +31,8 @@ import {
   openHowToPlayModal,
   openOutOfLivesModal,
   openPieceHangModal,
+  openSecretInspectModal,
+  openSecretUnlockModal,
   openSettingsSheet,
   openStoryDiscoverySheet,
 } from './ui/overlays';
@@ -89,8 +91,14 @@ async function bootstrap(): Promise<void> {
       soundEnabled: initialSave.settings.soundEnabled,
       breezeEnabled: initialSave.settings.breezeEnabled,
       musicEnabled: initialSave.settings.musicEnabled,
+      musicMood: initialSave.settings.musicMood,
       musicBackend: new AudioFileMusicBackend({
         rooftopUrl: './audio/Terrace_at_Noon.mp3',
+        initialMood: initialSave.settings.musicMood,
+        tracks: {
+          calm: { rooftopUrl: './audio/Terrace_at_Noon.mp3' },
+          lively: { rooftopUrl: './audio/Paper_Planes_at_Dawn.mp3' },
+        },
         fallbackBackend: new GenerativeMusicBackend(),
       }),
     });
@@ -119,7 +127,7 @@ async function bootstrap(): Promise<void> {
       if (route.screen === 'solve') {
         return new SolveScreen(ctx, route.pieceId, route.tileIndex, route.isReplay);
       }
-      return new HomeScreen(ctx, route.focusPieceId);
+      return new HomeScreen(ctx, route.focusPieceId, route.focusSlotX);
     });
 
     const ctx: AppContext = {
@@ -141,6 +149,8 @@ async function bootstrap(): Promise<void> {
       openPieceHang: (piece, onHang) => openPieceHangModal(ctx, router, piece, onHang),
       openOutOfLives: (options) => openOutOfLivesModal(ctx, router, options),
       openHintAd: (options) => openHintAdModal(ctx, router, options),
+      openSecretUnlock: (options) => openSecretUnlockModal(ctx, router, options),
+      openSecretInspect: (piece, onReplay) => openSecretInspectModal(ctx, router, piece, onReplay),
     };
 
     router.attachContext(ctx);
