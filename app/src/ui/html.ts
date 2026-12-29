@@ -10,6 +10,16 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
 
+/** Hand-inked Ghibli sepia-ink back arrow matching the atelier line weight. */
+export function backArrowSvg(): string {
+  return `
+    <svg class="back-arrow-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+      <path d="M19.5 12.2 C15.2 11.9 10.6 12.1 5.4 12.1" stroke="#483223" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M11.2 6.6 C8.9 8.7 7.1 10.4 5.2 12.1 C7.2 13.8 9.0 15.5 11.2 17.5" stroke="#483223" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  `;
+}
+
 /** Hand-inked Ghibli terracotta wool heart icon for the 3-life puzzle HUD. */
 export function lifeHeartSvg(filled: boolean): string {
   if (filled) {

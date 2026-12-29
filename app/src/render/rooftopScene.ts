@@ -506,6 +506,10 @@ export class RooftopScene {
       ctx.fillRect(0, 0, w, h);
     }
 
+    // 1b. Slow drifting Ghibli sunlit watercolor cloud wisps in upper sky (behind poles & textiles)
+    const tSec = nowMs / 1000;
+    this.drawWatercolorClouds(ctx, w, h, progressU, tSec);
+
     // 2. Varied Mediterranean rooftop poles & TV antennas anchored onto the stone parapet
     const parapetAnchorY = Math.round(h * 0.945);
     const lineBaseY = Math.round(h * 0.27);
@@ -518,7 +522,6 @@ export class RooftopScene {
     }
 
     // 3. Natural twisted clothesline cord anchored directly between antenna poles
-    const tSec = nowMs / 1000;
     const firstWireX = centerScreenX + this.poleSlots[0]! * SLOT_SPACING - this.scrollX;
     const lastWireX = centerScreenX + this.poleSlots[this.poleSlots.length - 1]! * SLOT_SPACING - this.scrollX;
     const drawStartX = Math.max(-24, firstWireX);
@@ -617,6 +620,108 @@ export class RooftopScene {
       ctx.restore();
     }
 
+    // 5. Delicate sunlit afternoon pollen / dust motes drifting across the warm rooftop breeze
+    this.drawSunlitMotes(ctx, w, h, tSec);
+
+    ctx.restore();
+  }
+
+  private drawWatercolorClouds(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    progressU: number,
+    tSec: number,
+  ): void {
+    const drift = this.reducedMotion ? 0 : tSec;
+    const skyLimitY = h * 0.34;
+    const parallax = progressU * 48;
+    const clouds: Array<{
+      baseX: number;
+      y: number;
+      scale: number;
+      speed: number;
+      alpha: number;
+    }> = [
+      { baseX: 0.22, y: skyLimitY * 0.44, scale: 1.05, speed: 3.2, alpha: 0.32 },
+      { baseX: 0.82, y: skyLimitY * 0.28, scale: 0.9, speed: 2.3, alpha: 0.28 },
+      { baseX: 0.52, y: skyLimitY * 0.72, scale: 0.76, speed: 4.1, alpha: 0.21 },
+    ];
+    const puffs: ReadonlyArray<readonly [number, number, number, number]> = [
+      [-58, 8, 52, 18],
+      [-20, -6, 56, 26],
+      [24, -3, 52, 23],
+      [62, 8, 44, 16],
+      [6, 12, 74, 14],
+    ];
+
+    ctx.save();
+    for (const c of clouds) {
+      const span = w + 260;
+      const rawX = c.baseX * span + drift * c.speed - parallax;
+      const cx = (((rawX % span) + span) % span) - 130;
+      const cy = c.y;
+
+      for (const [dx, dy, rx, ry] of puffs) {
+        const px = cx + dx * c.scale;
+        const py = cy + dy * c.scale;
+        const rad = rx * c.scale;
+        const grad = ctx.createRadialGradient(px, py - ry * 0.2 * c.scale, rad * 0.1, px, py, rad);
+        grad.addColorStop(0, `rgba(255, 250, 238, ${c.alpha.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(252, 242, 224, ${(c.alpha * 0.52).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(252, 242, 224, 0)');
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.scale(1, ry / rx);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  private drawSunlitMotes(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    tSec: number,
+  ): void {
+    const t = this.reducedMotion ? 0 : tSec;
+    const motes: ReadonlyArray<{
+      fx: number;
+      fy: number;
+      r: number;
+      vx: number;
+      phase: number;
+    }> = [
+      { fx: 0.16, fy: 0.14, r: 1.5, vx: 5.5, phase: 0.4 },
+      { fx: 0.28, fy: 0.24, r: 1.2, vx: 4.2, phase: 1.9 },
+      { fx: 0.46, fy: 0.12, r: 1.7, vx: 6.1, phase: 3.1 },
+      { fx: 0.61, fy: 0.22, r: 1.15, vx: 3.8, phase: 4.6 },
+      { fx: 0.87, fy: 0.19, r: 1.45, vx: 5.0, phase: 2.3 },
+      { fx: 0.22, fy: 0.58, r: 1.35, vx: 4.6, phase: 5.2 },
+      { fx: 0.81, fy: 0.62, r: 1.25, vx: 3.9, phase: 1.1 },
+    ];
+
+    ctx.save();
+    for (const m of motes) {
+      const span = w + 32;
+      const mx = ((((m.fx * span + t * m.vx) % span) + span) % span) - 16;
+      const my = m.fy * h + Math.sin(t * 0.9 + m.phase) * (this.reducedMotion ? 0 : 7);
+      const twinkle = this.reducedMotion ? 0.62 : 0.42 + 0.34 * Math.sin(t * 1.45 + m.phase * 1.7);
+
+      const halo = ctx.createRadialGradient(mx, my, 0, mx, my, m.r * 3.2);
+      halo.addColorStop(0, `rgba(255, 251, 234, ${(twinkle * 0.85).toFixed(3)})`);
+      halo.addColorStop(0.45, `rgba(255, 236, 178, ${(twinkle * 0.42).toFixed(3)})`);
+      halo.addColorStop(1, 'rgba(255, 236, 178, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -663,29 +768,40 @@ export class RooftopScene {
     const srcW = source.width;
     const srcH = source.height;
 
-    // 1. Soft billowing drop shadow traced slightly behind the fluttering fabric
+    // 1. Soft feathered two-pass warm cast shadow traced slightly behind the fluttering fabric
     const midWind = this.sampleClothWind(slotIndex, tSec, 0.55, isMemory);
     const botWind = this.sampleClothWind(slotIndex, tSec, 1.0, isMemory);
     ctx.save();
-    ctx.fillStyle = drawFocusBorder ? 'rgba(58, 45, 40, 0.16)' : 'rgba(58, 45, 40, 0.11)';
-    ctx.beginPath();
-    ctx.moveTo(-drawW / 2 + 4, topY + 6);
-    ctx.lineTo(drawW / 2 + 4, topY + 6);
-    ctx.quadraticCurveTo(
-      drawW / 2 + midWind.dx + 6,
-      topY + drawH * 0.52 + 8,
-      drawW / 2 + botWind.dx + 6,
-      topY + drawH + 9,
-    );
-    ctx.lineTo(-drawW / 2 + botWind.dx + 5, topY + drawH + 9);
-    ctx.quadraticCurveTo(
-      -drawW / 2 + midWind.dx + 5,
-      topY + drawH * 0.52 + 8,
-      -drawW / 2 + 4,
-      topY + 6,
-    );
-    ctx.closePath();
-    ctx.fill();
+    const shadowLayers = drawFocusBorder
+      ? [
+          { pad: 4, ox: 5, oy: 7, color: 'rgba(64, 46, 32, 0.11)' },
+          { pad: 1, ox: 4, oy: 6, color: 'rgba(64, 46, 32, 0.17)' },
+        ]
+      : [
+          { pad: 3, ox: 4, oy: 6, color: 'rgba(64, 46, 32, 0.08)' },
+          { pad: 1, ox: 3, oy: 5, color: 'rgba(64, 46, 32, 0.13)' },
+        ];
+    for (const sh of shadowLayers) {
+      ctx.fillStyle = sh.color;
+      ctx.beginPath();
+      ctx.moveTo(-drawW / 2 - sh.pad + sh.ox, topY + sh.oy);
+      ctx.lineTo(drawW / 2 + sh.pad + sh.ox, topY + sh.oy);
+      ctx.quadraticCurveTo(
+        drawW / 2 + sh.pad + midWind.dx + sh.ox + 2,
+        topY + drawH * 0.52 + sh.oy + 2,
+        drawW / 2 + sh.pad + botWind.dx + sh.ox + 2,
+        topY + drawH + sh.pad + sh.oy + 2,
+      );
+      ctx.lineTo(-drawW / 2 - sh.pad + botWind.dx + sh.ox + 1, topY + drawH + sh.pad + sh.oy + 2);
+      ctx.quadraticCurveTo(
+        -drawW / 2 - sh.pad + midWind.dx + sh.ox + 1,
+        topY + drawH * 0.52 + sh.oy + 2,
+        -drawW / 2 - sh.pad + sh.ox,
+        topY + sh.oy,
+      );
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
 
     // 2. Strip-sliced organic wind-wave rendering (top hem pinned taut, lower cloth ripples)
@@ -732,10 +848,13 @@ export class RooftopScene {
       }
     }
 
-    // 3. Focused warm-ochre border curving organically along the fluttering hem
+    // 3. Delicate afternoon sunlit top-hem rim & warm softened golden focus outline
+    ctx.fillStyle = 'rgba(255, 249, 232, 0.52)';
+    ctx.fillRect(-drawW / 2 + 1, topY + 0.5, drawW - 2, 1.8);
+
     if (drawFocusBorder && leftPts.length > 1) {
-      ctx.strokeStyle = 'rgba(212, 158, 70, 0.85)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(232, 194, 120, 0.78)';
+      ctx.lineWidth = 1.8;
       ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(leftPts[0]!.x, leftPts[0]!.y);

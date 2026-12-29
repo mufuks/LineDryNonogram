@@ -3,7 +3,7 @@ import { resolveLanguage, t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
 import { extractDraftTileIndices } from '../state/persistence';
 import type { Language, PieceData } from '../types/portfolio';
-import { escapeHtml } from './html';
+import { backArrowSvg, escapeHtml } from './html';
 import type { AppContext, ScreenView } from './router';
 
 export class PieceScreen implements ScreenView {
@@ -123,7 +123,7 @@ export class PieceScreen implements ScreenView {
       <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn bordered" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">←</button>
+          <button class="icon-btn bordered" id="btn-piece-back" aria-label="${escapeHtml(t(lang, 'btnBackToRooftop'))}">${backArrowSvg()}</button>
         </div>
         <div class="topbar-center">
           <h1 class="screen-title" id="piece-title"></h1>

@@ -18,7 +18,7 @@ import { resolveLanguage, t } from '../i18n/strings';
 import { playTileRinseWave, type RinseAnimationController } from '../render/rinseEffect';
 import { renderTileColorCanvas } from '../render/textileCanvas';
 import type { PieceData, TileData } from '../types/portfolio';
-import { escapeHtml, lifeHeartSvg } from './html';
+import { backArrowSvg, escapeHtml, lifeHeartSvg } from './html';
 import type { AppContext, ScreenView } from './router';
 
 export class SolveScreen implements ScreenView {
@@ -82,7 +82,7 @@ export class SolveScreen implements ScreenView {
   mount(container: HTMLElement): void {
     this.mounted = true;
     const screen = document.createElement('section');
-    screen.className = 'screen';
+    screen.className = 'screen screen-solve';
     screen.innerHTML = `<div class="loading-state">...</div>`;
     container.appendChild(screen);
     this.root = screen;
@@ -175,8 +175,8 @@ export class SolveScreen implements ScreenView {
   private recomputeBoardSizing(): void {
     if (!this.root || this.phase === 'rinsing') return;
     const rect = this.root.getBoundingClientRect();
-    const availW = Math.max(300, (rect.width || 393) - 18);
-    const availH = Math.max(300, (rect.height || 851) - 248);
+    const availW = Math.max(300, (rect.width || 393) - 12);
+    const availH = Math.max(300, (rect.height || 851) - 224);
 
     const maxRowClues = this.tile
       ? Math.max(1, ...this.tile.rowClues.map((c) => c.length))
@@ -188,19 +188,19 @@ export class SolveScreen implements ScreenView {
     const rowGutter =
       maxRowClues >= 5
         ? availW < 340
-          ? 60
-          : 65
+          ? 58
+          : 63
         : maxRowClues === 4
           ? availW < 340
-            ? 54
-            : 58
+            ? 52
+            : 56
           : availW < 340
-            ? 48
-            : 52;
-    const colHeader = Math.max(62, maxColClues >= 5 ? (availH < 420 ? 68 : 74) : 64);
+            ? 46
+            : 50;
+    const colHeader = Math.max(60, maxColClues >= 5 ? (availH < 420 ? 66 : 72) : 62);
     const maxCellW = Math.floor((availW - rowGutter) / 10);
     const maxCellH = Math.floor((availH - colHeader) / 10);
-    const nextCell = Math.max(24, Math.min(35, maxCellW, maxCellH));
+    const nextCell = Math.max(24, Math.min(36, maxCellW, maxCellH));
 
     if (
       nextCell !== this.cellSizePx ||
@@ -728,7 +728,8 @@ export class SolveScreen implements ScreenView {
         const val = rowGrid[c]!;
         const key = `${r},${c}`;
         cell.classList.toggle('filled', val === 1);
-        cell.textContent = val === 2 ? '×' : '';
+        cell.classList.toggle('crossed', val === 2);
+        cell.textContent = '';
         if (val !== 0) cell.classList.remove('soft-reject-x');
         cell.classList.toggle('hint-pulse', this.hintKey === key);
         if (autoSet.has(key)) {
@@ -919,12 +920,13 @@ export class SolveScreen implements ScreenView {
         const cls = ['nono-cell'];
         if ((r + c) % 2 === 1) cls.push('zebra-alt');
         if (val === 1) cls.push('filled');
+        if (val === 2) cls.push('crossed');
         if (c === 4) cls.push('sep-right');
         if (r === 4) cls.push('sep-bottom');
         const key = `${r},${c}`;
         if (this.hintKey === key) cls.push('hint-pulse');
         const aria = escapeHtml(t(lang, 'cellAriaLabel', { row: r + 1, col: c + 1 }));
-        cellsHtml += `<div class="${cls.join(' ')}" role="button" aria-label="${aria}" data-r="${r}" data-c="${c}">${val === 2 ? '×' : ''}</div>`;
+        cellsHtml += `<div class="${cls.join(' ')}" role="button" aria-label="${aria}" data-r="${r}" data-c="${c}"></div>`;
       }
     }
 
@@ -936,7 +938,7 @@ export class SolveScreen implements ScreenView {
       <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn bordered" id="btn-solve-back" aria-label="${escapeHtml(piece.kind === 'memory' && !this.isReplay ? t(lang, 'btnBackToRooftop') : t(lang, 'btnBackToTextile'))}">←</button>
+          <button class="icon-btn bordered" id="btn-solve-back" aria-label="${escapeHtml(piece.kind === 'memory' && !this.isReplay ? t(lang, 'btnBackToRooftop') : t(lang, 'btnBackToTextile'))}">${backArrowSvg()}</button>
         </div>
         <div class="topbar-center">
           <h1 class="screen-title">${escapeHtml(meta.title)}</h1>

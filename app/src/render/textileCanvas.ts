@@ -11,9 +11,9 @@ export interface TextileRenderOptions {
   transparentCutout?: boolean;
 }
 
-const RAW_CLOTH_BG = '#e8e1d3';
-const RAW_CLOTH_GRAIN = '#dfd6c5';
-const RAW_CLOTH_SEAM = 'rgba(91, 99, 107, 0.28)';
+const RAW_CLOTH_BG = '#efe5d2';
+const RAW_CLOTH_GRAIN = '#e4d6bd';
+const RAW_CLOTH_SEAM = 'rgba(116, 92, 68, 0.28)';
 const DRAFT_MARKER = '#283d4f';
 const STORY_OUTLINE = '#d49e46';
 const STORY_INNER = '#f4ede0';
