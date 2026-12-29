@@ -144,9 +144,16 @@ body {
   pointer-events: none;
 }
 
-.topbar-left,
-.topbar-right {
+.topbar-left {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.topbar-right {
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -713,8 +720,8 @@ button {
   padding: 14px 10px;
   overflow: auto;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   scrollbar-width: thin;
   scrollbar-color: rgba(158, 123, 86, 0.32) transparent;
 }
@@ -728,7 +735,7 @@ button {
   position: relative;
   display: inline-block;
   flex: 0 0 auto;
-  margin: 0 auto;
+  margin: auto;
   border-radius: 6px;
   overflow: hidden;
   box-shadow:
@@ -1182,6 +1189,13 @@ button {
   transition: opacity 140ms ease, background 80ms ease;
 }
 
+.clue-col.dense {
+  gap: 0.5px;
+  padding-bottom: 3px;
+  font-size: 10.5px;
+  line-height: 1.02;
+}
+
 .clue-row {
   display: flex;
   align-items: center;
@@ -1204,12 +1218,16 @@ button {
   font-size: 11px;
 }
 
+.clue-done {
+  background: rgba(86, 109, 100, 0.08);
+}
+
 .clue-num {
   transition: opacity 160ms ease;
 }
 
 .clue-num-done {
-  opacity: 0.24;
+  opacity: 0.30;
 }
 
 .clue-active {
@@ -1309,7 +1327,8 @@ button {
   animation: softNudge 260ms ease-out;
 }
 
-.nono-cell.soft-reject-x {
+.nono-cell.soft-reject-x,
+.nono-cell.soft-reject-cross {
   animation: softNudge 260ms ease-out;
 }
 
@@ -1323,13 +1342,41 @@ button {
   font-size: 17px;
   font-weight: 800;
   color: var(--madder);
-  background: rgba(168, 60, 44, 0.13);
+  background: rgba(168, 60, 44, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(168, 60, 44, 0.6);
   pointer-events: none;
-  animation: softRejectFade 680ms ease-out forwards;
+  animation: softRejectFade 850ms ease-out forwards;
+}
+
+.nono-cell.soft-reject-cross::after {
+  content: '■';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--madder);
+  background: rgba(168, 60, 44, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(168, 60, 44, 0.6);
+  pointer-events: none;
+  animation: softRejectFade 850ms ease-out forwards;
 }
 
 .nono-cell.hint-pulse {
   box-shadow: inset 0 0 0 3px var(--ochre);
+  animation: hintGentlePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes hintGentlePulse {
+  0%, 100% { box-shadow: inset 0 0 0 3px var(--ochre); }
+  50% { box-shadow: inset 0 0 0 3.5px #e8ba62, 0 0 0 2px rgba(212, 158, 70, 0.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nono-cell.hint-pulse {
+    animation: none;
+  }
 }
 
 @keyframes softFadeIn {
@@ -1419,6 +1466,7 @@ button {
 }
 
 .tool-switch-btn {
+  min-width: 0;
   min-height: 44px;
   border-radius: 11px;
   border: 1.75px solid transparent;
@@ -1430,6 +1478,8 @@ button {
   justify-content: center;
   gap: 6px;
   padding: 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
 }
 
@@ -1595,13 +1645,12 @@ button {
 
 .sheet-panel::before {
   content: '';
-  position: absolute;
-  top: 7px;
-  left: 9px;
-  right: 9px;
-  bottom: 8px;
-  border: 1px dashed rgba(154, 120, 84, 0.28);
-  border-radius: 18px 18px 10px 10px;
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 0;
+  margin: -5px -9px 0;
+  border-top: 1px dashed rgba(154, 120, 84, 0.28);
   pointer-events: none;
 }
 
@@ -1730,12 +1779,14 @@ button {
 .danger-btn {
   width: 100%;
   min-height: 44px;
+  padding: 10px 14px;
   border-radius: 13px;
   border: 1.5px dashed rgba(168, 60, 44, 0.56);
   background: linear-gradient(180deg, rgba(168, 60, 44, 0.09) 0%, rgba(168, 60, 44, 0.04) 100%);
   color: var(--madder-deep);
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.3;
   transition: background 120ms ease, transform 90ms ease;
 }
 
@@ -1927,4 +1978,146 @@ button {
   font-size: 14px;
   padding: 24px;
   text-align: center;
+}
+
+/* First-Run Gentle Inline Tip & How-To-Play Modal */
+.first-run-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: 100%;
+  padding: 5px 11px;
+  border-radius: 12px;
+  background: rgba(253, 248, 236, 0.92);
+  border: 1px solid rgba(167, 134, 96, 0.65);
+  box-shadow: 0 2px 8px rgba(58, 42, 26, 0.10);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+}
+
+.first-run-tip-link {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--madder-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.howto-card {
+  gap: 10px;
+}
+
+.howto-rules {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  text-align: left;
+  margin: 2px 0 4px;
+}
+
+.howto-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 251, 242, 0.72);
+  border: 1px solid rgba(167, 134, 96, 0.42);
+}
+
+.howto-badge {
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #ece1ca;
+  border: 1px solid rgba(154, 118, 82, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.howto-badge.cross {
+  color: #2d3745;
+}
+
+.howto-badge.heart {
+  color: var(--madder);
+}
+
+.howto-rule h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.howto-rule p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+/* Compact 360px Phone Responsive Guard (DE/TR/EN zero-overflow) */
+@media (max-width: 375px) {
+  .topbar {
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .brand-wordmark {
+    font-size: 18.5px;
+  }
+
+  .progress-pill {
+    font-size: 10.5px;
+    padding: 4px 8px 4px 7px;
+    gap: 4px;
+  }
+
+  .solve-toolbar {
+    padding: 4px 8px 10px;
+  }
+
+  .solve-toolbar-row {
+    gap: 6px;
+  }
+
+  .tool-switch {
+    padding: 2.5px;
+    gap: 3px;
+  }
+
+  .tool-switch-btn {
+    font-size: 12.5px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .tool-switch-btn .ui-icon-lg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .tool-action-btn {
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+
+  .home-dot {
+    width: 7.5px;
+  }
 }

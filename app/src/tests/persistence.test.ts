@@ -259,14 +259,20 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     const afterAd = await loadSaveState(adapter, 'tr');
     expect(afterAd.pieces[runner01.id]?.tileMistakes).toEqual({ 2: 2 });
 
-    // Clearing / restarting tile resets saved mistakes
+    // Plain clearDraft wipes grid draft ONLY — preserves saved mistakes to prevent Clear exploit (QA-01)
     store.clearDraft(runner01, 2);
+    await store.flush();
+    const afterClear = await loadSaveState(adapter, 'tr');
+    expect(afterClear.pieces[runner01.id]?.tileMistakes).toEqual({ 2: 2 });
+
+    // Explicit resetMistakes (used on 0/3 Restart Tile) resets saved mistakes cleanly
+    store.clearDraft(runner01, 2, { resetMistakes: true });
     await store.flush();
     const afterReset = await loadSaveState(adapter, 'tr');
     expect(afterReset.pieces[runner01.id]?.tileMistakes).toBeUndefined();
   });
 
-  it('persists per-tile free hint usage (tileHintsUsed) across reloads and clears on reset/checksum mismatch', async () => {
+  it('persists per-tile free hint usage across Clear and Restart, clearing only when tile is solved (QA-01)', async () => {
     const reconciled = reconcilePieceRecord(runner01, {
       checksum: runner01.checksum,
       solvedTiles: [0],
@@ -294,10 +300,18 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     const reloaded = await loadSaveState(adapter, 'tr');
     expect(reloaded.pieces[runner01.id]?.tileHintsUsed).toEqual({ 2: 1 });
 
+    // Neither Clear nor Restart-on-0-lives may restore the free hint
     store.clearDraft(runner01, 2);
+    store.clearDraft(runner01, 2, { resetMistakes: true });
     await store.flush();
-    const cleared = await loadSaveState(adapter, 'tr');
-    expect(cleared.pieces[runner01.id]?.tileHintsUsed).toBeUndefined();
+    const stillUsed = await loadSaveState(adapter, 'tr');
+    expect(stillUsed.pieces[runner01.id]?.tileHintsUsed).toEqual({ 2: 1 });
+
+    // Solving the tile clears tileHintsUsed cleanly
+    store.markTileSolved(runner01, 2, false);
+    await store.flush();
+    const solved = await loadSaveState(adapter, 'tr');
+    expect(solved.pieces[runner01.id]?.tileHintsUsed).toBeUndefined();
   });
 
   it('defaults musicEnabled to true for fresh & legacy saves and round-trips explicit false', async () => {

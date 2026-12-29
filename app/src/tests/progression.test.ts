@@ -127,7 +127,7 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     const mem01Entry = manifest.pieces.find((p) => p.id === 'mem-01')!;
     const activeMemTr = getDisplayMetadata(manifest, mem01Entry, memSave, 'tr');
     const activeMemEn = getDisplayMetadata(manifest, mem01Entry, memSave, 'en');
-    expect(activeMemTr.title).toBe('Ara Hatıra #2');
+    expect(activeMemTr.title).toBe('Hatıra #2');
     expect(activeMemTr.title.toLowerCase()).not.toContain('sinema');
     expect(activeMemEn.title).toBe('Memory #2');
     expect(activeMemEn.title.toLowerCase()).not.toContain('cinema');

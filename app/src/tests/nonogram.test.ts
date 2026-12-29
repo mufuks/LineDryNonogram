@@ -206,7 +206,9 @@ describe('10x10 nonogram engine', () => {
       }
     }
     expect(lastSolved).toBe(true);
-    expect(resolveDragAction(g2[1]![0]!, 'fill')).toBe('erase_fill');
+    // Confirmed filled cells are never drag-erased in Fill mode (protects progress without Undo)
+    expect(resolveDragAction(g2[1]![0]!, 'fill')).toBe('fill');
+    expect(resolveDragAction(2, 'cross')).toBe('erase_cross');
   });
 
   it('computes calm hints clearing wrong fills first, then prioritizing nearly finished lines', () => {
@@ -285,5 +287,42 @@ describe('10x10 nonogram engine', () => {
     expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], allZero, [0], true)).toEqual([
       true,
     ]);
+
+    // Anti-spoiler (QA-09): ambiguous single cell in [1,1,1,1] or [1,2,1] does NOT leak hidden segment index
+    const fourOnesTarget = [false, false, true, false, true, false, true, false, true, false];
+    expect(
+      evaluateClueSegments([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], fourOnesTarget, [1, 1, 1, 1], false),
+    ).toEqual([false, false, false, false]);
+
+    const oneTwoOneTarget = [false, false, true, false, true, true, false, true, false, false];
+    expect(
+      evaluateClueSegments([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], oneTwoOneTarget, [1, 2, 1], false),
+    ).toEqual([false, false, false]);
+
+    // Edge-anchored run [2, 2] dims left 2 immediately without waiting for X
+    const twoTwoTarget = [true, true, false, false, false, true, true, false, false, false];
+    expect(
+      evaluateClueSegments([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], twoTwoTarget, [2, 2], false),
+    ).toEqual([true, false]);
+  });
+
+  it('deprioritizes untouched full [10] lines in computeGentleHint so free hint is not wasted (QA-14)', () => {
+    const bits = makeBitsFromRows([
+      '0000000000',
+      '0011000000',
+      '0011000000',
+      '0000000000',
+      '0000000000',
+      '0000000000',
+      '0000000000',
+      '1111111111', // trivial untouched [10] row; col 0 has colRemaining === 1!
+      '0000000000',
+      '0000000000',
+    ]);
+    const hint = computeGentleHint(createEmptyGrid(), bits);
+    expect(hint).not.toBeNull();
+    // Must skip row 7 ([10]) and help on rows 1..2 instead
+    expect(hint!.r).not.toBe(7);
+    expect([1, 2]).toContain(hint!.r);
   });
 });

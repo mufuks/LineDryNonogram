@@ -6,17 +6,27 @@ import type { LanguagePreference } from '../types/save';
 import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
 import type { AppContext, AppRouter, HintAdOptions, OutOfLivesOptions } from './router';
 
+function blurActiveElement(): void {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement) {
+    active.blur();
+  }
+}
+
 export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
+  if (router.hasActiveOverlay()) return;
+  blurActiveElement();
   const backdrop = document.createElement('div');
   backdrop.className = 'overlay-backdrop';
   let confirmReset = false;
   let closed = false;
 
   const close = () => {
-    if (closed) return;
+    if (closed) return true;
     closed = true;
     router.removeOverlay(close);
     backdrop.remove();
+    return true;
   };
 
   router.pushOverlay(close);
@@ -59,14 +69,15 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
             <p class="setting-label">${escapeHtml(t(lang, 'settingMusic'))}</p>
             <p class="setting-hint">${escapeHtml(t(lang, 'settingMusicHint'))}</p>
           </div>
-          <button class="toggle-switch ${settings.musicEnabled ? 'on' : ''}" id="toggle-music" aria-pressed="${settings.musicEnabled}"></button>
+          <button class="toggle-switch ${settings.musicEnabled ? 'on' : ''}" id="toggle-music" aria-pressed="${settings.musicEnabled}" aria-label="${escapeHtml(t(lang, 'settingMusic'))}"></button>
         </div>
 
         <div class="setting-row">
           <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingSound'))}</p>
+            <p class="setting-hint">${escapeHtml(t(lang, 'settingSoundHint'))}</p>
           </div>
-          <button class="toggle-switch ${settings.soundEnabled ? 'on' : ''}" id="toggle-sound" aria-pressed="${settings.soundEnabled}"></button>
+          <button class="toggle-switch ${settings.soundEnabled ? 'on' : ''}" id="toggle-sound" aria-pressed="${settings.soundEnabled}" aria-label="${escapeHtml(t(lang, 'settingSound'))}"></button>
         </div>
 
         <div class="setting-row">
@@ -74,14 +85,14 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
             <p class="setting-label">${escapeHtml(t(lang, 'settingBreeze'))}</p>
             <p class="setting-hint">${escapeHtml(t(lang, 'settingBreezeHint'))}</p>
           </div>
-          <button class="toggle-switch ${settings.breezeEnabled ? 'on' : ''}" id="toggle-breeze" aria-pressed="${settings.breezeEnabled}"></button>
+          <button class="toggle-switch ${settings.breezeEnabled ? 'on' : ''}" id="toggle-breeze" aria-pressed="${settings.breezeEnabled}" aria-label="${escapeHtml(t(lang, 'settingBreeze'))}"></button>
         </div>
 
         <div class="setting-row">
           <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingHaptics'))}</p>
           </div>
-          <button class="toggle-switch ${settings.hapticsEnabled ? 'on' : ''}" id="toggle-haptics" aria-pressed="${settings.hapticsEnabled}"></button>
+          <button class="toggle-switch ${settings.hapticsEnabled ? 'on' : ''}" id="toggle-haptics" aria-pressed="${settings.hapticsEnabled}" aria-label="${escapeHtml(t(lang, 'settingHaptics'))}"></button>
         </div>
 
         <div class="setting-row">
@@ -89,10 +100,11 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
             <p class="setting-label">${escapeHtml(t(lang, 'settingAutoCross'))}</p>
             <p class="setting-hint">${escapeHtml(t(lang, 'settingAutoCrossHint'))}</p>
           </div>
-          <button class="toggle-switch ${settings.autoCross ? 'on' : ''}" id="toggle-autocross" aria-pressed="${settings.autoCross}"></button>
+          <button class="toggle-switch ${settings.autoCross ? 'on' : ''}" id="toggle-autocross" aria-pressed="${settings.autoCross}" aria-label="${escapeHtml(t(lang, 'settingAutoCross'))}"></button>
         </div>
 
         <div style="padding-top: 6px; display: flex; flex-direction: column; gap: 8px;">
+          <button class="secondary-btn" style="width:100%;" id="btn-settings-howto">${escapeHtml(t(lang, 'btnHowToPlay'))}</button>
           ${
             confirmReset
               ? `
@@ -101,12 +113,17 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
               `
               : `<button class="danger-btn" id="btn-reset-arm">${escapeHtml(t(lang, 'settingReset'))}</button>`
           }
-          <p class="settings-version">Line Dry · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
+          <p class="settings-version">${escapeHtml(t(lang, 'appName'))} · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
         </div>
       </div>
     `;
 
     backdrop.querySelector('#btn-settings-close')?.addEventListener('click', close);
+    backdrop.querySelector('#btn-settings-howto')?.addEventListener('click', () => {
+      ctx.haptics.tapLight();
+      close();
+      openHowToPlayModal(ctx, router);
+    });
 
     backdrop.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -190,6 +207,66 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
   ctx.overlayRoot.appendChild(backdrop);
 }
 
+export function openHowToPlayModal(ctx: AppContext, router: AppRouter): void {
+  if (router.hasActiveOverlay()) return;
+  blurActiveElement();
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop centered';
+  let closed = false;
+
+  const close = () => {
+    if (closed) return true;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+    return true;
+  };
+
+  router.pushOverlay(close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card howto-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'howToPlayTitle'))}">
+      ${ghibliCrestSvg()}
+      <p class="ceremony-kicker">${escapeHtml(t(lang, 'howToPlayKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(t(lang, 'howToPlayTitle'))}</h2>
+      <div class="howto-rules">
+        <div class="howto-rule">
+          <span class="howto-badge">2 3</span>
+          <div>
+            <h4>${escapeHtml(t(lang, 'howToPlayRule1Title'))}</h4>
+            <p>${escapeHtml(t(lang, 'howToPlayRule1Body'))}</p>
+          </div>
+        </div>
+        <div class="howto-rule">
+          <span class="howto-badge cross">■ ×</span>
+          <div>
+            <h4>${escapeHtml(t(lang, 'howToPlayRule2Title'))}</h4>
+            <p>${escapeHtml(t(lang, 'howToPlayRule2Body'))}</p>
+          </div>
+        </div>
+        <div class="howto-rule">
+          <span class="howto-badge heart">♥ 1</span>
+          <div>
+            <h4>${escapeHtml(t(lang, 'howToPlayRule3Title'))}</h4>
+            <p>${escapeHtml(t(lang, 'howToPlayRule3Body'))}</p>
+          </div>
+        </div>
+      </div>
+      <button class="primary-btn sage" id="btn-howto-done">${escapeHtml(t(lang, 'btnGotIt'))}</button>
+    </div>
+  `;
+
+  backdrop.querySelector('#btn-howto-done')?.addEventListener('click', () => {
+    ctx.haptics.tapLight();
+    close();
+  });
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
 export function openStoryDiscoverySheet(
   ctx: AppContext,
   router: AppRouter,
@@ -197,6 +274,7 @@ export function openStoryDiscoverySheet(
   storyIndices: number[],
   onContinue: () => void,
 ): void {
+  blurActiveElement();
   const lang = resolveLanguage(ctx.store.getState().settings.language);
   const details = storyIndices
     .map((idx) => piece.storyDetails[idx])
@@ -213,12 +291,15 @@ export function openStoryDiscoverySheet(
   backdrop.className = 'overlay-backdrop';
   let closed = false;
 
-  const close = () => {
-    if (closed) return;
+  const close = (force = false) => {
+    if (closed) return true;
     closed = true;
     router.removeOverlay(close);
     backdrop.remove();
-    onContinue();
+    if (!force) {
+      onContinue();
+    }
+    return true;
   };
 
   router.pushOverlay(close);
@@ -255,7 +336,9 @@ export function openStoryDiscoverySheet(
     renderStoryCropCanvas(cropCanvas, piece, combinedTiles, ctx.palette, 176, revealedSet);
   }
 
-  backdrop.querySelector('#btn-story-continue')?.addEventListener('click', close);
+  backdrop.querySelector('#btn-story-continue')?.addEventListener('click', () => {
+    close(false);
+  });
   ctx.overlayRoot.appendChild(backdrop);
 }
 
@@ -265,6 +348,7 @@ export function openPieceHangModal(
   piece: PieceData,
   onHang: () => void,
 ): void {
+  blurActiveElement();
   const lang = resolveLanguage(ctx.store.getState().settings.language);
   ctx.audio.playPieceHang();
   ctx.haptics.success();
@@ -273,12 +357,15 @@ export function openPieceHangModal(
   backdrop.className = 'overlay-backdrop centered';
   let closed = false;
 
-  const close = () => {
-    if (closed) return;
+  const close = (force = false) => {
+    if (closed) return true;
     closed = true;
     router.removeOverlay(close);
     backdrop.remove();
-    onHang();
+    if (!force) {
+      onHang();
+    }
+    return true;
   };
 
   router.pushOverlay(close);
@@ -322,7 +409,9 @@ export function openPieceHangModal(
     canvas.style.height = `${piece.dimensions.height * scale}px`;
   }
 
-  backdrop.querySelector('#btn-hang-done')?.addEventListener('click', close);
+  backdrop.querySelector('#btn-hang-done')?.addEventListener('click', () => {
+    close(false);
+  });
   ctx.overlayRoot.appendChild(backdrop);
 }
 
@@ -331,13 +420,15 @@ export function openOutOfLivesModal(
   router: AppRouter,
   options: OutOfLivesOptions,
 ): void {
+  if (router.hasActiveOverlay()) return;
+  blurActiveElement();
   const lang = resolveLanguage(ctx.store.getState().settings.language);
   const backdrop = document.createElement('div');
   backdrop.className = 'overlay-backdrop centered';
   let closed = false;
   let busy = false;
 
-  const dismiss = (action: 'restart' | 'back' | 'rewarded') => {
+  const dismiss = (action: 'restart' | 'back' | 'rewarded' | 'force') => {
     if (closed) return;
     closed = true;
     router.removeOverlay(closeByBack);
@@ -346,16 +437,20 @@ export function openOutOfLivesModal(
       options.onRestart();
     } else if (action === 'back') {
       options.onBack();
+    } else if (action === 'rewarded') {
+      options.onRewarded?.();
     }
   };
 
-  const closeByBack = () => {
-    if (busy) return;
-    dismiss('back');
+  const closeByBack = (force = false): boolean => {
+    if (busy && !force) return false;
+    dismiss(force ? 'force' : 'back');
+    return true;
   };
   router.pushOverlay(closeByBack);
 
   const emptyHearts = Array.from({ length: MAX_TILE_MISTAKES }, () => lifeHeartSvg(false)).join('');
+  const bodyKey = options.isSingleTile ? 'outOfLivesBodySingle' : 'outOfLivesBody';
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'outOfLivesTitle'))}">
@@ -363,7 +458,7 @@ export function openOutOfLivesModal(
       <div class="modal-hearts-row" aria-hidden="true">${emptyHearts}</div>
       <p class="ceremony-kicker madder">${escapeHtml(t(lang, 'outOfLivesKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(t(lang, 'outOfLivesTitle'))}</h2>
-      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'outOfLivesBody'))}</p>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, bodyKey))}</p>
       <p class="modal-ad-status" id="modal-ad-status"></p>
       <div class="modal-action-stack">
         ${
@@ -441,22 +536,26 @@ export function openHintAdModal(
   router: AppRouter,
   options: HintAdOptions,
 ): void {
+  if (router.hasActiveOverlay()) return;
+  blurActiveElement();
   const lang = resolveLanguage(ctx.store.getState().settings.language);
   const backdrop = document.createElement('div');
   backdrop.className = 'overlay-backdrop centered';
   let closed = false;
   let busy = false;
 
-  const close = () => {
-    if (closed || busy) return;
+  const close = (force = false): boolean => {
+    if (closed) return true;
+    if (busy && !force) return false;
     closed = true;
     router.removeOverlay(close);
     backdrop.remove();
+    return true;
   };
 
   router.pushOverlay(close);
   backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
+    if (e.target === backdrop) close(false);
   });
 
   backdrop.innerHTML = `
@@ -487,7 +586,7 @@ export function openHintAdModal(
   cancelBtn?.addEventListener('click', () => {
     if (busy) return;
     ctx.haptics.tapLight();
-    close();
+    close(false);
   });
 
   adBtn?.addEventListener('click', () => {
@@ -504,9 +603,8 @@ export function openHintAdModal(
         if (closed) return;
         busy = false;
         if (outcome === 'rewarded') {
-          closed = true;
-          router.removeOverlay(close);
-          backdrop.remove();
+          close(true);
+          options.onRewarded?.();
           return;
         }
         adBtn.disabled = false;

@@ -34,9 +34,9 @@ const POLE_SPECS: Record<
   PoleStyle,
   { mastXRatio: number; wireYRatio: number; needsBaseFlange: boolean }
 > = {
-  'antenna-bird': { mastXRatio: 0.448, wireYRatio: 0.235, needsBaseFlange: true },
-  'antenna-plain': { mastXRatio: 0.448, wireYRatio: 0.235, needsBaseFlange: true },
-  'pole-iron': { mastXRatio: 0.512, wireYRatio: 0.205, needsBaseFlange: false },
+  'antenna-bird': { mastXRatio: 0.446, wireYRatio: 0.235, needsBaseFlange: true },
+  'antenna-plain': { mastXRatio: 0.446, wireYRatio: 0.235, needsBaseFlange: true },
+  'pole-iron': { mastXRatio: 0.506, wireYRatio: 0.205, needsBaseFlange: false },
   'pole-wood': { mastXRatio: 0.488, wireYRatio: 0.25, needsBaseFlange: false },
 };
 
@@ -90,11 +90,13 @@ export class RooftopScene {
   private holdScrollDir: -1 | 0 | 1 = 0;
   private lastFrameMs = 0;
   private dragging = false;
+  private activePointerId: number | null = null;
   private dragStartX = 0;
   private dragStartScrollX = 0;
   private dragMoved = false;
   private lastPointerX = 0;
   private lastPointerTime = 0;
+  private wheelSnapTimer: ReturnType<typeof setTimeout> | null = null;
 
   private width = 393;
   private height = 420;
@@ -200,8 +202,20 @@ export class RooftopScene {
     }
   }
 
+  private clearWheelSnapTimer(): void {
+    if (this.wheelSnapTimer !== null) {
+      clearTimeout(this.wheelSnapTimer);
+      this.wheelSnapTimer = null;
+    }
+  }
+
   private onPointerDown = (e: PointerEvent) => {
+    if (this.dragging) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    this.clearWheelSnapTimer();
     this.dragging = true;
+    this.activePointerId = e.pointerId;
+    this.holdScrollDir = 0;
     this.dragMoved = false;
     this.targetScrollX = null;
     this.velocityX = 0;
@@ -217,14 +231,15 @@ export class RooftopScene {
   };
 
   private onPointerMove = (e: PointerEvent) => {
-    if (!this.dragging) return;
+    if (!this.dragging || e.pointerId !== this.activePointerId) return;
     const dx = e.clientX - this.dragStartX;
     if (Math.abs(dx) > 6) {
       this.dragMoved = true;
     }
     const now = performance.now();
-    const dt = Math.max(1, now - this.lastPointerTime);
-    this.velocityX = ((this.lastPointerX - e.clientX) / dt) * 16;
+    const dt = Math.max(4, now - this.lastPointerTime);
+    const instantV = Math.max(-65, Math.min(65, ((this.lastPointerX - e.clientX) / dt) * 16));
+    this.velocityX = this.velocityX * 0.35 + instantV * 0.65;
     this.lastPointerX = e.clientX;
     this.lastPointerTime = now;
 
@@ -234,8 +249,9 @@ export class RooftopScene {
   };
 
   private onPointerUp = (e: PointerEvent) => {
-    if (!this.dragging) return;
+    if (!this.dragging || e.pointerId !== this.activePointerId) return;
     this.dragging = false;
+    this.activePointerId = null;
     try {
       this.canvas.releasePointerCapture(e.pointerId);
     } catch {
@@ -243,6 +259,7 @@ export class RooftopScene {
     }
 
     if (!this.dragMoved) {
+      this.velocityX = 0;
       const hitId = this.hitTest(e.clientX, e.clientY);
       if (hitId) {
         if (hitId === this.focusedPieceId) {
@@ -256,7 +273,10 @@ export class RooftopScene {
       }
     }
 
-    const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + this.velocityX * 11));
+    // Zero stale velocity if thumb paused before lifting so carousel never ghost-flings
+    const pauseMs = performance.now() - this.lastPointerTime;
+    const effectiveVel = pauseMs > 85 ? 0 : this.velocityX;
+    const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + effectiveVel * 11));
     const nearestIdx = Math.round(projected / SLOT_SPACING);
     const clampedIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, nearestIdx));
     this.targetScrollX = clampedIdx * SLOT_SPACING;
@@ -269,12 +289,25 @@ export class RooftopScene {
   };
 
   private onPointerCancel = (e: PointerEvent) => {
-    if (!this.dragging) return;
+    if (!this.dragging || e.pointerId !== this.activePointerId) return;
+    this.cancelActiveDrag(e.pointerId);
+  };
+
+  private readonly onWindowBlur = () => {
+    if (this.dragging) {
+      this.cancelActiveDrag(this.activePointerId);
+    }
+  };
+
+  private cancelActiveDrag(pointerId: number | null): void {
     this.dragging = false;
-    try {
-      this.canvas.releasePointerCapture(e.pointerId);
-    } catch {
-      // Ignore
+    this.activePointerId = null;
+    if (pointerId !== null) {
+      try {
+        this.canvas.releasePointerCapture(pointerId);
+      } catch {
+        // Ignore
+      }
     }
     const clampedIdx = Math.max(
       0,
@@ -282,16 +315,28 @@ export class RooftopScene {
     );
     this.targetScrollX = clampedIdx * SLOT_SPACING;
     this.requestDraw();
-  };
+  }
 
   private onWheel = (e: WheelEvent) => {
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (Math.abs(delta) < 1) return;
     e.preventDefault();
+    this.holdScrollDir = 0;
     this.targetScrollX = null;
     this.scrollX = Math.max(0, Math.min(this.maxScrollX, this.scrollX + delta * 0.7));
     this.syncCenteredFocus();
     this.requestDraw();
+    this.clearWheelSnapTimer();
+    this.wheelSnapTimer = setTimeout(() => {
+      this.wheelSnapTimer = null;
+      if (this.dragging || this.holdScrollDir !== 0) return;
+      const clampedIdx = Math.max(
+        0,
+        Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
+      );
+      this.targetScrollX = clampedIdx * SLOT_SPACING;
+      this.requestDraw();
+    }, 140);
   };
 
   private bindEvents(): void {
@@ -299,6 +344,8 @@ export class RooftopScene {
     this.canvas.addEventListener('pointermove', this.onPointerMove);
     this.canvas.addEventListener('pointerup', this.onPointerUp);
     this.canvas.addEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.addEventListener('lostpointercapture', this.onPointerCancel);
+    window.addEventListener('blur', this.onWindowBlur);
     this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -330,6 +377,7 @@ export class RooftopScene {
   scrollToPiece(pieceId: string, instant: boolean = false): void {
     const idx = this.orderedEntries.findIndex((p) => p.id === pieceId);
     if (idx < 0) return;
+    this.clearWheelSnapTimer();
     const x = idx * SLOT_SPACING;
     if (instant) {
       this.scrollX = x;
@@ -352,6 +400,7 @@ export class RooftopScene {
     const nextIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, currentIdx + delta));
     const nextEntry = this.orderedEntries[nextIdx];
     if (!nextEntry) return;
+    this.clearWheelSnapTimer();
     this.holdScrollDir = 0;
     this.targetScrollX = nextIdx * SLOT_SPACING;
     if (nextEntry.id !== this.focusedPieceId) {
@@ -363,6 +412,7 @@ export class RooftopScene {
 
   setHoldScrollDir(dir: -1 | 0 | 1): void {
     if (this.holdScrollDir === dir) return;
+    this.clearWheelSnapTimer();
     this.holdScrollDir = dir;
     if (dir !== 0) {
       this.targetScrollX = null;
@@ -397,8 +447,15 @@ export class RooftopScene {
     const rect = this.canvas.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
+    const contains = (box: { x: number; y: number; w: number; h: number }) =>
+      x >= box.x - 14 && x <= box.x + box.w + 14 && y >= box.y - 22 && y <= box.y + box.h + 18;
+    // Prioritize focused center piece when wide textiles overlap adjacent slot padding
+    const focusedBox = this.slotRects.get(this.focusedPieceId);
+    if (focusedBox && contains(focusedBox)) {
+      return this.focusedPieceId;
+    }
     for (const [pieceId, box] of this.slotRects.entries()) {
-      if (x >= box.x - 14 && x <= box.x + box.w + 14 && y >= box.y - 22 && y <= box.y + box.h + 18) {
+      if (pieceId !== this.focusedPieceId && contains(box)) {
         return pieceId;
       }
     }
@@ -451,10 +508,13 @@ export class RooftopScene {
 
   destroy(): void {
     this.stop();
+    this.clearWheelSnapTimer();
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointermove', this.onPointerMove);
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
     this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.removeEventListener('lostpointercapture', this.onPointerCancel);
+    window.removeEventListener('blur', this.onWindowBlur);
     this.canvas.removeEventListener('wheel', this.onWheel);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -480,11 +540,12 @@ export class RooftopScene {
         this.scrollX = this.targetScrollX;
         this.targetScrollX = null;
       } else {
-        this.scrollX += diff * 0.16;
+        // Frame-rate independent exponential snap smoothing (works identically on 60Hz & 120Hz phones)
+        this.scrollX += diff * (1 - Math.exp(-10.5 * dtSec));
       }
     } else if (this.scrollX < 0 || this.scrollX > this.maxScrollX) {
       const clamped = Math.max(0, Math.min(this.maxScrollX, this.scrollX));
-      this.scrollX += (clamped - this.scrollX) * 0.22;
+      this.scrollX += (clamped - this.scrollX) * (1 - Math.exp(-14.5 * dtSec));
     }
   }
 
@@ -999,6 +1060,14 @@ export class RooftopScene {
       const drawY = Math.round(wireY - mastHeight * spec.wireYRatio);
       const mastBottomY = drawY + mastHeight;
 
+      const ironFlange = spec.needsBaseFlange ? this.art.poleIron : null;
+      const hasPaintedFlange = Boolean(ironFlange && ironFlange.naturalWidth > 0);
+      const scale = mastHeight / sprite.naturalHeight;
+      const flangeSrcY = hasPaintedFlange ? Math.round(ironFlange!.naturalHeight * 0.946) : 0;
+      const flangeSrcH = hasPaintedFlange ? ironFlange!.naturalHeight - flangeSrcY : 0;
+      const flangeDrawH = hasPaintedFlange ? Math.round(flangeSrcH * scale) : 0;
+      const flangeTopY = hasPaintedFlange ? parapetTopY - flangeDrawH : parapetTopY;
+
       if (isWallClamped) {
         // Subtle vertical cast shadow against the front stone wall face behind the timber post
         const shadowW = Math.max(7, Math.round(mastWidth * 0.22));
@@ -1006,9 +1075,9 @@ export class RooftopScene {
         ctx.fillRect(Math.round(x - shadowW * 0.35), parapetTopY + 6, shadowW, canvasH - parapetTopY);
       } else {
         // Grounded contact shadow directly on top of the sunlit flat stone coping
-        ctx.fillStyle = 'rgba(58, 45, 40, 0.30)';
+        ctx.fillStyle = 'rgba(58, 45, 40, 0.28)';
         ctx.beginPath();
-        ctx.ellipse(x, parapetTopY - 1, spec.needsBaseFlange ? 12 : 14, 3.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, parapetTopY - 1, 14, 3.4, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1018,10 +1087,11 @@ export class RooftopScene {
         ctx.scale(-1, 1);
       }
 
-      // Clip feathered bottom tip of TV antenna masts cleanly at the coping mounting collar
+      // Clip feathered bottom tip of TV antenna masts cleanly right inside the painted collar
       if (spec.needsBaseFlange) {
+        const clipBottomY = hasPaintedFlange ? flangeTopY + 3 : parapetTopY;
         ctx.beginPath();
-        ctx.rect(localDrawX - 4, 0, mastWidth + 8, parapetTopY - 1);
+        ctx.rect(localDrawX - 4, 0, mastWidth + 8, clipBottomY);
         ctx.clip();
       }
 
@@ -1029,68 +1099,51 @@ export class RooftopScene {
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
 
-      // Extend shaft seamlessly down to its physical anchor (bottom edge for wall-clamped timber, coping for top-mounted)
-      const extendTargetY = isWallClamped ? canvasH + 4 : parapetTopY;
+      // Extend shaft seamlessly using a painted texture slice from the sprite itself (zero flat rectangles);
+      // preserve pole-iron's own painted base flange intact by ending at parapetTopY when hasPaintedFlange is false.
+      const extendTargetY = isWallClamped
+        ? canvasH + 4
+        : hasPaintedFlange
+          ? flangeTopY + 3
+          : parapetTopY;
       if (mastBottomY < extendTargetY) {
-        if (isWallClamped) {
-          const shaftW = Math.max(8, Math.round(mastWidth * 0.25));
-          const leftX = Math.round(-shaftW / 2);
-          const extY = mastBottomY - 6;
-          const extH = extendTargetY - extY;
-          ctx.fillStyle = '#a88f6c';
-          ctx.fillRect(leftX, extY, shaftW, extH);
-          ctx.fillStyle = '#c8b28f';
-          ctx.fillRect(leftX + 1, extY, Math.max(2, Math.round(shaftW * 0.32)), extH);
-          ctx.fillStyle = '#735e45';
-          ctx.fillRect(
-            leftX + Math.round(shaftW * 0.65),
-            extY,
-            Math.max(2, Math.round(shaftW * 0.32)),
-            extH,
-          );
-          ctx.strokeStyle = '#4e3e2d';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(leftX + 0.5, extY);
-          ctx.lineTo(leftX + 0.5, extendTargetY);
-          ctx.moveTo(leftX + shaftW - 0.5, extY);
-          ctx.lineTo(leftX + shaftW - 0.5, extendTargetY);
-          ctx.stroke();
-        } else {
-          const shaftW = Math.max(5, Math.round(mastWidth * 0.052));
-          ctx.fillStyle = '#73828e';
-          ctx.fillRect(Math.round(-shaftW / 2), mastBottomY - 3, shaftW, extendTargetY - mastBottomY + 4);
-          ctx.fillStyle = '#4e5963';
-          ctx.fillRect(
-            Math.round(shaftW * 0.15),
-            mastBottomY - 3,
-            Math.max(1, Math.round(shaftW * 0.35)),
-            extendTargetY - mastBottomY + 4,
-          );
-        }
+        const sliceStartRatio = isWallClamped ? 0.945 : 0.85;
+        const sliceEndRatio = isWallClamped ? 0.98 : 0.93;
+        const sliceSy = Math.round(sprite.naturalHeight * sliceStartRatio);
+        const sliceSh = Math.max(6, Math.round(sprite.naturalHeight * (sliceEndRatio - sliceStartRatio)));
+        const extTop = mastBottomY - (isWallClamped ? 8 : 4);
+        ctx.drawImage(
+          sprite,
+          0,
+          sliceSy,
+          sprite.naturalWidth,
+          sliceSh,
+          localDrawX,
+          extTop,
+          mastWidth,
+          extendTargetY - extTop,
+        );
       }
       ctx.restore();
 
-      // Bolted weathered iron parapet flange for TV antenna masts sitting squarely on the flat stone coping
-      if (spec.needsBaseFlange) {
+      // Splice the genuine hand-painted bolted galvanized steel base flange from pole-iron-post.png
+      if (hasPaintedFlange && ironFlange) {
+        const flangeDrawW = Math.round(ironFlange.naturalWidth * scale);
+        const flangeDrawX = Math.round(x - flangeDrawW * 0.506);
         ctx.save();
-        ctx.fillStyle = '#55616b';
-        ctx.strokeStyle = '#3a3530';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.ellipse(x, parapetTopY - 2, 11.5, 3.6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#7c8b96';
-        ctx.beginPath();
-        ctx.ellipse(x, parapetTopY - 3.2, 8.8, 2.2, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Collar sleeve gripping the mast
-        ctx.fillStyle = '#657480';
-        ctx.fillRect(x - 5.5, parapetTopY - 9, 11, 6);
-        ctx.strokeRect(x - 5.5, parapetTopY - 9, 11, 6);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(
+          ironFlange,
+          0,
+          flangeSrcY,
+          ironFlange.naturalWidth,
+          flangeSrcH,
+          flangeDrawX,
+          flangeTopY,
+          flangeDrawW,
+          flangeDrawH,
+        );
         ctx.restore();
       }
       return;

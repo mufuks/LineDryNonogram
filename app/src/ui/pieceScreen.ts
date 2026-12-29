@@ -285,7 +285,7 @@ export class PieceScreen implements ScreenView {
 
     const zoomBtn = this.root.querySelector<HTMLButtonElement>('#btn-piece-zoom');
     if (zoomBtn) {
-      zoomBtn.textContent = this.zoomed ? '1×' : '1.6×';
+      zoomBtn.textContent = this.zoomed ? '1×' : lang === 'de' ? '1,6×' : '1.6×';
       zoomBtn.setAttribute('aria-label', this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'));
     }
 

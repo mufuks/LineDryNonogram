@@ -59,7 +59,9 @@ export class ProceduralAudioEngine implements AudioEngine {
   private breezeEnabled: boolean;
   private musicEnabled: boolean;
   private scene: MusicScene = 'rooftop';
-  private paused = false;
+  private readonly pauseReasons = new Set<string>();
+  private pauseOpSeq = 0;
+  private pendingSuspend: Promise<void> | null = null;
   private disposed = false;
 
   constructor(options: ProceduralAudioOptions) {
@@ -68,6 +70,10 @@ export class ProceduralAudioEngine implements AudioEngine {
     this.musicEnabled = options.musicEnabled ?? true;
     this.createContext = options.createContext ?? defaultCreateContext;
     this.music = options.musicBackend ?? new GenerativeMusicBackend();
+  }
+
+  private isPaused(): boolean {
+    return this.pauseReasons.size > 0;
   }
 
   private anyAudioEnabled(): boolean {
@@ -86,7 +92,7 @@ export class ProceduralAudioEngine implements AudioEngine {
     }
     if (!this.ctx || this.ctx.state === 'closed') return;
 
-    if (this.isResumable(this.ctx) && !this.paused) {
+    if (this.isResumable(this.ctx) && !this.isPaused()) {
       void this.ctx.resume().catch(() => {});
     }
     this.updateBreezeState();
@@ -112,7 +118,7 @@ export class ProceduralAudioEngine implements AudioEngine {
       return;
     }
 
-    if (!this.paused && this.isResumable(this.ctx)) {
+    if (!this.isPaused() && this.isResumable(this.ctx)) {
       void this.ctx.resume().catch(() => {});
     }
     this.updateBreezeState();
@@ -124,24 +130,65 @@ export class ProceduralAudioEngine implements AudioEngine {
     this.music.setScene(scene);
   }
 
-  setPaused(paused: boolean): void {
-    this.paused = paused;
-    if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
+  setPaused(paused: boolean, reason = 'lifecycle'): void {
+    const wasPaused = this.isPaused();
     if (paused) {
+      this.pauseReasons.add(reason);
+    } else {
+      this.pauseReasons.delete(reason);
+    }
+    const nowPaused = this.isPaused();
+
+    if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
+    if (nowPaused === wasPaused) return;
+
+    const op = ++this.pauseOpSeq;
+    if (nowPaused) {
       this.stopBreeze();
       this.music.stop(0);
-      void this.ctx.suspend().catch(() => {});
-    } else if (this.anyAudioEnabled()) {
+      const suspendPromise = this.ctx.suspend().catch(() => {});
+      this.pendingSuspend = suspendPromise;
+      void suspendPromise.finally(() => {
+        if (this.pendingSuspend === suspendPromise) {
+          this.pendingSuspend = null;
+        }
+      });
+      return;
+    }
+
+    const resumeAudio = () => {
+      if (
+        this.disposed ||
+        this.isPaused() ||
+        !this.anyAudioEnabled() ||
+        !this.ctx ||
+        this.ctx.state === 'closed'
+      ) {
+        return;
+      }
       if (this.isResumable(this.ctx)) {
         void this.ctx.resume().catch(() => {});
       }
       this.updateBreezeState();
       this.updateMusicState();
+    };
+
+    if (this.pendingSuspend) {
+      const waitFor = this.pendingSuspend;
+      // Start immediately if context is already resumable, and re-verify once in-flight suspend settles
+      resumeAudio();
+      void waitFor.then(() => {
+        if (this.pauseOpSeq === op) {
+          resumeAudio();
+        }
+      });
+    } else {
+      resumeAudio();
     }
   }
 
   private getReadyContext(): AudioContext | null {
-    if (this.disposed || this.paused || !this.soundEnabled) return null;
+    if (this.disposed || this.isPaused() || !this.soundEnabled) return null;
     if (!this.ctx || this.ctx.state === 'closed') return null;
     if (this.isResumable(this.ctx)) {
       void this.ctx.resume().catch(() => {});
@@ -193,7 +240,7 @@ export class ProceduralAudioEngine implements AudioEngine {
 
   private updateBreezeState(): void {
     if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
-    const wantBreeze = this.soundEnabled && this.breezeEnabled && !this.paused;
+    const wantBreeze = this.soundEnabled && this.breezeEnabled && !this.isPaused();
 
     if (!wantBreeze) {
       this.stopBreeze();
@@ -235,7 +282,7 @@ export class ProceduralAudioEngine implements AudioEngine {
 
   private updateMusicState(): void {
     if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
-    const wantMusic = this.musicEnabled && !this.paused;
+    const wantMusic = this.musicEnabled && !this.isPaused();
     if (!wantMusic) {
       this.music.stop(0.35);
       return;

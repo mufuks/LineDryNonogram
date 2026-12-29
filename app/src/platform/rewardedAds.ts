@@ -113,6 +113,8 @@ function createNativeAdMobService(): RewardedAdService {
     return preparePromise;
   }
 
+  let activeShowPromise: Promise<RewardedAdOutcome> | null = null;
+
   return {
     isAvailable: () => true,
     isTestMode: () => isTesting,
@@ -120,68 +122,99 @@ function createNativeAdMobService(): RewardedAdService {
       await ensurePrepared();
     },
     async showRewardedAd(): Promise<RewardedAdOutcome> {
-      const ready = await ensurePrepared();
-      if (!ready) return 'unavailable';
+      if (activeShowPromise) return activeShowPromise;
 
-      // Consume prepared flag up front so subsequent attempts prepare a fresh ad
-      prepared = false;
+      const run = (async (): Promise<RewardedAdOutcome> => {
+        const ready = await ensurePrepared();
+        if (!ready) return 'unavailable';
 
-      return new Promise<RewardedAdOutcome>((resolve) => {
-        let settled = false;
-        let earned = false;
-        const handles: PluginListenerHandle[] = [];
-        const safetyTimer = setTimeout(() => finish(earned ? 'rewarded' : 'unavailable'), 90000);
+        // Consume prepared flag up front so subsequent attempts prepare a fresh ad
+        prepared = false;
 
-        const cleanup = () => {
-          clearTimeout(safetyTimer);
-          for (const h of handles) {
-            void h.remove().catch(() => {});
-          }
-          handles.length = 0;
-        };
+        return new Promise<RewardedAdOutcome>((resolve) => {
+          let settled = false;
+          let earned = false;
+          const handles: PluginListenerHandle[] = [];
+          const safetyTimer = setTimeout(() => finish(earned ? 'rewarded' : 'unavailable'), 90000);
 
-        const finish = (outcome: RewardedAdOutcome) => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          // Warm the next rewarded ad quietly in the background
-          void ensurePrepared();
-          resolve(outcome);
-        };
+          const cleanup = () => {
+            clearTimeout(safetyTimer);
+            for (const h of handles) {
+              void h.remove().catch(() => {});
+            }
+            handles.length = 0;
+          };
 
-        void (async () => {
-          try {
-            handles.push(
-              await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
-                earned = true;
-              }),
-              await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
-                finish(earned ? 'rewarded' : 'dismissed');
-              }),
-              await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
-                finish('unavailable');
-              }),
-            );
+          const finish = (outcome: RewardedAdOutcome) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            // Warm the next rewarded ad quietly in the background
+            void ensurePrepared();
+            resolve(outcome);
+          };
 
-            // Note: on Android, showRewardVideoAd() only resolves on reward; Dismissed settles early closes!
-            AdMob.showRewardVideoAd().then(
-              () => {
-                earned = true;
-              },
-              () => {
-                finish('unavailable');
-              },
-            );
-          } catch {
-            finish('unavailable');
-          }
-        })();
+          const registerListener = async (
+            register: Promise<PluginListenerHandle>,
+          ): Promise<boolean> => {
+            const handle = await register;
+            if (settled) {
+              void handle.remove().catch(() => {});
+              return false;
+            }
+            handles.push(handle);
+            return true;
+          };
+
+          void (async () => {
+            try {
+              const ok1 = await registerListener(
+                AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+                  earned = true;
+                }),
+              );
+              if (!ok1) return;
+
+              const ok2 = await registerListener(
+                AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+                  finish(earned ? 'rewarded' : 'dismissed');
+                }),
+              );
+              if (!ok2) return;
+
+              const ok3 = await registerListener(
+                AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
+                  finish('unavailable');
+                }),
+              );
+              if (!ok3) return;
+
+              // Note: on Android, showRewardVideoAd() only resolves on reward; Dismissed settles early closes!
+              AdMob.showRewardVideoAd().then(
+                () => {
+                  earned = true;
+                },
+                () => {
+                  finish('unavailable');
+                },
+              );
+            } catch {
+              finish('unavailable');
+            }
+          })();
+        });
+      })();
+
+      activeShowPromise = run.finally(() => {
+        activeShowPromise = null;
       });
+      return activeShowPromise;
     },
   };
 }
 
 function createDevWebPreviewAdService(): RewardedAdService {
+  let activeShowPromise: Promise<RewardedAdOutcome> | null = null;
   return {
     isAvailable: () => true,
     isTestMode: () => true,
@@ -189,11 +222,18 @@ function createDevWebPreviewAdService(): RewardedAdService {
       // No-op in local web preview
     },
     async showRewardedAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome> {
-      for (let sec = 3; sec >= 1; sec--) {
-        onProgress?.(sec);
-        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
-      }
-      return 'rewarded';
+      if (activeShowPromise) return activeShowPromise;
+      const run = (async (): Promise<RewardedAdOutcome> => {
+        for (let sec = 3; sec >= 1; sec--) {
+          onProgress?.(sec);
+          await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+        }
+        return 'rewarded';
+      })();
+      activeShowPromise = run.finally(() => {
+        activeShowPromise = null;
+      });
+      return activeShowPromise;
     },
   };
 }

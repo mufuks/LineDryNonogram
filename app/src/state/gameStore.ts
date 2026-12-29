@@ -206,32 +206,45 @@ export class GameStore {
     void this.enqueueImmediateSave();
   }
 
-  clearDraft(piece: PieceData, tileIndex: number): void {
+  clearDraft(
+    piece: PieceData,
+    tileIndex: number,
+    options?: { resetMistakes?: boolean; resetHints?: boolean },
+  ): void {
+    const resetMistakes = options?.resetMistakes ?? false;
+    const resetHints = options?.resetHints ?? false;
     const record = this.state.pieces[piece.id];
     const hasDraft = Boolean(record && tileIndex in record.drafts);
-    const hasMistakes = Boolean(record?.tileMistakes && tileIndex in record.tileMistakes);
-    const hasHints = Boolean(record?.tileHintsUsed && tileIndex in record.tileHintsUsed);
+    const hasMistakes = Boolean(resetMistakes && record?.tileMistakes && tileIndex in record.tileMistakes);
+    const hasHints = Boolean(resetHints && record?.tileHintsUsed && tileIndex in record.tileHintsUsed);
     if (!record || (!hasDraft && !hasMistakes && !hasHints)) return;
+
     const nextDrafts = { ...record.drafts };
     delete nextDrafts[tileIndex];
-    const nextMistakes = { ...(record.tileMistakes ?? {}) };
-    delete nextMistakes[tileIndex];
-    const nextHints = { ...(record.tileHintsUsed ?? {}) };
-    delete nextHints[tileIndex];
 
     const updatedRecord: PieceSaveRecord = {
       ...record,
       drafts: nextDrafts,
     };
-    if (Object.keys(nextMistakes).length > 0) {
-      updatedRecord.tileMistakes = nextMistakes;
-    } else {
-      delete updatedRecord.tileMistakes;
+
+    if (resetMistakes) {
+      const nextMistakes = { ...(record.tileMistakes ?? {}) };
+      delete nextMistakes[tileIndex];
+      if (Object.keys(nextMistakes).length > 0) {
+        updatedRecord.tileMistakes = nextMistakes;
+      } else {
+        delete updatedRecord.tileMistakes;
+      }
     }
-    if (Object.keys(nextHints).length > 0) {
-      updatedRecord.tileHintsUsed = nextHints;
-    } else {
-      delete updatedRecord.tileHintsUsed;
+
+    if (resetHints) {
+      const nextHints = { ...(record.tileHintsUsed ?? {}) };
+      delete nextHints[tileIndex];
+      if (Object.keys(nextHints).length > 0) {
+        updatedRecord.tileHintsUsed = nextHints;
+      } else {
+        delete updatedRecord.tileHintsUsed;
+      }
     }
 
     this.state = {

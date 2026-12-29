@@ -28,6 +28,7 @@ import { createPlatformStorageAdapter, loadSaveState } from './state/persistence
 import { HomeScreen } from './ui/homeScreen';
 import {
   openHintAdModal,
+  openHowToPlayModal,
   openOutOfLivesModal,
   openPieceHangModal,
   openSettingsSheet,
@@ -134,6 +135,7 @@ async function bootstrap(): Promise<void> {
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),
       openSettings: () => openSettingsSheet(ctx, router),
+      openHowToPlay: () => openHowToPlayModal(ctx, router),
       openStoryDiscovery: (piece, indices, onContinue) =>
         openStoryDiscoverySheet(ctx, router, piece, indices, onContinue),
       openPieceHang: (piece, onHang) => openPieceHangModal(ctx, router, piece, onHang),
@@ -154,11 +156,11 @@ async function bootstrap(): Promise<void> {
     void initPlatformLifecycle({
       onBack: () => router.goBack(),
       onBackground: () => {
-        audio.setPaused(true);
+        audio.setPaused(true, 'lifecycle');
         void store.flush();
       },
       onForeground: () => {
-        audio.setPaused(false);
+        audio.setPaused(false, 'lifecycle');
         const nextResolved = resolveLanguage(store.getState().settings.language);
         if (nextResolved !== activeResolvedLang) {
           activeResolvedLang = nextResolved;

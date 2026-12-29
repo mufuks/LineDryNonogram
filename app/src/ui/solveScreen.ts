@@ -44,10 +44,15 @@ export class SolveScreen implements ScreenView {
   private clearArmed = false;
   private clearArmTimer: ReturnType<typeof setTimeout> | null = null;
   private hintKey: string | null = null;
+  private lastRejectedCellKey: string | null = null;
+  private lastRejectedAt = 0;
+  private firstRunTipDismissed = false;
 
   // Axis-locked drag state
   private activePointerId: number | null = null;
   private dragAction: DragAction | null = null;
+  private anchorClientX = 0;
+  private anchorClientY = 0;
   private anchorR = -1;
   private anchorC = -1;
   private lastR = -1;
@@ -166,7 +171,7 @@ export class SolveScreen implements ScreenView {
         savedHints >= 1 && savedHints <= MAX_FREE_TILE_HINTS ? savedHints : 0;
       this.phase = this.mistakes >= MAX_TILE_MISTAKES ? 'failed' : 'playing';
 
-      this.recomputeBoardSizing();
+      this.recomputeBoardSizing(false);
       this.renderShell();
       if (this.phase === 'failed') {
         this.openOutOfLivesPrompt();
@@ -178,10 +183,11 @@ export class SolveScreen implements ScreenView {
     }
   }
 
-  private recomputeBoardSizing(): void {
+  private recomputeBoardSizing(renderOnChange = true): void {
     if (!this.root || this.phase === 'rinsing') return;
     const rect = this.root.getBoundingClientRect();
-    const availW = Math.max(300, (rect.width || 393) - 12);
+    // Reserve full horizontal wrapper chrome (.solve-body 8px + .board-shell 13px + 3px safety margin)
+    const availW = Math.max(280, (rect.width || 393) - 24);
     const availH = Math.max(300, (rect.height || 851) - 224);
 
     const maxRowClues = this.tile
@@ -194,16 +200,16 @@ export class SolveScreen implements ScreenView {
     const rowGutter =
       maxRowClues >= 5
         ? availW < 340
-          ? 58
-          : 63
+          ? 56
+          : 62
         : maxRowClues === 4
           ? availW < 340
-            ? 52
+            ? 50
             : 56
           : availW < 340
-            ? 46
+            ? 44
             : 50;
-    const colHeader = Math.max(60, maxColClues >= 5 ? (availH < 420 ? 66 : 72) : 62);
+    const colHeader = Math.max(60, maxColClues >= 5 ? (availH < 420 ? 68 : 74) : 62);
     const maxCellW = Math.floor((availW - rowGutter) / 10);
     const maxCellH = Math.floor((availH - colHeader) / 10);
     const nextCell = Math.max(24, Math.min(36, maxCellW, maxCellH));
@@ -216,10 +222,28 @@ export class SolveScreen implements ScreenView {
       this.cellSizePx = nextCell;
       this.rowGutterPx = rowGutter;
       this.colHeaderPx = colHeader;
-      if (this.piece && this.tile) {
+      if (renderOnChange && this.piece && this.tile) {
         this.renderShell();
       }
     }
+  }
+
+  private hasBoardEdits(): boolean {
+    if (!this.tile || this.grid.length !== 10) return false;
+    const settings = this.ctx.store.getState().settings;
+    const baseline = initializeTileGrid(this.tile, settings);
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        if (this.grid[r]?.[c] !== baseline[r]?.[c]) return true;
+      }
+    }
+    return false;
+  }
+
+  private dismissFirstRunTip(): void {
+    if (this.firstRunTipDismissed) return;
+    this.firstRunTipDismissed = true;
+    this.root?.querySelector('#solve-first-tip')?.remove();
   }
 
   private setToast(msg: string, durationMs: number = 2200): void {
@@ -318,18 +342,38 @@ export class SolveScreen implements ScreenView {
 
     if (result.changed) {
       this.disarmClear();
+      this.dismissFirstRunTip();
       this.grid = result.grid;
       this.strokeVisited.add(key);
       this.hintKey = null;
+      this.lastRejectedCellKey = null;
     }
 
     if (result.rejected) {
+      this.dismissFirstRunTip();
       this.ctx.audio.playSoftReject();
       this.ctx.haptics.softReject();
-      this.flashCellNudge(r, c, this.dragAction === 'fill');
+      const isWrongFill = this.dragAction === 'fill';
+      this.flashCellNudge(r, c, isWrongFill);
+
+      const now = Date.now();
+      const rejectKey = `${r},${c}:${this.dragAction}`;
+      const lang = resolveLanguage(settings.language);
+      // Protect confused casual players from draining multiple hearts on the exact same blank cell
+      if (this.lastRejectedCellKey === rejectKey && now - this.lastRejectedAt < 2200) {
+        this.lastRejectedAt = now;
+        this.setToast(t(lang, 'mistakeRepeatGuardToast'), 2200);
+        if (result.haltDrag) {
+          this.releaseDrag();
+          return false;
+        }
+        return true;
+      }
+
+      this.lastRejectedCellKey = rejectKey;
+      this.lastRejectedAt = now;
       this.mistakes = Math.min(MAX_TILE_MISTAKES, this.mistakes + 1);
       const remaining = MAX_TILE_MISTAKES - this.mistakes;
-      const lang = resolveLanguage(settings.language);
       this.syncLivesInPlace(remaining);
 
       if (!this.isReplay && this.piece && this.tile) {
@@ -343,12 +387,14 @@ export class SolveScreen implements ScreenView {
         return false;
       }
 
-      this.setToast(
-        remaining === 1
-          ? t(lang, 'mistakeLastToast')
-          : t(lang, 'mistakeToast', { remaining }),
-        2400,
-      );
+      const toastText = isWrongFill
+        ? remaining === 1
+          ? t(lang, 'mistakeWrongFillLastToast')
+          : t(lang, 'mistakeWrongFillToast', { remaining })
+        : remaining === 1
+          ? t(lang, 'mistakeWrongCrossLastToast')
+          : t(lang, 'mistakeWrongCrossToast', { remaining });
+      this.setToast(toastText, 2400);
       if (result.haltDrag) {
         this.releaseDrag();
         return false;
@@ -388,7 +434,8 @@ export class SolveScreen implements ScreenView {
   }
 
   private handlePointerDown = (e: PointerEvent) => {
-    if (this.phase !== 'playing' || !this.tile) return;
+    if (this.phase !== 'playing' || !this.tile || this.ctx.hasActiveOverlay()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
     if (this.activePointerId !== null) return;
     const hit = this.resolveCellFromPoint(e.clientX, e.clientY);
     if (!hit) return;
@@ -400,6 +447,8 @@ export class SolveScreen implements ScreenView {
     const currentVal = this.grid[hit.r]![hit.c]!;
     this.activePointerId = e.pointerId;
     this.dragAction = resolveDragAction(currentVal, effectiveTool);
+    this.anchorClientX = e.clientX;
+    this.anchorClientY = e.clientY;
     this.anchorR = hit.r;
     this.anchorC = hit.c;
     this.lastR = hit.r;
@@ -423,12 +472,13 @@ export class SolveScreen implements ScreenView {
     const raw = this.resolveUnclampedCellFromPoint(e.clientX, e.clientY);
     if (!raw) return;
 
-    // Lock axis on first move away from anchor so thumbs never drift into adjacent rows
+    // Lock drag axis using pixel displacement from pointerdown (not cell-edge crossings),
+    // preventing edge touches from falsely locking perpendicularly into an adjacent row/col.
     if (this.lockedAxis === null) {
-      const dr = Math.abs(raw.r - this.anchorR);
-      const dc = Math.abs(raw.c - this.anchorC);
-      if (dr === 0 && dc === 0) return;
-      this.lockedAxis = dc >= dr ? 'row' : 'col';
+      const dxPx = Math.abs(e.clientX - this.anchorClientX);
+      const dyPx = Math.abs(e.clientY - this.anchorClientY);
+      if (Math.max(dxPx, dyPx) < 7) return;
+      this.lockedAxis = dxPx >= dyPx ? 'row' : 'col';
     }
 
     // Clamp only the moving axis to [0..9] so edge rows/cols and fast off-edge swipes always complete
@@ -460,6 +510,7 @@ export class SolveScreen implements ScreenView {
 
   private handleClear(): void {
     if (this.phase !== 'playing' || !this.tile) return;
+    if (!this.hasBoardEdits()) return;
     if (!this.clearArmed) {
       this.clearArmed = true;
       this.ctx.haptics.tapLight();
@@ -480,14 +531,12 @@ export class SolveScreen implements ScreenView {
     }
     const settings = this.ctx.store.getState().settings;
     this.grid = initializeTileGrid(this.tile, settings);
-    this.mistakes = 0;
-    this.freeHintsUsed = 0;
+    // Keep spent mistakes & freeHintsUsed intact so Clear cannot exploit free lives or hints
     this.hintKey = null;
+    this.lastRejectedCellKey = null;
     this.ctx.audio.playErase();
     this.ctx.haptics.tapLight();
     this.syncCellsAndClues([]);
-    this.syncLivesInPlace();
-    this.syncHintButtonInPlace();
     if (!this.isReplay && this.piece) {
       this.ctx.store.clearDraft(this.piece, this.tile.index);
     }
@@ -499,19 +548,21 @@ export class SolveScreen implements ScreenView {
     const settings = this.ctx.store.getState().settings;
     this.grid = initializeTileGrid(this.tile, settings);
     this.mistakes = 0;
-    this.freeHintsUsed = 0;
+    // Preserve freeHintsUsed so dying 3 times + restarting cannot farm infinite free hints
     this.hintKey = null;
+    this.lastRejectedCellKey = null;
     this.clearArmed = false;
     this.phase = 'playing';
     this.toastMessage = '';
     if (!this.isReplay) {
-      this.ctx.store.clearDraft(this.piece, this.tile.index);
+      this.ctx.store.clearDraft(this.piece, this.tile.index, { resetMistakes: true });
     }
     this.renderShell();
   }
 
   private grantExtraLife(): void {
     this.mistakes = Math.max(0, MAX_TILE_MISTAKES - 1);
+    this.lastRejectedCellKey = null;
     this.phase = 'playing';
     if (!this.isReplay && this.piece && this.tile) {
       this.ctx.store.saveTileMistakes(this.piece, this.tile.index, this.mistakes);
@@ -527,29 +578,29 @@ export class SolveScreen implements ScreenView {
     const canOfferAd = this.ctx.ads.isAvailable();
     const lang = resolveLanguage(this.ctx.store.getState().settings.language);
     this.ctx.openOutOfLives({
+      isSingleTile: this.piece?.tiles.length === 1,
       onRestart: () => {
         this.restartTileFresh();
       },
       onBack: () => {
-        if (!this.isReplay && this.piece && this.tile) {
-          this.ctx.store.clearDraft(this.piece, this.tile.index);
-        }
+        // Keep draft, 0/3 mistakes, and hint usage intact when stepping back so progress isn't silently lost
         this.ctx.goBack();
       },
       ...(canOfferAd
         ? {
             onWatchAdContinue: async (setStatus) => {
-              this.ctx.audio.setPaused(true);
+              this.ctx.audio.setPaused(true, 'ad');
               try {
-                const outcome = await this.ctx.ads.showRewardedAd((sec) => {
+                return await this.ctx.ads.showRewardedAd((sec) => {
                   setStatus(t(lang, 'adTestCountdown', { sec }));
                 });
-                if (this.mounted && outcome === 'rewarded') {
-                  this.grantExtraLife();
-                }
-                return outcome;
               } finally {
-                this.ctx.audio.setPaused(false);
+                this.ctx.audio.setPaused(false, 'ad');
+              }
+            },
+            onRewarded: () => {
+              if (this.mounted) {
+                this.grantExtraLife();
               }
             },
           }
@@ -611,6 +662,7 @@ export class SolveScreen implements ScreenView {
     if (!res.changed) return;
 
     this.grid = res.grid;
+    this.dismissFirstRunTip();
     this.hintKey = `${hint.r},${hint.c}`;
     if (hint.targetState === 0) {
       this.ctx.audio.playErase();
@@ -634,7 +686,7 @@ export class SolveScreen implements ScreenView {
   }
 
   private handleHint(): void {
-    if (this.phase !== 'playing' || !this.tile) return;
+    if (this.phase !== 'playing' || !this.tile || this.ctx.hasActiveOverlay()) return;
     this.ctx.audio.unlock();
     const hint = computeGentleHint(this.grid, this.targetBits);
     if (!hint) return;
@@ -659,20 +711,20 @@ export class SolveScreen implements ScreenView {
     this.ctx.haptics.tapLight();
     this.ctx.openHintAd({
       onWatchAdHint: async (setStatus) => {
-        this.ctx.audio.setPaused(true);
+        this.ctx.audio.setPaused(true, 'ad');
         try {
-          const outcome = await this.ctx.ads.showRewardedAd((sec) => {
+          return await this.ctx.ads.showRewardedAd((sec) => {
             setStatus(t(lang, 'adTestCountdown', { sec }));
           });
-          if (this.mounted && outcome === 'rewarded') {
-            const freshHint = computeGentleHint(this.grid, this.targetBits);
-            if (freshHint) {
-              this.applyResolvedHint(freshHint, true);
-            }
-          }
-          return outcome;
         } finally {
-          this.ctx.audio.setPaused(false);
+          this.ctx.audio.setPaused(false, 'ad');
+        }
+      },
+      onRewarded: () => {
+        if (!this.mounted) return;
+        const freshHint = computeGentleHint(this.grid, this.targetBits);
+        if (freshHint) {
+          this.applyResolvedHint(freshHint, true);
         }
       },
     });
@@ -758,8 +810,8 @@ export class SolveScreen implements ScreenView {
   private flashCellNudge(r: number, c: number, showRejectX: boolean): void {
     const cell = this.cellEls[r]?.[c];
     if (!cell) return;
-    const cls = showRejectX ? 'soft-reject-x' : 'soft-nudge';
-    cell.classList.remove('soft-nudge', 'soft-reject-x');
+    const cls = showRejectX ? 'soft-reject-x' : 'soft-reject-cross';
+    cell.classList.remove('soft-nudge', 'soft-reject-x', 'soft-reject-cross');
     void cell.offsetWidth;
     cell.classList.add(cls);
   }
@@ -804,7 +856,7 @@ export class SolveScreen implements ScreenView {
         cell.classList.toggle('filled', val === 1);
         cell.classList.toggle('crossed', val === 2);
         cell.textContent = '';
-        if (val !== 0) cell.classList.remove('soft-reject-x');
+        if (val !== 0) cell.classList.remove('soft-reject-x', 'soft-reject-cross');
         cell.classList.toggle('hint-pulse', this.hintKey === key);
         if (autoSet.has(key)) {
           cell.classList.remove('auto-crossed');
@@ -863,8 +915,14 @@ export class SolveScreen implements ScreenView {
     const clearLabel = this.root.querySelector<HTMLElement>('#solve-clear-label');
     if (clearBtn && clearLabel) {
       const lang = resolveLanguage(this.ctx.store.getState().settings.language);
-      clearBtn.classList.toggle('armed', this.clearArmed);
-      clearLabel.textContent = this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear');
+      const canClear = this.hasBoardEdits();
+      if (!canClear && this.clearArmed) {
+        this.clearArmed = false;
+      }
+      clearBtn.disabled = !canClear;
+      clearBtn.classList.toggle('armed', this.clearArmed && canClear);
+      clearLabel.textContent =
+        this.clearArmed && canClear ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear');
     }
   }
 
@@ -946,20 +1004,28 @@ export class SolveScreen implements ScreenView {
       rec?.completed ? piece.tiles.map((ti) => ti.index) : (rec?.solvedTiles ?? []),
     );
 
-    // Live miniature textile locator in top-left corner (replaces technical "10x10" label)
-    const cornerHtml =
-      piece.tiles.length > 1
-        ? `<div class="corner-minimap" style="grid-template-columns: repeat(${piece.dimensions.tileCols}, 6px);" aria-hidden="true">
-            ${piece.tiles
-              .map((ti) => {
-                const cls = ['minimap-cell'];
-                if (ti.index === tile.index) cls.push('current');
-                else if (solvedSet.has(ti.index)) cls.push('solved');
-                return `<span class="${cls.join(' ')}"></span>`;
-              })
-              .join('')}
-          </div>`
-        : `<div class="corner-minimap" style="grid-template-columns: 12px;" aria-hidden="true"><span class="minimap-cell current" style="width:12px;height:12px;"></span></div>`;
+    // Auto-scaled live textile locator in top-left corner for multi-tile pieces;
+    // omit on 1x1 memories so casual players don't mistake a static red dot for a paint swatch.
+    let cornerHtml = '';
+    if (piece.tiles.length > 1) {
+      const maxDim = Math.max(piece.dimensions.tileCols, piece.dimensions.tileRows);
+      const miniGap = maxDim >= 6 ? 1 : 2;
+      const maxMiniBox = Math.min(this.rowGutterPx, this.colHeaderPx) - 8;
+      const miniCell = Math.max(
+        4,
+        Math.min(6, Math.floor((maxMiniBox - 10 - (maxDim - 1) * miniGap) / maxDim)),
+      );
+      cornerHtml = `<div class="corner-minimap" style="grid-template-columns: repeat(${piece.dimensions.tileCols}, ${miniCell}px); gap: ${miniGap}px;" aria-hidden="true">
+        ${piece.tiles
+          .map((ti) => {
+            const cls = ['minimap-cell'];
+            if (ti.index === tile.index) cls.push('current');
+            else if (solvedSet.has(ti.index)) cls.push('solved');
+            return `<span class="${cls.join(' ')}" style="width:${miniCell}px;height:${miniCell}px;"></span>`;
+          })
+          .join('')}
+      </div>`;
+    }
 
     const colCluesHtml = tile.colClues
       .map((clues, c) => {
@@ -968,7 +1034,7 @@ export class SolveScreen implements ScreenView {
         const colTarget = Array.from({ length: 10 }, (_, rr) => this.targetBits[rr]?.[c] ?? false);
         const segs = evaluateClueSegments(colCells, colTarget, clues, colComplete);
         return `
-        <div class="clue-col ${colComplete ? 'clue-done' : ''}" data-clue-col="${c}">
+        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-col="${c}">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
         </div>
       `;
@@ -1007,6 +1073,14 @@ export class SolveScreen implements ScreenView {
     const isFinishedView = this.phase === 'rinsing' || this.phase === 'done';
     const remainingLives = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
     const showLives = !isFinishedView;
+    const canClear = this.hasBoardEdits();
+    const showFirstRunTip =
+      !isFinishedView &&
+      !this.firstRunTipDismissed &&
+      !this.isReplay &&
+      entry.orderIndex === 1 &&
+      !rec?.completed &&
+      !canClear;
 
     this.root.innerHTML = `
       <img class="workbench-bg-img" src="./art/workbench-bg.webp" alt="" aria-hidden="true" />
@@ -1038,6 +1112,14 @@ export class SolveScreen implements ScreenView {
               : ''
           }
           <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>
+          ${
+            showFirstRunTip
+              ? `<div class="first-run-tip" id="solve-first-tip">
+                  <span>${escapeHtml(t(lang, 'firstRunTip'))}</span>
+                  <button type="button" class="first-run-tip-link" id="btn-first-tip-howto">${escapeHtml(t(lang, 'btnHowToPlay'))}</button>
+                </div>`
+              : ''
+          }
         </div>
         <div class="board-shell ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
           <div class="stroke-pill" id="stroke-pill" style="display:none;"></div>
@@ -1068,9 +1150,9 @@ export class SolveScreen implements ScreenView {
               <span>${escapeHtml(t(lang, 'btnCross'))}</span>
             </button>
           </div>
-          <button class="tool-action-btn ${this.clearArmed ? 'armed' : ''}" id="btn-solve-clear">
+          <button class="tool-action-btn ${this.clearArmed && canClear ? 'armed' : ''}" id="btn-solve-clear" ${canClear ? '' : 'disabled'}>
             <img class="ui-icon" src="./art/icons/icon-clear.png" alt="" aria-hidden="true" />
-            <span id="solve-clear-label">${escapeHtml(this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear'))}</span>
+            <span id="solve-clear-label">${escapeHtml(this.clearArmed && canClear ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear'))}</span>
           </button>
         </div>
       </footer>
@@ -1141,6 +1223,12 @@ export class SolveScreen implements ScreenView {
     });
 
     this.root.querySelector('#btn-solve-clear')?.addEventListener('click', () => this.handleClear());
+
+    this.root.querySelector('#btn-first-tip-howto')?.addEventListener('click', () => {
+      this.ctx.haptics.tapLight();
+      this.dismissFirstRunTip();
+      this.ctx.openHowToPlay();
+    });
 
     if (this.phase === 'done') {
       const wrap = this.root.querySelector<HTMLElement>('#nono-grid-cells');

@@ -21,7 +21,11 @@ export class HomeScreen implements ScreenView {
   private mounted = false;
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private activeHoldDir: -1 | 0 | 1 = 0;
+  private activeHoldPointerId: number | null = null;
   private holdEngaged = false;
+  private holdStartPieceId = '';
+  private holdStartX = 0;
+  private holdStartY = 0;
 
   constructor(ctx: AppContext, focusPieceId?: string) {
     this.ctx = ctx;
@@ -131,17 +135,23 @@ export class HomeScreen implements ScreenView {
       this.scene?.setHoldScrollDir(0);
     }
     this.activeHoldDir = 0;
+    this.activeHoldPointerId = null;
   };
 
   private bindGlideButton(btn: HTMLButtonElement | null, dir: -1 | 1): void {
     if (!btn) return;
     btn.addEventListener('pointerdown', (e) => {
       if (btn.disabled) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
       this.ctx.audio.unlock();
       this.cancelHoldGlide();
       this.activeHoldDir = dir;
+      this.activeHoldPointerId = e.pointerId;
       this.holdEngaged = false;
+      this.holdStartPieceId = this.focusedPieceId;
+      this.holdStartX = e.clientX;
+      this.holdStartY = e.clientY;
       try {
         btn.setPointerCapture(e.pointerId);
       } catch {
@@ -153,27 +163,52 @@ export class HomeScreen implements ScreenView {
         this.holdEngaged = true;
         this.ctx.haptics.tapLight();
         this.scene?.setHoldScrollDir(dir);
-      }, 155);
+      }, 190);
     });
 
     const release = (e: PointerEvent) => {
       if (this.activeHoldDir !== dir) return;
+      if (this.activeHoldPointerId !== null && e.pointerId !== this.activeHoldPointerId) return;
+      const wasHeld = this.holdEngaged;
+      const startId = this.holdStartPieceId;
+      const slidFarOff =
+        Math.hypot(e.clientX - this.holdStartX, e.clientY - this.holdStartY) > 54;
+      this.cancelHoldGlide();
       try {
         btn.releasePointerCapture(e.pointerId);
       } catch {
         // Ignore
       }
-      const wasHeld = this.holdEngaged;
-      this.cancelHoldGlide();
-      if (!wasHeld && !btn.disabled) {
-        this.ctx.haptics.tapLight();
+
+      if (btn.disabled) return;
+      if (!wasHeld) {
+        if (!slidFarOff) {
+          this.ctx.haptics.tapLight();
+          this.scene?.stepPiece(dir);
+        }
+      } else if (this.scene?.getCenteredPieceId() === startId) {
+        // Eliminate the 190-350ms dead-zone: if hold engaged briefly before crossing half a slot, still advance 1 piece
         this.scene?.stepPiece(dir);
       }
     };
 
     btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', () => {
+    btn.addEventListener('pointercancel', (e) => {
+      if (this.activeHoldDir === dir && e.pointerId === this.activeHoldPointerId) {
+        this.cancelHoldGlide();
+      }
+    });
+    btn.addEventListener('lostpointercapture', () => {
       if (this.activeHoldDir === dir) this.cancelHoldGlide();
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (btn.disabled) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.ctx.audio.unlock();
+        this.ctx.haptics.tapLight();
+        this.scene?.stepPiece(dir);
+      }
     });
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -263,28 +298,40 @@ export class HomeScreen implements ScreenView {
 
     const dotsEl = this.root.querySelector('#home-dots');
     if (dotsEl) {
-      dotsEl.innerHTML = ordered
-        .map((entry) => {
-          const acc = getPieceAccessState(this.ctx.manifest, save, entry.id, unlocked);
-          const cls = ['home-dot'];
-          if (entry.kind === 'giant_textile') cls.push('giant');
-          if (acc === 'completed') cls.push('done');
-          if (entry.id === this.focusedPieceId) cls.push('active');
-          return `<button type="button" class="${cls.join(' ')}" data-dot-piece="${escapeHtml(entry.id)}" aria-label="#${entry.orderIndex}"></button>`;
-        })
-        .join('');
-
-      dotsEl.querySelectorAll<HTMLButtonElement>('[data-dot-piece]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pieceId = btn.dataset.dotPiece;
-          if (!pieceId || pieceId === this.focusedPieceId) return;
-          this.ctx.audio.unlock();
-          this.ctx.haptics.tapLight();
-          this.focusedPieceId = pieceId;
-          this.scene?.scrollToPiece(pieceId, false);
-          this.renderChrome();
+      const existingDots = dotsEl.querySelectorAll<HTMLButtonElement>('[data-dot-piece]');
+      if (existingDots.length === ordered.length) {
+        // Update dot classes in place during glide without tearing down 28 DOM buttons
+        existingDots.forEach((btn, idx) => {
+          const dotEntry = ordered[idx]!;
+          const acc = getPieceAccessState(this.ctx.manifest, save, dotEntry.id, unlocked);
+          btn.classList.toggle('giant', dotEntry.kind === 'giant_textile');
+          btn.classList.toggle('done', acc === 'completed');
+          btn.classList.toggle('active', dotEntry.id === this.focusedPieceId);
         });
-      });
+      } else {
+        dotsEl.innerHTML = ordered
+          .map((dotEntry) => {
+            const acc = getPieceAccessState(this.ctx.manifest, save, dotEntry.id, unlocked);
+            const cls = ['home-dot'];
+            if (dotEntry.kind === 'giant_textile') cls.push('giant');
+            if (acc === 'completed') cls.push('done');
+            if (dotEntry.id === this.focusedPieceId) cls.push('active');
+            return `<button type="button" class="${cls.join(' ')}" data-dot-piece="${escapeHtml(dotEntry.id)}" aria-label="#${dotEntry.orderIndex}"></button>`;
+          })
+          .join('');
+
+        dotsEl.querySelectorAll<HTMLButtonElement>('[data-dot-piece]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pieceId = btn.dataset.dotPiece;
+            if (!pieceId || pieceId === this.focusedPieceId) return;
+            this.ctx.audio.unlock();
+            this.ctx.haptics.tapLight();
+            this.focusedPieceId = pieceId;
+            this.scene?.scrollToPiece(pieceId, false);
+            this.renderChrome();
+          });
+        });
+      }
     }
 
     const entry: ManifestPieceEntry | undefined =
@@ -298,12 +345,14 @@ export class HomeScreen implements ScreenView {
       const atStart = focusIdx <= 0;
       prevBtn.disabled = atStart;
       prevBtn.classList.toggle('edge-hidden', atStart);
+      prevBtn.setAttribute('aria-label', t(lang, 'rooftopPrevAria'));
       if (atStart && this.activeHoldDir === -1) this.cancelHoldGlide();
     }
     if (nextBtn) {
       const atEnd = focusIdx >= ordered.length - 1;
       nextBtn.disabled = atEnd;
       nextBtn.classList.toggle('edge-hidden', atEnd);
+      nextBtn.setAttribute('aria-label', t(lang, 'rooftopNextAria'));
       if (atEnd && this.activeHoldDir === 1) this.cancelHoldGlide();
     }
 

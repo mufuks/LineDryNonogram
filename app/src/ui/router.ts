@@ -7,14 +7,19 @@ import type { ManifestData, PaletteData, PieceData } from '../types/portfolio';
 import type { RouteState } from '../types/save';
 
 export interface OutOfLivesOptions {
+  isSingleTile?: boolean;
   onRestart: () => void;
   onBack: () => void;
   onWatchAdContinue?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
+  onRewarded?: () => void;
 }
 
 export interface HintAdOptions {
   onWatchAdHint: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
+  onRewarded?: () => void;
 }
+
+export type OverlayCloseHandler = (force?: boolean) => boolean | void;
 
 export interface ScreenView {
   mount(container: HTMLElement): void;
@@ -34,6 +39,7 @@ export interface AppContext {
   goBack(): boolean;
   hasActiveOverlay(): boolean;
   openSettings(): void;
+  openHowToPlay(): void;
   openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
   openPieceHang(piece: PieceData, onHang: () => void): void;
   openOutOfLives(options: OutOfLivesOptions): void;
@@ -48,7 +54,7 @@ export class AppRouter {
   private ctx!: AppContext;
   private currentRoute: RouteState = { screen: 'home' };
   private currentView: ScreenView | null = null;
-  private readonly overlayStack: Array<() => void> = [];
+  private readonly overlayStack: OverlayCloseHandler[] = [];
 
   constructor(host: HTMLElement, createScreen: ScreenFactory) {
     this.host = host;
@@ -67,11 +73,11 @@ export class AppRouter {
     return this.overlayStack.length > 0;
   }
 
-  pushOverlay(closeFn: () => void): void {
+  pushOverlay(closeFn: OverlayCloseHandler): void {
     this.overlayStack.push(closeFn);
   }
 
-  removeOverlay(closeFn: () => void): void {
+  removeOverlay(closeFn: OverlayCloseHandler): void {
     const idx = this.overlayStack.lastIndexOf(closeFn);
     if (idx >= 0) {
       this.overlayStack.splice(idx, 1);
@@ -79,9 +85,10 @@ export class AppRouter {
   }
 
   closeAllOverlays(): void {
-    while (this.overlayStack.length > 0) {
-      const close = this.overlayStack.pop();
-      close?.();
+    const snapshot = [...this.overlayStack].reverse();
+    this.overlayStack.length = 0;
+    for (const close of snapshot) {
+      close(true);
     }
   }
 
@@ -102,8 +109,11 @@ export class AppRouter {
 
   goBack(): boolean {
     if (this.overlayStack.length > 0) {
-      const close = this.overlayStack.pop();
-      close?.();
+      const top = this.overlayStack[this.overlayStack.length - 1]!;
+      const closed = top(false);
+      if (closed !== false) {
+        this.removeOverlay(top);
+      }
       return true;
     }
 

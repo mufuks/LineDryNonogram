@@ -624,4 +624,62 @@ describe('hybrid thematic music backends', () => {
     expect(fake.spies.suspend).toHaveBeenCalledTimes(1);
     engine.dispose();
   });
+
+  it('tracks independent pause reasons (ad vs lifecycle) and recovers from rapid suspend/resume (QA-10)', async () => {
+    let resolveSuspend!: () => Promise<void>;
+    const fake = createFakeAudioContext();
+    const spyBackend: MusicBackend = {
+      start: vi.fn(),
+      setScene: vi.fn(),
+      stop: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const engine = new ProceduralAudioEngine({
+      soundEnabled: true,
+      breezeEnabled: false,
+      musicEnabled: true,
+      createContext: () => fake.ctx,
+      musicBackend: spyBackend,
+    });
+
+    engine.unlock();
+    expect(spyBackend.start).toHaveBeenCalledTimes(1);
+
+    // Pause for Ad, then app backgrounds ('lifecycle'): clearing 'ad' while backgrounded MUST NOT resume
+    engine.setPaused(true, 'ad');
+    engine.setPaused(true, 'lifecycle');
+    expect(spyBackend.stop).toHaveBeenCalledTimes(1);
+
+    engine.setPaused(false, 'ad');
+    expect(spyBackend.start).toHaveBeenCalledTimes(1); // still paused by lifecycle!
+    const oscBefore = fake.createdOscillators.length;
+    engine.playLineComplete();
+    expect(fake.createdOscillators.length).toBe(oscBefore); // SFX still blocked while backgrounded
+
+    // Returning to foreground clears 'lifecycle' and restores music + SFX
+    engine.setPaused(false, 'lifecycle');
+    expect(spyBackend.start).toHaveBeenCalledTimes(2);
+    engine.playLineComplete();
+    expect(fake.createdOscillators.length).toBeGreaterThan(oscBefore);
+
+    // Rapid suspend() that settles AFTER setPaused(false, 'ad') must still resume cleanly once settled
+    fake.spies.suspend.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSuspend = async () => {
+            // Simulate context finally transitioning to suspended after unpause already ran
+            await fake.ctx.suspend();
+            resolve();
+          };
+        }),
+    );
+    const resumeCountBefore = fake.spies.resume.mock.calls.length;
+    engine.setPaused(true, 'ad');
+    engine.setPaused(false, 'ad');
+    await resolveSuspend();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fake.spies.resume.mock.calls.length).toBeGreaterThan(resumeCountBefore);
+
+    engine.dispose();
+  });
 });

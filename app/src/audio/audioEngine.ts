@@ -5,7 +5,7 @@ export interface AudioEngine {
   unlock(): void;
   syncSettings(settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled' | 'musicEnabled'>): void;
   setScene(scene: MusicScene): void;
-  setPaused(paused: boolean): void;
+  setPaused(paused: boolean, reason?: string): void;
   playFill(): void;
   playCross(): void;
   playErase(): void;
