@@ -304,6 +304,17 @@ export function applyCellAction(
   if (action === 'cross' && current !== 0) return noop();
   if (action === 'erase_fill' && current !== 1) return noop();
   if (action === 'erase_cross' && current !== 2) return noop();
+  if (action === 'erase_cross' && settings.autoCross) {
+    // Protect pre-crossed [0]-clue lines from accidental un-crossing when autoCross is active
+    const rowClue = tile.rowClues[r] ?? [0];
+    const colClue = tile.colClues[c] ?? [0];
+    if (
+      (rowClue.length === 1 && rowClue[0] === 0) ||
+      (colClue.length === 1 && colClue[0] === 0)
+    ) {
+      return noop();
+    }
+  }
 
   const wasRowDone = isRowComplete(grid, targetBits, tile, r);
   const wasColDone = isColComplete(grid, targetBits, tile, c);
@@ -386,6 +397,43 @@ export function applyCellAction(
   };
 }
 
+export function applyAutoCrossToCompletedLines(
+  grid: Grid10,
+  targetBits: TargetBits10,
+  tile: TileData,
+): { grid: Grid10; autoCrossedCells: Array<{ r: number; c: number }> } {
+  const next = cloneGrid(grid);
+  const autoCrossedCells: Array<{ r: number; c: number }> = [];
+
+  for (let r = 0; r < GRID_SIZE; r++) {
+    const clue = tile.rowClues[r] ?? [0];
+    const isZeroRow = clue.length === 1 && clue[0] === 0;
+    if (isZeroRow || isRowComplete(next, targetBits, tile, r)) {
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (next[r]![c] === 0) {
+          next[r]![c] = 2;
+          autoCrossedCells.push({ r, c });
+        }
+      }
+    }
+  }
+
+  for (let c = 0; c < GRID_SIZE; c++) {
+    const clue = tile.colClues[c] ?? [0];
+    const isZeroCol = clue.length === 1 && clue[0] === 0;
+    if (isZeroCol || isColComplete(next, targetBits, tile, c)) {
+      for (let r = 0; r < GRID_SIZE; r++) {
+        if (next[r]![c] === 0) {
+          next[r]![c] = 2;
+          autoCrossedCells.push({ r, c });
+        }
+      }
+    }
+  }
+
+  return { grid: autoCrossedCells.length > 0 ? next : grid, autoCrossedCells };
+}
+
 export function computeGentleHint(grid: Grid10, targetBits: TargetBits10): HintResult | null {
   // First clear any misplaced filled cell (relevant in Pure mode)
   for (let r = 0; r < GRID_SIZE; r++) {
@@ -427,8 +475,7 @@ export function computeGentleHint(grid: Grid10, targetBits: TargetBits10): HintR
 
   const scoreOf = (cand: { r: number; c: number }): number => {
     const isTrivialFull =
-      (rowTotal[cand.r] === GRID_SIZE && rowFilled[cand.r] === 0) ||
-      (colTotal[cand.c] === GRID_SIZE && colFilled[cand.c] === 0);
+      rowTotal[cand.r] === GRID_SIZE || colTotal[cand.c] === GRID_SIZE;
     const minRem = Math.min(rowRemaining[cand.r]!, colRemaining[cand.c]!);
     const lineStarted = (rowFilled[cand.r]! > 0 || colFilled[cand.c]! > 0) ? 0 : 1;
     return (isTrivialFull ? 1000 : 0) + minRem * 10 + lineStarted;

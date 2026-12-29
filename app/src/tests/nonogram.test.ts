@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PieceData, TileData } from '../types/portfolio';
 import {
+  applyAutoCrossToCompletedLines,
   applyCellAction,
   applyHint,
   computeGentleHint,
@@ -324,5 +325,40 @@ describe('10x10 nonogram engine', () => {
     // Must skip row 7 ([10]) and help on rows 1..2 instead
     expect(hint!.r).not.toBe(7);
     expect([1, 2]).toContain(hint!.r);
+
+    // Even when a column already touches row 7 (1 cell filled), the trivial [10] row stays deprioritized
+    const partialGrid = createEmptyGrid();
+    partialGrid[7]![5] = 1;
+    const partialHint = computeGentleHint(partialGrid, bits);
+    expect(partialHint).not.toBeNull();
+    expect(partialHint!.r).not.toBe(7);
+    expect([1, 2]).toContain(partialHint!.r);
+  });
+
+  it('retroactively crosses [0] and completed lines when autoCross turns ON and protects [0] lines from erase_cross', () => {
+    const bits = makeBitsFromRows(SAMPLE_MASK_ROWS);
+    const tile = makeTileFromBits(bits);
+    let grid = initializeTileGrid(tile, { autoCross: false });
+
+    // Complete row 1 (cols 0..2) with autoCross OFF -> empties stay 0
+    grid = applyCellAction(grid, bits, tile, 1, 0, 'fill', { autoCross: false }).grid;
+    grid = applyCellAction(grid, bits, tile, 1, 1, 'fill', { autoCross: false }).grid;
+    grid = applyCellAction(grid, bits, tile, 1, 2, 'fill', { autoCross: false }).grid;
+    expect(grid[0]![0]).toBe(0);
+    expect(grid[1]![5]).toBe(0);
+
+    // Turning autoCross ON mid-puzzle crosses [0] lines (row 0, col 3, col 9) and completed row 1
+    const retro = applyAutoCrossToCompletedLines(grid, bits, tile);
+    expect(retro.autoCrossedCells.length).toBeGreaterThan(0);
+    expect(retro.grid[0]?.every((v) => v === 2)).toBe(true);
+    expect(retro.grid[1]?.[5]).toBe(2);
+    expect(retro.grid.every((row) => row[9] === 2)).toBe(true);
+
+    // Trying to erase_cross a cell on [0] row 0 while autoCross is ON is safely blocked
+    const protectedErase = applyCellAction(retro.grid, bits, tile, 0, 2, 'erase_cross', {
+      autoCross: true,
+    });
+    expect(protectedErase.changed).toBe(false);
+    expect(protectedErase.grid[0]?.[2]).toBe(2);
   });
 });

@@ -2070,6 +2070,50 @@ button {
   color: var(--muted);
 }
 
+.howto-mini-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(236, 225, 202, 0.72);
+  border: 1px solid rgba(154, 118, 82, 0.4);
+}
+
+.howto-demo-clue {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+}
+
+.howto-demo-strip {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.howto-demo-cell {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1px solid rgba(82, 59, 43, 0.35);
+  background: var(--mono-empty);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #855d42;
+  line-height: 1;
+}
+
+.howto-demo-cell.filled {
+  background: linear-gradient(150deg, #374352 0%, #252f3c 100%);
+  border-color: #202935;
+}
+
 /* Compact 360px Phone Responsive Guard (DE/TR/EN zero-overflow) */
 @media (max-width: 375px) {
   .topbar {

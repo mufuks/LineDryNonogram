@@ -1,4 +1,5 @@
 import {
+  applyAutoCrossToCompletedLines,
   applyCellAction,
   applyHint,
   computeGentleHint,
@@ -45,7 +46,6 @@ export class SolveScreen implements ScreenView {
   private clearArmTimer: ReturnType<typeof setTimeout> | null = null;
   private hintKey: string | null = null;
   private lastRejectedCellKey: string | null = null;
-  private lastRejectedAt = 0;
   private firstRunTipDismissed = false;
 
   // Axis-locked drag state
@@ -107,12 +107,24 @@ export class SolveScreen implements ScreenView {
     };
     this.lastSettingsKey = settingsKeyOf();
 
+    let lastAutoCross = this.ctx.store.getState().settings.autoCross;
+
     this.unsubscribe = this.ctx.store.subscribe(() => {
       if (!this.mounted || !this.piece || !this.tile) return;
       if (this.phase === 'rinsing') return;
+      const nextSettings = this.ctx.store.getState().settings;
       const nextKey = settingsKeyOf();
       if (nextKey === this.lastSettingsKey) return;
       this.lastSettingsKey = nextKey;
+      // Retroactively cross [0] and completed lines when autoCross is switched ON mid-puzzle
+      if (!lastAutoCross && nextSettings.autoCross && this.phase === 'playing') {
+        const retro = applyAutoCrossToCompletedLines(this.grid, this.targetBits, this.tile);
+        if (retro.autoCrossedCells.length > 0) {
+          this.grid = retro.grid;
+          this.persistDraft();
+        }
+      }
+      lastAutoCross = nextSettings.autoCross;
       this.renderShell();
     });
 
@@ -356,12 +368,11 @@ export class SolveScreen implements ScreenView {
       const isWrongFill = this.dragAction === 'fill';
       this.flashCellNudge(r, c, isWrongFill);
 
-      const now = Date.now();
       const rejectKey = `${r},${c}:${this.dragAction}`;
       const lang = resolveLanguage(settings.language);
       // Protect confused casual players from draining multiple hearts on the exact same blank cell
-      if (this.lastRejectedCellKey === rejectKey && now - this.lastRejectedAt < 2200) {
-        this.lastRejectedAt = now;
+      // until they interact with another cell (regardless of how long they pause to think).
+      if (this.lastRejectedCellKey === rejectKey) {
         this.setToast(t(lang, 'mistakeRepeatGuardToast'), 2200);
         if (result.haltDrag) {
           this.releaseDrag();
@@ -371,7 +382,6 @@ export class SolveScreen implements ScreenView {
       }
 
       this.lastRejectedCellKey = rejectKey;
-      this.lastRejectedAt = now;
       this.mistakes = Math.min(MAX_TILE_MISTAKES, this.mistakes + 1);
       const remaining = MAX_TILE_MISTAKES - this.mistakes;
       this.syncLivesInPlace(remaining);

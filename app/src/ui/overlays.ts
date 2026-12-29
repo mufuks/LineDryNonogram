@@ -239,6 +239,17 @@ export function openHowToPlayModal(ctx: AppContext, router: AppRouter): void {
           <div>
             <h4>${escapeHtml(t(lang, 'howToPlayRule1Title'))}</h4>
             <p>${escapeHtml(t(lang, 'howToPlayRule1Body'))}</p>
+            <div class="howto-mini-demo" aria-hidden="true">
+              <span class="howto-demo-clue">2 3</span>
+              <span class="howto-demo-strip">
+                <span class="howto-demo-cell filled"></span>
+                <span class="howto-demo-cell filled"></span>
+                <span class="howto-demo-cell crossed">×</span>
+                <span class="howto-demo-cell filled"></span>
+                <span class="howto-demo-cell filled"></span>
+                <span class="howto-demo-cell filled"></span>
+              </span>
+            </div>
           </div>
         </div>
         <div class="howto-rule">
