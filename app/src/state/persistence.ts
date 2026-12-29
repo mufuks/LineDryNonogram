@@ -1,4 +1,11 @@
-import { deserializeGrid, MAX_FREE_TILE_HINTS, MAX_TILE_MISTAKES } from '../engine/nonogram';
+import {
+  deserializeGrid,
+  getTileDimensions,
+  isValidDraftString,
+  MAX_FREE_TILE_HINTS,
+  MAX_TILE_MISTAKES,
+  type TileDimensions,
+} from '../engine/nonogram';
 import { isSupportedLanguage, type PieceData } from '../types/portfolio';
 import type {
   LanguagePreference,
@@ -59,7 +66,7 @@ function sanitizeDrafts(
   rawDrafts: unknown,
   maxTileExclusive: number,
   solvedSet: ReadonlySet<number>,
-  expectedGridSize?: number,
+  expectedDims?: TileDimensions,
 ): Record<number, string> {
   const clean: Record<number, string> = {};
   if (!isPlainObject(rawDrafts)) return clean;
@@ -68,7 +75,11 @@ function sanitizeDrafts(
     const idx = Number(key);
     if (!Number.isInteger(idx) || idx < 0 || idx >= maxTileExclusive) continue;
     if (solvedSet.has(idx)) continue;
-    if (typeof val !== 'string' || deserializeGrid(val, expectedGridSize) === null) continue;
+    if (typeof val !== 'string') continue;
+    const valid = expectedDims
+      ? deserializeGrid(val, expectedDims.rows, expectedDims.cols) !== null
+      : isValidDraftString(val);
+    if (!valid) continue;
     clean[idx] = val;
   }
   return clean;
@@ -137,7 +148,7 @@ export function reconcilePieceRecord(
 
   const drafts =
     checksumMatches && !isNowComplete
-      ? sanitizeDrafts(existing.drafts, tileCount, solvedSet, piece.dimensions.tileSize || 10)
+      ? sanitizeDrafts(existing.drafts, tileCount, solvedSet, getTileDimensions(piece))
       : {};
   const tileMistakes =
     checksumMatches && !isNowComplete

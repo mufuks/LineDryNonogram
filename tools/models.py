@@ -22,6 +22,8 @@ class DimensionsDict(TypedDict):
     tileCols: int
     tileRows: int
     tileSize: int
+    tileWidth: int
+    tileHeight: int
 
 
 class TileDict(TypedDict):
@@ -102,3 +104,5 @@ class PieceSpec:
     color_grid: list[str]
     solve_mask: list[str]
     slot_position: float | None = None
+    tile_width: int | None = None
+    tile_height: int | None = None

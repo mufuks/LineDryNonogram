@@ -73,16 +73,31 @@ describe('POLE_CATALOG & RooftopThemeConfig (SC-06)', () => {
 });
 
 describe('solveLayout pure geometry (SC-07)', () => {
-  it('fits 10x10 and 15x15 boards inside 393x851 and narrow 360x640 viewports', () => {
-    const layout10 = computeBoardLayout(393, 851, 10, 4, 4);
+  it('fits 10x10, 10x15, 15x10, and 15x15 boards inside 393x851 and narrow 360x640 viewports', () => {
+    const layout10 = computeBoardLayout(393, 851, 10, 10, 4, 4);
     expect(layout10.rowGutterPx + layout10.cellSizePx * 10).toBeLessThanOrEqual(393);
     expect(layout10.cellSizePx).toBeGreaterThanOrEqual(24);
 
-    const layout15 = computeBoardLayout(393, 851, 15, 5, 5);
+    // Tall 10x15 memory keeps generous ~31px cells on portrait phones
+    const layout10x15 = computeBoardLayout(393, 851, 10, 15, 4, 5);
+    expect(layout10x15.rowGutterPx + layout10x15.cellSizePx * 10).toBeLessThanOrEqual(393);
+    expect(layout10x15.colHeaderPx + layout10x15.cellSizePx * 15).toBeLessThanOrEqual(851 - 216);
+    expect(layout10x15.cellSizePx).toBeGreaterThanOrEqual(28);
+
+    // Wide 15x10 memory fits cleanly across 15 cols
+    const layout15x10 = computeBoardLayout(393, 851, 15, 10, 5, 4);
+    expect(layout15x10.rowGutterPx + layout15x10.cellSizePx * 15).toBeLessThanOrEqual(393);
+    expect(layout15x10.cellSizePx).toBeGreaterThanOrEqual(18);
+
+    const layout15 = computeBoardLayout(393, 851, 15, 15, 5, 5);
     expect(layout15.rowGutterPx + layout15.cellSizePx * 15).toBeLessThanOrEqual(393);
     expect(layout15.cellSizePx).toBeGreaterThanOrEqual(18);
 
-    const narrow15 = computeBoardLayout(360, 640, 15, 5, 5);
+    const narrow10x15 = computeBoardLayout(360, 640, 10, 15, 4, 5);
+    expect(narrow10x15.rowGutterPx + narrow10x15.cellSizePx * 10).toBeLessThanOrEqual(360);
+    expect(narrow10x15.colHeaderPx + narrow10x15.cellSizePx * 15).toBeLessThanOrEqual(640 - 216);
+
+    const narrow15 = computeBoardLayout(360, 640, 15, 15, 5, 5);
     expect(narrow15.rowGutterPx + narrow15.cellSizePx * 15).toBeLessThanOrEqual(360);
 
     expect(isMajorSeparatorIndex(4, 10)).toBe(true);

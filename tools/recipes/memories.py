@@ -1,4 +1,7 @@
-"""Nineteen standalone 10x10 figured memory pieces paced 2-small-per-giant + closing finale in Season 1."""
+"""Nineteen standalone figured memory pieces paced 2-small-per-giant + closing finale in Season 1.
+
+Early/mid memories are 10x10; the final five memories step up to varied 10x15, 15x10, and 15x15 silhouettes.
+"""
 
 from __future__ import annotations
 
@@ -17,6 +20,8 @@ def _memory_spec(
     color_grid: list[str],
     dark_keys: set[str],
     overrides: dict[tuple[int, int], str] | None = None,
+    tile_width: int | None = None,
+    tile_height: int | None = None,
 ) -> PieceSpec:
     solve_mask = derive_solve_mask(color_grid, dark_keys, overrides=overrides)
     return PieceSpec(
@@ -37,11 +42,13 @@ def _memory_spec(
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        tile_width=tile_width,
+        tile_height=tile_height,
     )
 
 
 def build_memories() -> list[PieceSpec]:
-    """Return all nineteen 10x10 standalone figured memories sorted by order_index."""
+    """Return all nineteen standalone figured memories sorted by order_index."""
     # mem-10 (Order 1): Wooden Clothespin clipped directly onto the clothesline wire
     mem_10_grid = [
         "BBBBBBBBBB",
@@ -505,23 +512,34 @@ def build_memories() -> list[PieceSpec]:
         dark_keys={"W", "w"},
     )
 
-    # mem-09 (Order 22): Iconic Blooming Geranium in Hollow-Tapered Terracotta Clay Pot
+    # mem-09 (Order 22, 10x15): Tall Blooming Geranium in Hollow-Tapered Terracotta Clay Pot
     mem_09_grid = [
-        "BBBPRRPBBB",
+        "BBBBPRRBBB",
+        "BBPRRRRBBB",
+        "BPRPRRRRPB",
         "BBPRRRPRBB",
-        "BSSSBsSSBB",
+        "BBBSsSSBBB",
+        "BSSSBsSSSB",
+        "BBSSBsSSBB",
         "BBBBsSBBBB",
+        "BtCCCCCCrB",
         "BtCCCCCCrB",
         "BBtCCCCrBB",
         "BBtCCCCrBB",
         "BBBtCCrBBB",
         "BBBrrrrBBB",
-        "BBBddddBBB",
+        "BBddddddBB",
     ]
-    mem_09_overrides = {(x, 4): "1" for x in range(1, 9)}
-    mem_09_overrides.update({(x, 5): "0" for x in range(3, 7)})
-    mem_09_overrides.update({(x, 6): "0" for x in range(3, 7)})
-    mem_09_overrides.update({(x, 7): "0" for x in range(4, 6)})
+    mem_09_overrides: dict[tuple[int, int], str] = {
+        (3, 2): "0",
+        (6, 3): "0",
+    }
+    for x in range(3, 7):
+        mem_09_overrides[(x, 9)] = "0"
+        mem_09_overrides[(x, 10)] = "0"
+        mem_09_overrides[(x, 11)] = "0"
+    for x in range(4, 6):
+        mem_09_overrides[(x, 12)] = "0"
     mem_09 = _memory_spec(
         piece_id="mem-09",
         order_index=22,
@@ -534,27 +552,29 @@ def build_memories() -> list[PieceSpec]:
         },
         story_label={"en": "Terracotta Geranium", "tr": "Teras Sardunyası", "de": "Terrassengeranie"},
         story_desc={
-            "en": "A tapered terracotta clay pot holding sage leaves and a crimson geranium bloom.",
+            "en": "A tall tapered terracotta clay pot holding sage leaves and a sunlit crimson geranium bloom.",
             "tr": "Kırmızı toprak saksıda yeşil yaprakları ve kızıl çiçeğiyle teras sardunyası.",
-            "de": "Ein Terrakottatopf mit grünen Blättern und leuchtend roter Geranienblüte.",
+            "de": "Ein hoher Terrakottatopf mit grünen Blättern und leuchtend roter Geranienblüte.",
         },
         color_grid=mem_09_grid,
-        dark_keys={"R", "P", "S", "t", "C", "r"},
+        dark_keys={"R", "P", "S", "s", "t", "C", "r", "d"},
         overrides=mem_09_overrides,
+        tile_width=10,
+        tile_height=15,
     )
 
-    # mem-18 (Order 23): High-Contrast Indigo Enamel Watering Can on Warm Cream Linen with Brass Rose & Droplet
+    # mem-18 (Order 23, 15x10): Wide Indigo Enamel Watering Can on Warm Cream Linen with Brass Rose & Droplets
     mem_18_grid = [
-        "wwwwwwwwww",
-        "wGGwwwwwww",
-        "wGoBwwBBBB",
-        "wwbBwwBwwB",
-        "wwwBwBBbbB",
-        "wBwwBbbWBB",
-        "wwwwBbbWBB",
-        "wwwwBBBBBB",
-        "wwwwddddww",
-        "wwwwwwwwww",
+        "wwwwwwwBBBBwwww",
+        "wGGwwwBwwwwBwww",
+        "GoGBwwBBBBBBwww",
+        "wGGBwwBbbWBBBBB",
+        "wwwBBwBbbWBwwwB",
+        "wbwwBBBbbWBwwwB",
+        "wbwwwBBbbWBwwwB",
+        "wwwwwwBBBBBBBBw",
+        "wwbwwwBBBBBBwww",
+        "wwwwwwddddddwww",
     ]
     mem_18 = _memory_spec(
         piece_id="mem-18",
@@ -568,26 +588,33 @@ def build_memories() -> list[PieceSpec]:
         },
         story_label={"en": "Balcony Can", "tr": "Emaye İbrik", "de": "Balkonkanne"},
         story_desc={
-            "en": "A deep-indigo enamel watering can with a brass sprinkler rose and stray water drop on warm linen.",
-            "tr": "Pirinç süzgeç uçlu ve ucundan damla düşen lacivert emaye balkon sulama kabı.",
-            "de": "Eine indigoblaue Emaille-Gießkanne mit Messingbrause und einem fallenden Wassertropfen.",
+            "en": "A deep-indigo enamel watering can with arched top handle, long spout, brass rose, and falling droplets.",
+            "tr": "Üst kulplu, pirinç süzgeç uçlu ve ucundan damlalar düşen lacivert emaye balkon sulama kabı.",
+            "de": "Eine indigoblaue Emaille-Gießkanne mit Bügelgriff, langem Ausguss, Messingbrause und Wassertropfen.",
         },
         color_grid=mem_18_grid,
         dark_keys={"B", "b", "G", "o", "d"},
+        tile_width=15,
+        tile_height=10,
     )
 
-    # mem-02 (Order 25): Bent Rooftop TV Antenna & Perched Songbird
+    # mem-02 (Order 25, 10x15): Tall Rooftop TV Antenna & Perched Red-Breasted Songbird over Tiled Ridge
     mem_02_grid = [
         "BBBBBRRBBB",
-        "BBBBGRPRrB",
+        "BBBBGRPRBB",
+        "BBBBBRRRrB",
         "BWWWWWWBBB",
+        "BBBBWBBBBB",
+        "BwBBWBBwBB",
+        "BWWWWWWWWB",
+        "BwBBWBBwBB",
         "BBBBWBBBBB",
         "BBWWWWWWBB",
         "BBBBWBBBBB",
-        "BBBWWWWBBB",
         "BBBBWBBBBB",
-        "BbDDDDDDbB",
-        "DDDDDDDDDD",
+        "BBBbDDbBBB",
+        "BBCCrrCCBB",
+        "CrrCCrrCCr",
     ]
     mem_02 = _memory_spec(
         piece_id="mem-02",
@@ -601,26 +628,28 @@ def build_memories() -> list[PieceSpec]:
         },
         story_label={"en": "Rooftop Signal", "tr": "Çatı Anteni", "de": "Dachantenne"},
         story_desc={
-            "en": "An aluminum rooftop TV antenna with a red-breasted songbird perched on the upper bar.",
-            "tr": "Üst çubuğuna kızıl göğüslü küçük bir kuşun konduğu alüminyum çatı anteni.",
-            "de": "Eine Aluminium-Dachantenne mit einem kleinen Rotkehlchen auf der obersten Strebe.",
+            "en": "A tall aluminum rooftop TV antenna rising above terracotta roof tiles with a red-breasted songbird perched on top.",
+            "tr": "Kiremit çatı üstünde yükselen, üst çubuğuna kızıl göğüslü küçük bir kuş konmuş alüminyum çatı anteni.",
+            "de": "Eine hohe Aluminium-Dachantenne über Terrakotta-Ziegeln mit einem kleinen Rotkehlchen auf der Spitze.",
         },
         color_grid=mem_02_grid,
-        dark_keys={"R", "r", "P", "G", "W", "D"},
+        dark_keys={"R", "r", "P", "G", "W", "w", "D", "C"},
+        tile_width=10,
+        tile_height=15,
     )
 
-    # mem-19 (Order 26): Knitted Wool House Slipper
+    # mem-19 (Order 26, 15x10): Wide Hand-Knitted Wool House Slipper with Fair-Isle Stitches & Ochre Cuff/Toe
     mem_19_grid = [
-        "BBBBBBBBBB",
-        "BBBBBGGGGB",
-        "BBBBGSssSB",
-        "BBBBSSWSSB",
-        "BBBBBSWSSB",
-        "BGGGSSSSSB",
-        "BGGoSSWSsB",
-        "BssssssssB",
-        "BBddddddBB",
-        "BBBBBBBBBB",
+        "BBBBBBBBGGGGGBB",
+        "BBBBBBBGoWBGoBB",
+        "BBBBBBBSSWSSSBB",
+        "BBBBBBSSSWSSSBB",
+        "BBGGGSSSSWSSSBB",
+        "BGoGoSWSSWSSSBB",
+        "BGoGGSSWSSWSsBB",
+        "BBsssssWssWssBB",
+        "BBdddddddddddBB",
+        "BBBBBBBBBBBBBBB",
     ]
     mem_19 = _memory_spec(
         piece_id="mem-19",
@@ -634,26 +663,33 @@ def build_memories() -> list[PieceSpec]:
         },
         story_label={"en": "Threshold Slipper", "tr": "Eşik Terliği", "de": "Hauspantoffel"},
         story_desc={
-            "en": "A cozy sage-green hand-knitted wool slipper accented with warm ochre cuff and toe.",
-            "tr": "Hardal bilekli ve burunlu, yumuşak adaçayı yeşili el örgüsü ev terliği.",
-            "de": "Ein gemütlicher salbeigrüner Strickpantoffel mit warm ockerfarbenem Rand und Spitze.",
+            "en": "A cozy sage-green hand-knitted wool slipper with cream Fair-Isle stitches and warm ochre cuff and toe.",
+            "tr": "Krem ilmek desenli, hardal bilekli ve burunlu yumuşak adaçayı yeşili el örgüsü ev terliği.",
+            "de": "Ein gemütlicher salbeigrüner Strickpantoffel mit feinem Muster sowie ockerfarbenem Rand und Spitze.",
         },
         color_grid=mem_19_grid,
-        dark_keys={"S", "s", "G", "o", "d"},
+        dark_keys={"G", "o", "S", "s", "d"},
+        tile_width=15,
+        tile_height=10,
     )
 
-    # mem-06 (Order 28 — Season 1 Finale): Half-Pulled Corrugated Shop Shutter & Key with Attached Crimson Ribbon
+    # mem-06 (Order 28 — Season 1 Grand Finale, 15x15): Corrugated Shop Shutter & Heavy Key with Crimson Ribbon
     mem_06_grid = [
-        "DDDDDDDDDD",
-        "bbbbbbbbbb",
-        "DDwwwwwwDD",
-        "BBBBBBBBBB",
-        "BBWWWBBBBB",
-        "BBWBWRRBBB",
-        "BBWWWRPRBB",
-        "BBBWBBBRrB",
-        "BBBWWBBBGB",
-        "BBBWWBBBBB",
+        "DDDDDDDDDDDDDDD",
+        "bbbbbbbbbbbbbbb",
+        "DDDDDDDDDDDDDDD",
+        "bwwwwwwwwwwwwwb",
+        "DDDbbDDDDDbbDDD",
+        "BBBBBBBBBBBBBBB",
+        "BBBWWWWBBBBBBBB",
+        "BBWWBBWWRRBBBBB",
+        "BBWWBBWRPRRBBBB",
+        "BBBWWWWBBRPRBBB",
+        "BBBBWWBBBRBPRBB",
+        "BBBBWWWWBBBRRBB",
+        "BBBBWWBBBBBRGBB",
+        "BBBBWWWWBBBBBBB",
+        "BBBBWWBBBBBBBBB",
     ]
     mem_06 = _memory_spec(
         piece_id="mem-06",
@@ -667,12 +703,14 @@ def build_memories() -> list[PieceSpec]:
         },
         story_label={"en": "Closing Key", "tr": "Kepenk Anahtarı", "de": "Ladenschlüssel"},
         story_desc={
-            "en": "Half-pulled corrugated metal shop shutter with the iron shop key and tied crimson cloth ribbon.",
-            "tr": "Yarı inik oluklu kepenk ve halkasına kırmızı kurdele bağlı demir dükkân anahtarı.",
-            "de": "Halb herabgelassener Wellblech-Rollladen und der eiserne Ladenschlüssel mit rotem Stoffband.",
+            "en": "Half-pulled corrugated metal shop shutter above the heavy iron shop key and its fluttering crimson cloth ribbon.",
+            "tr": "Yarı inik oluklu metal kepenk ve altında kırmızı kumaş kurdeleli ağır demir dükkân anahtarı.",
+            "de": "Halb herabgelassener Wellblech-Rollladen über dem schweren eisernen Ladenschlüssel mit rotem Stoffband.",
         },
         color_grid=mem_06_grid,
-        dark_keys={"D", "W", "w", "R", "P", "r", "G"},
+        dark_keys={"D", "W", "R", "P", "r", "G"},
+        tile_width=15,
+        tile_height=15,
     )
 
     return sorted(

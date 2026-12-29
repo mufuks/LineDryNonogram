@@ -9,7 +9,7 @@ import type { AppContext, OverlayStack } from './router';
 
 export interface OutOfLivesOptions {
   isSingleTile?: boolean;
-  gridSize?: number;
+  gridDims?: string;
   pieceKind?: PieceKind;
   offerAd?: boolean;
   onRestart: () => void;
@@ -18,7 +18,7 @@ export interface OutOfLivesOptions {
 }
 
 export interface HintAdOptions {
-  gridSize?: number;
+  gridDims?: string;
   onRewarded?: () => void;
 }
 
@@ -676,7 +676,7 @@ export function openOutOfLivesModal(
   };
 
   const emptyHearts = Array.from({ length: MAX_TILE_MISTAKES }, () => lifeHeartSvg(false)).join('');
-  const size = options.gridSize ?? 10;
+  const dims = options.gridDims ?? '10×10';
   const bodyKey =
     options.pieceKind === 'secret'
       ? 'outOfLivesBodySecret'
@@ -690,7 +690,7 @@ export function openOutOfLivesModal(
       <div class="modal-hearts-row" aria-hidden="true">${emptyHearts}</div>
       <p class="ceremony-kicker madder">${escapeHtml(t(lang, 'outOfLivesKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(t(lang, 'outOfLivesTitle'))}</h2>
-      <p class="ceremony-subtitle">${escapeHtml(t(lang, bodyKey, { size }))}</p>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, bodyKey, { dims }))}</p>
       <p class="modal-ad-status" id="modal-ad-status"></p>
       <div class="modal-action-stack">
         ${
@@ -763,7 +763,7 @@ export function openHintAdModal(
       </div>
       <p class="ceremony-kicker">${escapeHtml(t(lang, 'hintAdKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(t(lang, 'hintAdTitle'))}</h2>
-      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'hintAdBody', { size: options.gridSize ?? 10 }))}</p>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'hintAdBody', { dims: options.gridDims ?? '10×10' }))}</p>
       <p class="modal-ad-status" id="modal-hint-ad-status"></p>
       <div class="modal-action-stack">
         <button class="primary-btn sage" id="btn-hint-watch-ad">${escapeHtml(t(lang, 'btnWatchAdHint'))}</button>

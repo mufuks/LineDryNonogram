@@ -28,9 +28,9 @@
         "de": "Ladenschlüssel"
       },
       "description": {
-        "en": "Half-pulled corrugated metal shop shutter with the iron shop key and tied crimson cloth ribbon.",
-        "tr": "Yarı inik oluklu kepenk ve halkasına kırmızı kurdele bağlı demir dükkân anahtarı.",
-        "de": "Halb herabgelassener Wellblech-Rollladen und der eiserne Ladenschlüssel mit rotem Stoffband."
+        "en": "Half-pulled corrugated metal shop shutter above the heavy iron shop key and its fluttering crimson cloth ribbon.",
+        "tr": "Yarı inik oluklu metal kepenk ve altında kırmızı kumaş kurdeleli ağır demir dükkân anahtarı.",
+        "de": "Halb herabgelassener Wellblech-Rollladen über dem schweren eisernen Ladenschlüssel mit rotem Stoffband."
       },
       "tiles": [
         0
@@ -38,35 +38,47 @@
     }
   ],
   "dimensions": {
-    "width": 10,
-    "height": 10,
+    "width": 15,
+    "height": 15,
     "tileCols": 1,
     "tileRows": 1,
-    "tileSize": 10
+    "tileSize": 15,
+    "tileWidth": 15,
+    "tileHeight": 15
   },
   "colorGrid": [
-    "DDDDDDDDDD",
-    "bbbbbbbbbb",
-    "DDwwwwwwDD",
-    "BBBBBBBBBB",
-    "BBWWWBBBBB",
-    "BBWBWRRBBB",
-    "BBWWWRPRBB",
-    "BBBWBBBRrB",
-    "BBBWWBBBGB",
-    "BBBWWBBBBB"
+    "DDDDDDDDDDDDDDD",
+    "bbbbbbbbbbbbbbb",
+    "DDDDDDDDDDDDDDD",
+    "bwwwwwwwwwwwwwb",
+    "DDDbbDDDDDbbDDD",
+    "BBBBBBBBBBBBBBB",
+    "BBBWWWWBBBBBBBB",
+    "BBWWBBWWRRBBBBB",
+    "BBWWBBWRPRRBBBB",
+    "BBBWWWWBBRPRBBB",
+    "BBBBWWBBBRBPRBB",
+    "BBBBWWWWBBBRRBB",
+    "BBBBWWBBBBBRGBB",
+    "BBBBWWWWBBBBBBB",
+    "BBBBWWBBBBBBBBB"
   ],
   "solveMask": [
-    "1111111111",
-    "0000000000",
-    "1111111111",
-    "0000000000",
-    "0011100000",
-    "0010111000",
-    "0011111100",
-    "0001000110",
-    "0001100010",
-    "0001100000"
+    "111111111111111",
+    "000000000000000",
+    "111111111111111",
+    "000000000000000",
+    "111001111100111",
+    "000000000000000",
+    "000111100000000",
+    "001100111100000",
+    "001100111110000",
+    "000111100111000",
+    "000011000101100",
+    "000011110001100",
+    "000011000001100",
+    "000011110000000",
+    "000011000000000"
   ],
   "tiles": [
     {
@@ -75,34 +87,55 @@
       "ty": 0,
       "rowClues": [
         [
-          10
+          15
         ],
         [
           0
         ],
         [
-          10
+          15
         ],
         [
           0
         ],
         [
+          3,
+          5,
           3
         ],
         [
-          1,
+          0
+        ],
+        [
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          4,
           3
         ],
         [
-          6
-        ],
-        [
+          2,
           1,
           2
         ],
         [
+          4,
+          2
+        ],
+        [
           2,
-          1
+          2
+        ],
+        [
+          4
         ],
         [
           2
@@ -111,16 +144,59 @@
       "colClues": [
         [
           1,
-          1
-        ],
-        [
           1,
           1
         ],
         [
           1,
           1,
-          3
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          4
+        ],
+        [
+          1,
+          1,
+          1,
+          6
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          6
+        ],
+        [
+          1,
+          1,
+          1,
+          4,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          2,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          2
         ],
         [
           1,
@@ -131,38 +207,34 @@
         [
           1,
           1,
-          3,
           2
         ],
         [
           1,
           1,
-          2
+          4
         ],
         [
           1,
           1,
-          2
+          1,
+          3
         ],
         [
           1,
           1,
-          2
+          1
         ],
         [
           1,
-          1,
-          2
-        ],
-        [
           1,
           1
         ]
       ],
-      "fillPercent": 41,
+      "fillPercent": 38,
       "solverTier": "line_logic",
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:cb0424f0ca0106749c4666c6fe43f53941ad844d8a1fd5971656eaa602443df1"
+  "checksum": "sha256:71274dcbc1bbd25ebefc58edbbfce65c89d3f72105f3b88500e73064162a3131"
 }

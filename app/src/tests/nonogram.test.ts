@@ -307,6 +307,69 @@ describe('10x10 nonogram engine', () => {
     expect(deserializeGrid('0'.repeat(441))).toBeNull();
   });
 
+  it('supports rectangular 10x15 and 15x10 grids across init, auto-cross, hints, and draft serialization', () => {
+    const rectRows = [
+      '0000000000',
+      '1111111111',
+      '1100000000',
+      '1110000000',
+      '1111000000',
+      '1111100000',
+      '1111110000',
+      '1111111000',
+      '1111111100',
+      '1111111110',
+      '0111111111',
+      '0011111111',
+      '0001111111',
+      '0000111111',
+      '0000000000',
+    ];
+    const bits: boolean[][] = rectRows.map((r) => [...r].map((ch) => ch === '1'));
+    const tile = {
+      index: 0,
+      tx: 0,
+      ty: 0,
+      rowClues: bits.map((r) => computeLineClues(r)),
+      colClues: Array.from({ length: 10 }, (_, c) =>
+        computeLineClues(bits.map((r) => r[c] ?? false)),
+      ),
+      fillPercent: 54,
+      solverTier: 'line_logic' as const,
+      isStoryTile: true,
+    };
+
+    const grid = initializeTileGrid(tile, { autoCross: true });
+    expect(grid).toHaveLength(15);
+    expect(grid[0]).toHaveLength(10);
+    // Top & bottom [0] rows auto-crossed across all 10 cols
+    expect(grid[0]!.every((v) => v === 2)).toBe(true);
+    expect(grid[14]!.every((v) => v === 2)).toBe(true);
+
+    // Complete row 2 (only cols 0,1 are filled) -> remaining 8 cols auto-cross cleanly
+    let cur = grid;
+    cur = applyCellAction(cur, bits, tile, 2, 0, 'fill', { autoCross: true }).grid;
+    const doneRow = applyCellAction(cur, bits, tile, 2, 1, 'fill', { autoCross: true });
+    expect(doneRow.completedRows).toEqual([2]);
+    expect(doneRow.autoCrossedCells).toHaveLength(8);
+    expect(doneRow.grid[2]!.slice(2).every((v) => v === 2)).toBe(true);
+
+    // Hint skips trivial full [10] row 1 and picks a valid cell inside 15x10 bounds
+    const hint = computeGentleHint(doneRow.grid, bits);
+    expect(hint).not.toBeNull();
+    expect(hint!.r).not.toBe(1);
+    expect(hint!.r).toBeGreaterThanOrEqual(0);
+    expect(hint!.r).toBeLessThan(15);
+    expect(hint!.c).toBeGreaterThanOrEqual(0);
+    expect(hint!.c).toBeLessThan(10);
+
+    // Serialize & deserialize 150-char rectangular draft with explicit (rows, cols)
+    const raw = serializeGrid(doneRow.grid);
+    expect(raw).toHaveLength(150);
+    expect(deserializeGrid(raw, 15, 10)).toEqual(doneRow.grid);
+    expect(deserializeGrid(raw, 10, 10)).toBeNull();
+  });
+
   it('deprioritizes untouched full [10] lines in computeGentleHint so free hint is not wasted (QA-14)', () => {
     const bits = makeBitsFromRows([
       '0000000000',

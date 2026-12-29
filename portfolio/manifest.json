@@ -28,7 +28,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -55,7 +57,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -82,7 +86,9 @@
         "height": 60,
         "tileCols": 4,
         "tileRows": 6,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 24,
       "storyTileCount": 3,
@@ -109,7 +115,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -136,7 +144,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -163,7 +173,9 @@
         "height": 70,
         "tileCols": 5,
         "tileRows": 7,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 35,
       "storyTileCount": 9,
@@ -190,7 +202,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -217,7 +231,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -244,7 +260,9 @@
         "height": 50,
         "tileCols": 5,
         "tileRows": 5,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 25,
       "storyTileCount": 11,
@@ -271,7 +289,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -298,7 +318,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -325,7 +347,9 @@
         "height": 60,
         "tileCols": 4,
         "tileRows": 6,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 24,
       "storyTileCount": 4,
@@ -352,7 +376,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -379,7 +405,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -406,7 +434,9 @@
         "height": 60,
         "tileCols": 5,
         "tileRows": 6,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 30,
       "storyTileCount": 16,
@@ -433,7 +463,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -460,7 +492,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -487,7 +521,9 @@
         "height": 50,
         "tileCols": 4,
         "tileRows": 5,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 20,
       "storyTileCount": 4,
@@ -514,7 +550,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -541,7 +579,9 @@
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
@@ -568,7 +608,9 @@
         "height": 60,
         "tileCols": 6,
         "tileRows": 6,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 36,
       "storyTileCount": 2,
@@ -592,15 +634,17 @@
       },
       "dimensions": {
         "width": 10,
-        "height": 10,
+        "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 15,
+        "tileWidth": 10,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-09.json",
-      "checksum": "sha256:f282adeb58220dbba8fd66ad94e0e6a0cc4c0b2569bd1c487d2925f56c554e61"
+      "checksum": "sha256:f857a06cb80ab84b723f9bcc9dee3ff3a1158009ba4f50d985d52b116b267b33"
     },
     {
       "id": "mem-18",
@@ -618,16 +662,18 @@
         "de": "Abendrunde auf dem Balkon"
       },
       "dimensions": {
-        "width": 10,
+        "width": 15,
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-18.json",
-      "checksum": "sha256:92e24d3aa8993f538d38fc1140bd844dad516766cb86f531cdb8f89bc515f40c"
+      "checksum": "sha256:2a93af28a17de8122e96f2b9ab4e1a447399bb1d3cbe9cd2dc2330cf5472d92e"
     },
     {
       "id": "caput-kilim-09",
@@ -649,7 +695,9 @@
         "height": 70,
         "tileCols": 4,
         "tileRows": 7,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 28,
       "storyTileCount": 7,
@@ -673,15 +721,17 @@
       },
       "dimensions": {
         "width": 10,
-        "height": 10,
+        "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 15,
+        "tileWidth": 10,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-02.json",
-      "checksum": "sha256:b588e97412959d1b406b27f721e26ed996abf1d3c63934e9a0d65de9592c0f74"
+      "checksum": "sha256:8a6059eefa941598985fa62e5f215737d4565c04d8297812bd81cc21ec922ebe"
     },
     {
       "id": "mem-19",
@@ -699,16 +749,18 @@
         "de": "Wartet an der Wohnungstür"
       },
       "dimensions": {
-        "width": 10,
+        "width": 15,
         "height": 10,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 10
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-19.json",
-      "checksum": "sha256:e2efbfc04753a78e21ec8f4637fb95dc79b54c6ca38d5c1630e274834bc1959a"
+      "checksum": "sha256:b28df08ab192c87655a72e1746288dfdc2c060e1f17f26ed81b3c75b893366b2"
     },
     {
       "id": "family-carpet-06",
@@ -730,7 +782,9 @@
         "height": 70,
         "tileCols": 5,
         "tileRows": 7,
-        "tileSize": 10
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
       },
       "tileCount": 35,
       "storyTileCount": 3,
@@ -753,23 +807,24 @@
         "de": "Bereit zum Schließen"
       },
       "dimensions": {
-        "width": 10,
-        "height": 10,
+        "width": 15,
+        "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 10
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-06.json",
-      "checksum": "sha256:cb0424f0ca0106749c4666c6fe43f53941ad844d8a1fd5971656eaa602443df1"
+      "checksum": "sha256:71274dcbc1bbd25ebefc58edbbfce65c89d3f72105f3b88500e73064162a3131"
     }
   ],
   "secrets": [
     {
       "id": "secret-01",
       "orderIndex": 1,
-      "slotPosition": 0.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -787,17 +842,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-01.json",
-      "checksum": "sha256:88f30c9469772762333179c5f4f4d0a513b3ce9bfcd7ed1fd450fa4edac589a4"
+      "checksum": "sha256:88f30c9469772762333179c5f4f4d0a513b3ce9bfcd7ed1fd450fa4edac589a4",
+      "slotPosition": 0.5
     },
     {
       "id": "secret-02",
       "orderIndex": 2,
-      "slotPosition": 3.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -815,17 +872,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-02.json",
-      "checksum": "sha256:b76804ea69a6777a94879a702a52a8934427ca99ea41f26b1fade69fdc9db239"
+      "checksum": "sha256:b76804ea69a6777a94879a702a52a8934427ca99ea41f26b1fade69fdc9db239",
+      "slotPosition": 3.5
     },
     {
       "id": "secret-03",
       "orderIndex": 3,
-      "slotPosition": 6.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -843,17 +902,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-03.json",
-      "checksum": "sha256:258910d77e1e0e326e312b7973b437e38da2bff9be5ce41e2cf99a517cae79c4"
+      "checksum": "sha256:258910d77e1e0e326e312b7973b437e38da2bff9be5ce41e2cf99a517cae79c4",
+      "slotPosition": 6.5
     },
     {
       "id": "secret-04",
       "orderIndex": 4,
-      "slotPosition": 9.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -871,17 +932,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-04.json",
-      "checksum": "sha256:ec61f4c4a2f39eabba552c4682c9b5c32d55d8805d0000985266bdf180eabcc4"
+      "checksum": "sha256:ec61f4c4a2f39eabba552c4682c9b5c32d55d8805d0000985266bdf180eabcc4",
+      "slotPosition": 9.5
     },
     {
       "id": "secret-05",
       "orderIndex": 5,
-      "slotPosition": 12.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -899,17 +962,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-05.json",
-      "checksum": "sha256:b15e629a8f8354d457cfcfb44b6d8ff8ff83007bbad71eb12427ca89c2ee3dc9"
+      "checksum": "sha256:b15e629a8f8354d457cfcfb44b6d8ff8ff83007bbad71eb12427ca89c2ee3dc9",
+      "slotPosition": 12.5
     },
     {
       "id": "secret-06",
       "orderIndex": 6,
-      "slotPosition": 15.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -927,17 +992,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-06.json",
-      "checksum": "sha256:147989258b91df5b7b36cce48537d37e8e41b163ad7f317911456799f2dbb6e7"
+      "checksum": "sha256:147989258b91df5b7b36cce48537d37e8e41b163ad7f317911456799f2dbb6e7",
+      "slotPosition": 15.5
     },
     {
       "id": "secret-07",
       "orderIndex": 7,
-      "slotPosition": 18.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -955,17 +1022,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-07.json",
-      "checksum": "sha256:0005396d5d3d1800b85bb0a41cc51ff333c8ff36a06e1b8e227e2749c511378a"
+      "checksum": "sha256:0005396d5d3d1800b85bb0a41cc51ff333c8ff36a06e1b8e227e2749c511378a",
+      "slotPosition": 18.5
     },
     {
       "id": "secret-08",
       "orderIndex": 8,
-      "slotPosition": 21.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -983,17 +1052,19 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-08.json",
-      "checksum": "sha256:69e3a6ab91088a4e50ba6b6195c15d7df33eae071c87d2485f5330d34b9635ef"
+      "checksum": "sha256:69e3a6ab91088a4e50ba6b6195c15d7df33eae071c87d2485f5330d34b9635ef",
+      "slotPosition": 21.5
     },
     {
       "id": "secret-09",
       "orderIndex": 9,
-      "slotPosition": 24.5,
       "kind": "secret",
       "category": "secret",
       "title": {
@@ -1011,12 +1082,15 @@
         "height": 15,
         "tileCols": 1,
         "tileRows": 1,
-        "tileSize": 15
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
       },
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "secrets/secret-09.json",
-      "checksum": "sha256:fb0d15eeaa21e73e28c25b50a900ab2bf9bccb69a0b28699dfa53c97bf267340"
+      "checksum": "sha256:fb0d15eeaa21e73e28c25b50a900ab2bf9bccb69a0b28699dfa53c97bf267340",
+      "slotPosition": 24.5
     }
   ]
 }

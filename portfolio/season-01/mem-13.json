@@ -42,7 +42,9 @@
     "height": 10,
     "tileCols": 1,
     "tileRows": 1,
-    "tileSize": 10
+    "tileSize": 10,
+    "tileWidth": 10,
+    "tileHeight": 10
   },
   "colorGrid": [
     "BBBBBBBWWB",

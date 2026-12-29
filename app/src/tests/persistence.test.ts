@@ -417,4 +417,48 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(afterFullReset.unlockedSecrets).toBeUndefined();
     expect(afterFullReset.settings.language).toBe('tr');
   });
+
+  it('preserves 150-char rectangular memory drafts (10x15 / 15x10) across boot load and piece reconciliation', async () => {
+    const adapter = createMemoryStorage();
+    const mem09 = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'season-01/mem-09.json'), 'utf-8'),
+    ) as PieceData;
+    expect(mem09.dimensions.width).toBe(10);
+    expect(mem09.dimensions.height).toBe(15);
+
+    const draft150 = '012'.repeat(50);
+    await adapter.setItem(
+      'line_dry_save_v1',
+      JSON.stringify({
+        schemaVersion: 1,
+        updatedAt: new Date().toISOString(),
+        settings: { language: 'tr' },
+        pieces: {
+          'mem-09': {
+            checksum: mem09.checksum,
+            solvedTiles: [],
+            discoveredStories: [],
+            completed: false,
+            drafts: { 0: draft150 },
+          },
+        },
+      }),
+    );
+
+    const loaded = await loadSaveState(adapter, 'tr');
+    expect(loaded.pieces['mem-09']?.drafts[0]).toBe(draft150);
+
+    const reconciled = reconcilePieceRecord(mem09, loaded.pieces['mem-09']);
+    expect(reconciled.drafts[0]).toBe(draft150);
+
+    // A stale 100-char draft is rejected when reconciling against a 10x15 memory
+    const wrongLen = reconcilePieceRecord(mem09, {
+      checksum: mem09.checksum,
+      solvedTiles: [],
+      discoveredStories: [],
+      completed: false,
+      drafts: { 0: '0'.repeat(100) },
+    });
+    expect(wrongLen.drafts[0]).toBeUndefined();
+  });
 });

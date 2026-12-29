@@ -1,3 +1,4 @@
+import { getTileDimensions } from '../engine/nonogram';
 import type { PaletteData, PieceData, TileData } from '../types/portfolio';
 import { lerpRgb, parseHex, type Rgb } from './colorUtils';
 
@@ -37,30 +38,30 @@ export function playTileRinseWave(
     return { skip() {}, cancel() {} };
   }
 
-  const tileSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
+  const { rows, cols } = getTileDimensions(piece, tile);
   const reduced = Boolean(options.reducedMotion);
   const duration = reduced
     ? REDUCED_RINSE_DURATION_MS
     : (options.durationMs ?? DEFAULT_RINSE_DURATION_MS);
-  const cellW = canvas.width / tileSize;
-  const cellH = canvas.height / tileSize;
+  const cellW = canvas.width / cols;
+  const cellH = canvas.height / rows;
 
   const monoFilled = parseHex(palette.monochromeSurface.filled);
   const monoEmpty = parseHex(palette.monochromeSurface.empty);
   const cutoutRgb = parseHex(palette.monochromeSurface.cutout);
 
-  const x0 = tile.tx * tileSize;
-  const y0 = tile.ty * tileSize;
+  const x0 = tile.tx * cols;
+  const y0 = tile.ty * rows;
 
   const fromGrid: Rgb[][] = [];
   const toGrid: Rgb[][] = [];
 
-  for (let r = 0; r < tileSize; r++) {
+  for (let r = 0; r < rows; r++) {
     const maskRow = piece.solveMask[y0 + r] ?? '';
     const colorRow = piece.colorGrid[y0 + r] ?? '';
     const fRow: Rgb[] = [];
     const tRow: Rgb[] = [];
-    for (let c = 0; c < tileSize; c++) {
+    for (let c = 0; c < cols; c++) {
       const bit = maskRow[x0 + c] === '1';
       const ch = colorRow[x0 + c] ?? 'X';
       fRow.push(bit ? monoFilled : monoEmpty);
@@ -79,7 +80,7 @@ export function playTileRinseWave(
   let finished = false;
   let cancelled = false;
   const startTime = performance.now();
-  const maxDiag = Math.max(1, (tileSize - 1) * 2);
+  const maxDiag = Math.max(1, rows - 1 + (cols - 1));
 
   const drawFrame = (progress: number) => {
     ctx.imageSmoothingEnabled = false;
@@ -89,8 +90,8 @@ export function playTileRinseWave(
     const wavePos = WAVE_START_OFFSET + eased * WAVE_TRAVEL_SPAN;
     const bandWidth = WAVE_BAND_WIDTH;
 
-    for (let r = 0; r < tileSize; r++) {
-      for (let c = 0; c < tileSize; c++) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
         const diag = (r + c) / maxDiag;
         const blend = reduced
           ? eased

@@ -1,4 +1,5 @@
 import { extractDraftTileIndices } from '../engine/drafts';
+import { formatGridDims } from '../engine/nonogram';
 import { findManifestEntry, pickNextUnsolvedTile } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
@@ -242,8 +243,9 @@ export class PieceScreen implements ScreenView {
 
     const wellEl = this.root.querySelector<HTMLElement>('.textile-well');
     const wellInnerW = wellEl ? Math.max(240, wellEl.clientWidth - 28) : 340;
+    const maxMemoryDim = Math.max(1, this.piece.dimensions.width, this.piece.dimensions.height);
     const fitScale = isMemory
-      ? 20
+      ? Math.max(12, Math.min(20, Math.floor(220 / maxMemoryDim)))
       : Math.max(4, Math.min(7, Math.floor(wellInnerW / Math.max(1, this.piece.dimensions.width))));
     const baseScale = isMemory ? fitScale : this.zoomed ? Math.round(fitScale * 1.65) : fitScale;
 
@@ -431,8 +433,9 @@ export class PieceScreen implements ScreenView {
     // 6. Update footer action slot
     const footer = this.root.querySelector('#piece-footer');
     if (footer) {
+      const memDims = formatGridDims(piece.dimensions.width, piece.dimensions.height);
       footer.innerHTML = isMemory
-        ? `<button class="primary-btn" id="btn-memory-replay">${escapeHtml(t(lang, 'btnReplayMemory'))}</button>`
+        ? `<button class="primary-btn" id="btn-memory-replay">${escapeHtml(t(lang, 'btnReplayMemory', { dims: memDims }))}</button>`
         : isCompleted
           ? `
               <button class="secondary-btn" style="flex:1;" id="btn-timelapse">

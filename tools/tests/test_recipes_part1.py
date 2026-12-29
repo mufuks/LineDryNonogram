@@ -29,14 +29,24 @@ class TestRecipesPart1(unittest.TestCase):
             [s.order_index for s in specs],
             [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 22, 23, 25, 26, 28],
         )
+        expected_dims = {
+            "mem-09": (10, 15),
+            "mem-18": (15, 10),
+            "mem-02": (10, 15),
+            "mem-19": (15, 10),
+            "mem-06": (15, 15),
+        }
         compiled_by_id = {}
         seen_masks = set()
         for spec in specs:
             compiled, errors = validate_and_compile_piece(spec)
             self.assertEqual(errors, [], f"{spec.id} failed: {errors}")
             self.assertIsNotNone(compiled)
-            self.assertEqual(compiled["dimensions"]["width"], 10)
-            self.assertEqual(compiled["dimensions"]["height"], 10)
+            exp_w, exp_h = expected_dims.get(spec.id, (10, 10))
+            self.assertEqual(compiled["dimensions"]["width"], exp_w)
+            self.assertEqual(compiled["dimensions"]["height"], exp_h)
+            self.assertEqual(compiled["dimensions"]["tileWidth"], exp_w)
+            self.assertEqual(compiled["dimensions"]["tileHeight"], exp_h)
             self.assertEqual(len(compiled["tiles"]), 1)
             mask_sig = "/".join(spec.solve_mask)
             self.assertNotIn(mask_sig, seen_masks, f"{spec.id} duplicates another memory mask")

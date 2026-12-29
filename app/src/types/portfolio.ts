@@ -34,6 +34,8 @@ export interface Dimensions {
   tileCols: number;
   tileRows: number;
   tileSize: number;
+  tileWidth?: number;
+  tileHeight?: number;
 }
 
 export type PieceKind = 'giant_textile' | 'memory' | 'secret';

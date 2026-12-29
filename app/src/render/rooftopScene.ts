@@ -593,9 +593,27 @@ export class RooftopScene {
 
       const isMemory = entry.kind === 'memory';
       const aspect = entry.dimensions.width / entry.dimensions.height;
-      const maxH = isMemory ? 72 : Math.min(184, Math.max(128, h - lineBaseY - 96));
-      const pieceH = maxH;
-      const pieceW = isMemory ? maxH : Math.round(pieceH * aspect);
+      let pieceW: number;
+      let pieceH: number;
+      if (isMemory) {
+        if (aspect < 0.9) {
+          // Tall rectangular memory (e.g. 10x15)
+          pieceH = 92;
+          pieceW = Math.round(pieceH * aspect);
+        } else if (aspect > 1.1) {
+          // Wide rectangular memory (e.g. 15x10)
+          pieceW = 94;
+          pieceH = Math.round(pieceW / aspect);
+        } else {
+          // Square memory (72px for 10x10; 86px for 15x15 finale)
+          const sq = entry.dimensions.width >= 15 ? 86 : 72;
+          pieceW = sq;
+          pieceH = sq;
+        }
+      } else {
+        pieceH = Math.min(184, Math.max(128, h - lineBaseY - 96));
+        pieceW = Math.round(pieceH * aspect);
+      }
       const scaleBoost = isFocused ? 1.06 : 0.93;
       const drawW = Math.round(pieceW * scaleBoost);
       const drawH = Math.round(pieceH * scaleBoost);
@@ -620,7 +638,7 @@ export class RooftopScene {
         this.drawLockedBundle(ctx, drawW, drawH, entry.orderIndex, isMemory, isFocused);
         ctx.restore();
       } else if (isMemory && access !== 'completed') {
-        const clothCanvas = this.assets.getUnsolvedMemoryCanvas(isFocused);
+        const clothCanvas = this.assets.getUnsolvedMemoryCanvas(isFocused, aspect);
         this.drawFlutteringCloth(ctx, clothCanvas, drawW, drawH, i, tSec, true, false, false);
       } else {
         const mini = this.assets.getSlotMiniCanvas(

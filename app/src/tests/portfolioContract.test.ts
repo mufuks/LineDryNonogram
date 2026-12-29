@@ -41,8 +41,9 @@ describe('Phase 1 portfolio contract', () => {
       expect(loader.getCachedPiece(piece.id)).toBe(piece);
       for (const tile of piece.tiles) {
         const bits = extractTargetBits(piece, tile);
+        const colCount = bits[0]?.length ?? 10;
         const derivedRows = bits.map((row) => computeLineClues(row));
-        const derivedCols = Array.from({ length: 10 }, (_, c) =>
+        const derivedCols = Array.from({ length: colCount }, (_, c) =>
           computeLineClues(bits.map((row) => row[c] ?? false)),
         );
         expect(derivedRows).toEqual(tile.rowClues);

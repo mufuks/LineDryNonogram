@@ -7,6 +7,8 @@ import {
   evaluateClueSegments,
   evaluateLineStatus,
   extractTargetBits,
+  formatGridDims,
+  getTileDimensions,
   initializeTileGrid,
   MAX_FREE_TILE_HINTS,
   MAX_TILE_MISTAKES,
@@ -63,7 +65,8 @@ export class SolveScreen implements ScreenView {
   private unsubscribe: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private mounted = false;
-  private gridSize = 10;
+  private gridRows = 10;
+  private gridCols = 10;
   private cellSizePx = 30;
   private rowGutterPx = 68;
   private colHeaderPx = 72;
@@ -87,7 +90,7 @@ export class SolveScreen implements ScreenView {
     this.pointer = new BoardPointerController({
       canInteract: () =>
         this.phase === 'playing' && this.tile !== null && !this.ctx.hasActiveOverlay(),
-      getGridSize: () => this.gridSize,
+      getGridDims: () => ({ rows: this.gridRows, cols: this.gridCols }),
       getTool: () => this.tool,
       getCellState: (r, c) => this.grid[r]?.[c] ?? 0,
       getGridRect: () => this.gridWrapEl?.getBoundingClientRect() ?? null,
@@ -177,14 +180,16 @@ export class SolveScreen implements ScreenView {
 
       this.piece = piece;
       this.tile = tile;
-      this.gridSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
-      this.colScratch = new Array<CellState>(this.gridSize).fill(0);
+      const { rows, cols } = getTileDimensions(piece, tile);
+      this.gridRows = rows;
+      this.gridCols = cols;
+      this.colScratch = new Array<CellState>(rows).fill(0);
       this.targetBits = extractTargetBits(piece, tile);
 
       const record = this.ctx.store.ensurePieceReconciled(piece);
       const settings = this.ctx.store.getState().settings;
       const savedDraft = !this.isReplay ? record.drafts[tile.index] : undefined;
-      const restored = savedDraft ? deserializeGrid(savedDraft, this.gridSize) : null;
+      const restored = savedDraft ? deserializeGrid(savedDraft, rows, cols) : null;
       this.grid = restored ?? initializeTileGrid(tile, settings);
       const savedMistakes = !this.isReplay ? (record.tileMistakes?.[tile.index] ?? 0) : 0;
       this.mistakes =
@@ -219,7 +224,8 @@ export class SolveScreen implements ScreenView {
     const layout = computeBoardLayout(
       rect.width,
       rect.height,
-      this.gridSize,
+      this.gridCols,
+      this.gridRows,
       maxRowClues,
       maxColClues,
     );
@@ -239,11 +245,11 @@ export class SolveScreen implements ScreenView {
   }
 
   private hasBoardEdits(): boolean {
-    if (!this.tile || this.grid.length !== this.gridSize) return false;
+    if (!this.tile || this.grid.length !== this.gridRows) return false;
     const settings = this.ctx.store.getState().settings;
     const baseline = initializeTileGrid(this.tile, settings);
-    for (let r = 0; r < this.gridSize; r++) {
-      for (let c = 0; c < this.gridSize; c++) {
+    for (let r = 0; r < this.gridRows; r++) {
+      for (let c = 0; c < this.gridCols; c++) {
         if (this.grid[r]?.[c] !== baseline[r]?.[c]) return true;
       }
     }
@@ -474,7 +480,7 @@ export class SolveScreen implements ScreenView {
     const canOfferAd = this.ctx.ads.isAvailable();
     this.ctx.modals.openOutOfLives({
       isSingleTile: this.piece?.tiles.length === 1,
-      gridSize: this.gridSize,
+      gridDims: formatGridDims(this.gridCols, this.gridRows),
       pieceKind: this.piece?.kind,
       offerAd: canOfferAd,
       onRestart: () => {
@@ -601,7 +607,7 @@ export class SolveScreen implements ScreenView {
 
     this.ctx.haptics.tapLight();
     this.ctx.modals.openHintAd({
-      gridSize: this.gridSize,
+      gridDims: formatGridDims(this.gridCols, this.gridRows),
       onRewarded: () => {
         if (!this.mounted) return;
         const freshHint = computeGentleHint(this.grid, this.targetBits);
@@ -636,9 +642,8 @@ export class SolveScreen implements ScreenView {
 
     const overlay = document.createElement('canvas');
     overlay.className = 'rinse-overlay-canvas';
-    const canvasPx = this.cellSizePx * this.gridSize;
-    overlay.width = canvasPx;
-    overlay.height = canvasPx;
+    overlay.width = this.cellSizePx * this.gridCols;
+    overlay.height = this.cellSizePx * this.gridRows;
     gridWrap.appendChild(overlay);
 
     const reducedMotion =
@@ -710,11 +715,11 @@ export class SolveScreen implements ScreenView {
   }
 
   private evaluateColumnSegments(c: number, clues: readonly number[], colComplete: boolean): boolean[] {
-    const n = this.gridSize;
-    if (this.colScratch.length !== n) {
-      this.colScratch = new Array<CellState>(n).fill(0);
+    const rows = this.gridRows;
+    if (this.colScratch.length !== rows) {
+      this.colScratch = new Array<CellState>(rows).fill(0);
     }
-    for (let rr = 0; rr < n; rr++) {
+    for (let rr = 0; rr < rows; rr++) {
       this.colScratch[rr] = this.grid[rr]![c]!;
     }
     return evaluateClueSegments(this.colScratch, clues, colComplete);
@@ -743,7 +748,8 @@ export class SolveScreen implements ScreenView {
   ): void {
     if (!this.root || !this.tile || this.cellEls.length === 0) return;
     const status = evaluateLineStatus(this.grid, this.targetBits, this.tile);
-    const n = this.gridSize;
+    const rows = this.gridRows;
+    const cols = this.gridCols;
     const isIncremental = scope?.dirtyRow !== undefined && scope?.dirtyCol !== undefined;
 
     if (isIncremental) {
@@ -797,7 +803,7 @@ export class SolveScreen implements ScreenView {
     }
 
     // Full board sync (initial load / Clear)
-    for (let r = 0; r < n; r++) {
+    for (let r = 0; r < rows; r++) {
       const rowComplete = Boolean(status.rowsComplete[r]);
       const rowClues = this.tile.rowClues[r] ?? [0];
       this.rowClueEls[r]?.classList.toggle('clue-done', rowComplete);
@@ -807,7 +813,7 @@ export class SolveScreen implements ScreenView {
         spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
       }
     }
-    for (let c = 0; c < n; c++) {
+    for (let c = 0; c < cols; c++) {
       const colComplete = Boolean(status.colsComplete[c]);
       const colClues = this.tile.colClues[c] ?? [0];
       this.colClueEls[c]?.classList.toggle('clue-done', colComplete);
@@ -819,8 +825,8 @@ export class SolveScreen implements ScreenView {
     }
 
     const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
         this.patchCellDom(r, c, autoSet.has(`${r},${c}`));
       }
     }
@@ -831,14 +837,17 @@ export class SolveScreen implements ScreenView {
     const activeR = state.r;
     const activeC = state.c;
 
-    const n = this.gridSize;
-    for (let i = 0; i < n; i++) {
-      this.rowClueEls[i]?.classList.toggle('clue-active', i === activeR);
-      this.colClueEls[i]?.classList.toggle('clue-active', i === activeC);
+    const rows = this.gridRows;
+    const cols = this.gridCols;
+    for (let r = 0; r < rows; r++) {
+      this.rowClueEls[r]?.classList.toggle('clue-active', r === activeR);
     }
-    for (let r = 0; r < n; r++) {
+    for (let c = 0; c < cols; c++) {
+      this.colClueEls[c]?.classList.toggle('clue-active', c === activeC);
+    }
+    for (let r = 0; r < rows; r++) {
       const rowEls = this.cellEls[r]!;
-      for (let c = 0; c < n; c++) {
+      for (let c = 0; c < cols; c++) {
         rowEls[c]!.classList.toggle('crosshair', activeR >= 0 && (r === activeR || c === activeC));
       }
     }
@@ -847,7 +856,7 @@ export class SolveScreen implements ScreenView {
     if (pill) {
       if (state.active && state.span >= 2 && activeC >= 0) {
         const rawLeft = Math.round(this.rowGutterPx + 6 + (activeC + 0.5) * this.cellSizePx);
-        const maxLeft = this.rowGutterPx + this.cellSizePx * n - 18;
+        const maxLeft = this.rowGutterPx + this.cellSizePx * cols - 18;
         const clampedLeft = Math.max(44, Math.min(maxLeft, rawLeft));
         pill.style.display = 'inline-flex';
         pill.style.left = `${clampedLeft}px`;
@@ -950,16 +959,19 @@ export class SolveScreen implements ScreenView {
           showHemTicket: false,
         };
 
+    const rows = this.gridRows;
+    const cols = this.gridCols;
+    const dims = formatGridDims(cols, rows);
     const tileSub =
       piece.kind === 'secret'
         ? `${t(lang, 'secretTileLabel')}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`
         : piece.kind === 'memory'
-          ? `${t(lang, 'memoryTileLabel')}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`
+          ? `${t(lang, 'memoryTileLabel', { dims })}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`
           : `${t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 })}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`;
 
-    const n = this.gridSize;
     const status = evaluateLineStatus(this.grid, this.targetBits, tile);
-    const boardPx = this.cellSizePx * n;
+    const boardW = this.cellSizePx * cols;
+    const boardH = this.cellSizePx * rows;
     const rec = save.pieces[piece.id];
     const solvedSet = new Set(
       rec?.completed ? piece.tiles.map((ti) => ti.index) : (rec?.solvedTiles ?? []),
@@ -990,8 +1002,14 @@ export class SolveScreen implements ScreenView {
       .map((clues, c) => {
         const colComplete = Boolean(status.colsComplete[c]);
         const segs = this.evaluateColumnSegments(c, clues, colComplete);
+        const densityCls =
+          cols >= 15
+            ? 'ultra-dense'
+            : clues.length >= 5 || (rows >= 15 && clues.length >= 4)
+              ? 'dense'
+              : '';
         return `
-        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${n >= 15 ? 'ultra-dense' : clues.length >= 5 ? 'dense' : ''}" data-clue-col="${c}">
+        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${densityCls}" data-clue-col="${c}">
           ${clues.map((num, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${num}</span>`).join('')}
         </div>
       `;
@@ -1002,8 +1020,9 @@ export class SolveScreen implements ScreenView {
       .map((clues, r) => {
         const rowComplete = Boolean(status.rowsComplete[r]);
         const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
+        const densityCls = cols >= 15 ? 'ultra-dense' : clues.length >= 5 ? 'dense' : '';
         return `
-        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${n >= 15 ? 'ultra-dense' : clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${densityCls}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
           ${clues.map((num, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${num}</span>`).join('')}
         </div>
       `;
@@ -1011,17 +1030,17 @@ export class SolveScreen implements ScreenView {
       .join('');
 
     let cellsHtml = '';
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
         const val = this.grid[r]![c]!;
         const cls = ['nono-cell'];
         if ((r + c) % 2 === 1) cls.push('zebra-alt');
         if (val === 1) cls.push('filled');
         if (val === 2) cls.push('crossed');
-        if (c === n - 1) cls.push('last-col');
-        if (r === n - 1) cls.push('last-row');
-        if (isMajorSeparatorIndex(c, n)) cls.push('sep-right');
-        if (isMajorSeparatorIndex(r, n)) cls.push('sep-bottom');
+        if (c === cols - 1) cls.push('last-col');
+        if (r === rows - 1) cls.push('last-row');
+        if (isMajorSeparatorIndex(c, cols)) cls.push('sep-right');
+        if (isMajorSeparatorIndex(r, rows)) cls.push('sep-bottom');
         const key = `${r},${c}`;
         if (this.hintKey === key) cls.push('hint-pulse');
         const aria = escapeHtml(t(lang, 'cellAriaLabel', { row: r + 1, col: c + 1 }));
@@ -1085,17 +1104,17 @@ export class SolveScreen implements ScreenView {
               : ''
           }
         </div>
-        <div class="board-shell ${n >= 15 ? 'grid-15' : ''} ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
+        <div class="board-shell ${cols >= 15 || rows >= 15 ? 'grid-15' : ''} ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
           <div class="stroke-pill" id="stroke-pill" style="display:none;"></div>
-          <div class="nono-layout" style="grid-template-columns: ${this.rowGutterPx}px ${boardPx}px; grid-template-rows: ${this.colHeaderPx}px ${boardPx}px;">
+          <div class="nono-layout" style="grid-template-columns: ${this.rowGutterPx}px ${boardW}px; grid-template-rows: ${this.colHeaderPx}px ${boardH}px;">
             <div class="clue-corner">${cornerHtml}</div>
-            <div style="display:grid; grid-template-columns: repeat(${n}, ${this.cellSizePx}px); height:${this.colHeaderPx}px;">
+            <div style="display:grid; grid-template-columns: repeat(${cols}, ${this.cellSizePx}px); height:${this.colHeaderPx}px;">
               ${colCluesHtml}
             </div>
             <div style="display:flex; flex-direction:column;">
               ${rowCluesHtml}
             </div>
-            <div class="grid-cells-wrap" id="nono-grid-cells" style="width:${boardPx}px; height:${boardPx}px; grid-template-columns: repeat(${n}, 1fr); grid-template-rows: repeat(${n}, 1fr);">
+            <div class="grid-cells-wrap" id="nono-grid-cells" style="width:${boardW}px; height:${boardH}px; grid-template-columns: repeat(${cols}, 1fr); grid-template-rows: repeat(${rows}, 1fr);">
               ${cellsHtml}
             </div>
           </div>
@@ -1142,11 +1161,11 @@ export class SolveScreen implements ScreenView {
     const gridEl = this.root.querySelector<HTMLElement>('#nono-grid-cells');
     this.gridWrapEl = gridEl;
     this.strokePillEl = this.root.querySelector<HTMLElement>('#stroke-pill');
-    this.cellEls = Array.from({ length: n }, () => Array<HTMLElement>(n));
+    this.cellEls = Array.from({ length: rows }, () => Array<HTMLElement>(cols));
     this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
-      if (r >= 0 && r < n && c >= 0 && c < n) {
+      if (r >= 0 && r < rows && c >= 0 && c < cols) {
         this.cellEls[r]![c] = cell;
       }
     });
@@ -1154,16 +1173,18 @@ export class SolveScreen implements ScreenView {
     this.rowClueNumEls = [];
     this.colClueEls = [];
     this.colClueNumEls = [];
-    for (let i = 0; i < n; i++) {
-      const rEl = this.root.querySelector<HTMLElement>(`[data-clue-row="${i}"]`);
+    for (let r = 0; r < rows; r++) {
+      const rEl = this.root.querySelector<HTMLElement>(`[data-clue-row="${r}"]`);
       if (rEl) {
-        this.rowClueEls[i] = rEl;
-        this.rowClueNumEls[i] = Array.from(rEl.querySelectorAll<HTMLElement>('.clue-num'));
+        this.rowClueEls[r] = rEl;
+        this.rowClueNumEls[r] = Array.from(rEl.querySelectorAll<HTMLElement>('.clue-num'));
       }
-      const cEl = this.root.querySelector<HTMLElement>(`[data-clue-col="${i}"]`);
+    }
+    for (let c = 0; c < cols; c++) {
+      const cEl = this.root.querySelector<HTMLElement>(`[data-clue-col="${c}"]`);
       if (cEl) {
-        this.colClueEls[i] = cEl;
-        this.colClueNumEls[i] = Array.from(cEl.querySelectorAll<HTMLElement>('.clue-num'));
+        this.colClueEls[c] = cEl;
+        this.colClueNumEls[c] = Array.from(cEl.querySelectorAll<HTMLElement>('.clue-num'));
       }
     }
 

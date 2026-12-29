@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     print("-" * 74)
     print(
         f"Total: {summary['totalPieces']} pieces, {summary['totalTiles']}/{summary['totalTiles']} "
-        f"10x10 tiles + {summary['totalSecrets']} 15x15 secrets passed line_logic gate."
+        f"tiles + {summary['totalSecrets']} 15x15 secrets passed line_logic gate."
     )
     return 0
 

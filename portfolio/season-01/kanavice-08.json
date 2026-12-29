@@ -59,7 +59,9 @@
     "height": 50,
     "tileCols": 4,
     "tileRows": 5,
-    "tileSize": 10
+    "tileSize": 10,
+    "tileWidth": 10,
+    "tileHeight": 10
   },
   "colorGrid": [
     "XwXwXwXwXwXwXwXwXwXwXwXwXwXwXwXwXwXwXwXX",

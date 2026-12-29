@@ -9,7 +9,7 @@ export interface CrosshairState {
 
 export interface BoardPointerCallbacks {
   canInteract: () => boolean;
-  getGridSize: () => number;
+  getGridDims: () => { rows: number; cols: number };
   getTool: () => 'fill' | 'cross';
   getCellState: (r: number, c: number) => CellState;
   getGridRect: () => DOMRect | null;
@@ -92,9 +92,9 @@ export class BoardPointerController {
   private resolveUnclampedCell(clientX: number, clientY: number): { r: number; c: number } | null {
     const rect = this.cb.getGridRect();
     if (!rect || rect.width <= 0 || rect.height <= 0) return null;
-    const size = this.cb.getGridSize();
-    const c = Math.floor(((clientX - rect.left) / rect.width) * size);
-    const r = Math.floor(((clientY - rect.top) / rect.height) * size);
+    const { rows, cols } = this.cb.getGridDims();
+    const c = Math.floor(((clientX - rect.left) / rect.width) * cols);
+    const r = Math.floor(((clientY - rect.top) / rect.height) * rows);
     return { r, c };
   }
 
@@ -104,8 +104,8 @@ export class BoardPointerController {
     if (this.activePointerId !== null) return;
 
     const raw = this.resolveUnclampedCell(e.clientX, e.clientY);
-    const size = this.cb.getGridSize();
-    if (!raw || raw.r < 0 || raw.r >= size || raw.c < 0 || raw.c >= size) return;
+    const { rows, cols } = this.cb.getGridDims();
+    if (!raw || raw.r < 0 || raw.r >= rows || raw.c < 0 || raw.c >= cols) return;
 
     e.preventDefault();
     this.cb.onUnlockAudio();
@@ -149,9 +149,9 @@ export class BoardPointerController {
       this.lockedAxis = dxPx >= dyPx ? 'row' : 'col';
     }
 
-    const maxIdx = this.cb.getGridSize() - 1;
-    const targetR = this.lockedAxis === 'row' ? this.anchorR : Math.max(0, Math.min(maxIdx, raw.r));
-    const targetC = this.lockedAxis === 'col' ? this.anchorC : Math.max(0, Math.min(maxIdx, raw.c));
+    const { rows, cols } = this.cb.getGridDims();
+    const targetR = this.lockedAxis === 'row' ? this.anchorR : Math.max(0, Math.min(rows - 1, raw.r));
+    const targetC = this.lockedAxis === 'col' ? this.anchorC : Math.max(0, Math.min(cols - 1, raw.c));
     if (targetR === this.lastR && targetC === this.lastC) return;
 
     const action = this.dragAction;

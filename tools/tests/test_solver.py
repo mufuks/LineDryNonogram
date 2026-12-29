@@ -227,7 +227,24 @@ class TestLineLogicSolver(unittest.TestCase):
         mask = _make_clean_10x10_rows()
         compiled, errors = validate_and_compile_piece(_base_spec(mask), tile_size=0)
         self.assertIsNone(compiled)
-        self.assertTrue(any("tilesize" in e.lower() for e in errors))
+        self.assertTrue(any("tile dimensions" in e.lower() for e in errors))
+
+        # Rectangular tile dimensions (e.g. 6x4) compile and emit tileWidth/tileHeight cleanly
+        rect_mask = [
+            "111111",
+            "111000",
+            "001110",
+            "000111",
+        ]
+        compiled_rect, errors_rect = validate_and_compile_piece(
+            _base_spec(rect_mask), tile_width=6, tile_height=4
+        )
+        self.assertEqual(errors_rect, [])
+        self.assertIsNotNone(compiled_rect)
+        self.assertEqual(compiled_rect["dimensions"]["tileWidth"], 6)
+        self.assertEqual(compiled_rect["dimensions"]["tileHeight"], 4)
+        self.assertEqual(len(compiled_rect["tiles"][0]["rowClues"]), 4)
+        self.assertEqual(len(compiled_rect["tiles"][0]["colClues"]), 6)
 
         # Exact density: 8x8 with 14/64 = 21.875% must FAIL min_fill=22 (no rounding loophole)
         grid_8x8 = [

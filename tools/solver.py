@@ -204,12 +204,33 @@ def validate_and_compile_piece(
     max_fill: int = 78,
     tile_size: int = 10,
     max_giant_empty_lines: int = 1,
+    tile_width: int | None = None,
+    tile_height: int | None = None,
 ) -> tuple[CompiledPieceDict | None, list[str]]:
     """Run all verification gates on a PieceSpec and compile to engine-agnostic JSON."""
     errors: list[str] = []
 
-    if tile_size < 1 or tile_size > MAX_LINE_LENGTH:
-        return None, [f"{spec.id}: tileSize {tile_size} out of supported range 1..{MAX_LINE_LENGTH}"]
+    effective_tw = (
+        tile_width
+        if tile_width is not None
+        else (spec.tile_width if spec.tile_width is not None else tile_size)
+    )
+    effective_th = (
+        tile_height
+        if tile_height is not None
+        else (spec.tile_height if spec.tile_height is not None else tile_size)
+    )
+
+    if (
+        effective_tw < 1
+        or effective_tw > MAX_LINE_LENGTH
+        or effective_th < 1
+        or effective_th > MAX_LINE_LENGTH
+    ):
+        return None, [
+            f"{spec.id}: tile dimensions {effective_tw}x{effective_th} "
+            f"out of supported range 1..{MAX_LINE_LENGTH}"
+        ]
 
     if spec.kind not in ("giant_textile", "memory", "secret"):
         errors.append(f"{spec.id}: invalid kind {spec.kind!r}")
@@ -245,15 +266,16 @@ def validate_and_compile_piece(
                     f"{spec.id}: cutout cell 'X' marked filled ('1') in solveMask at ({c}, {r})"
                 )
 
-    if width % tile_size != 0 or height % tile_size != 0:
+    if width % effective_tw != 0 or height % effective_th != 0:
         errors.append(
-            f"{spec.id}: dimensions {width}x{height} must be multiples of tileSize={tile_size}"
+            f"{spec.id}: dimensions {width}x{height} must be multiples of "
+            f"tile dimensions {effective_tw}x{effective_th}"
         )
     if errors:
         return None, errors
 
-    tile_cols = width // tile_size
-    tile_rows = height // tile_size
+    tile_cols = width // effective_tw
+    tile_rows = height // effective_th
     total_tiles = tile_cols * tile_rows
 
     # Validate storyDetails bounds & collect story tile indices
@@ -290,14 +312,20 @@ def validate_and_compile_piece(
                 }
             )
 
-    # Verify every N×N tile: solvability, density, exact deduplication
+    # Verify every W×H tile: solvability, density, exact deduplication
     tiles_out: list[TileDict] = []
     seen_masks: dict[str, tuple[int, int, int]] = {}  # sig -> (index, tx, ty)
 
     for ty in range(tile_rows):
         for tx in range(tile_cols):
             tile_index = ty * tile_cols + tx
-            bits = slice_tile_bits(spec.solve_mask, tx, ty, tile_size=tile_size)
+            bits = slice_tile_bits(
+                spec.solve_mask,
+                tx,
+                ty,
+                tile_width=effective_tw,
+                tile_height=effective_th,
+            )
             sig = tile_signature(bits)
 
             if sig in seen_masks:
@@ -365,7 +393,9 @@ def validate_and_compile_piece(
             "height": height,
             "tileCols": tile_cols,
             "tileRows": tile_rows,
-            "tileSize": tile_size,
+            "tileSize": max(effective_tw, effective_th),
+            "tileWidth": effective_tw,
+            "tileHeight": effective_th,
         },
         "colorGrid": list(spec.color_grid),
         "solveMask": list(spec.solve_mask),

@@ -199,13 +199,20 @@ def compute_line_clues(bits: list[int]) -> list[int]:
 
 
 def slice_tile_bits(
-    solve_mask: list[str], tx: int, ty: int, tile_size: int = 10
+    solve_mask: list[str],
+    tx: int,
+    ty: int,
+    tile_size: int = 10,
+    tile_width: int | None = None,
+    tile_height: int | None = None,
 ) -> list[list[int]]:
-    y0 = ty * tile_size
-    x0 = tx * tile_size
+    tw = tile_size if tile_width is None else tile_width
+    th = tile_size if tile_height is None else tile_height
+    y0 = ty * th
+    x0 = tx * tw
     return [
-        [1 if solve_mask[y0 + dy][x0 + dx] == "1" else 0 for dx in range(tile_size)]
-        for dy in range(tile_size)
+        [1 if solve_mask[y0 + dy][x0 + dx] == "1" else 0 for dx in range(tw)]
+        for dy in range(th)
     ]
 
 

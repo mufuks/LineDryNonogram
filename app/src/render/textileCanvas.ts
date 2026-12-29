@@ -1,3 +1,4 @@
+import { getTileDimensions } from '../engine/nonogram';
 import type { PaletteData, PieceData, TileData } from '../types/portfolio';
 
 export interface TextileRenderOptions {
@@ -33,14 +34,15 @@ function drawColorTilePixels(
   srcY0: number,
   dstPxX: number,
   dstPxY: number,
-  tileSize: number,
+  tileCols: number,
+  tileRows: number,
   scale: number,
   opts: { transparentCutout: boolean; woolGrain?: boolean },
 ): void {
   const grainBand = opts.woolGrain && scale >= 6 ? Math.max(1, Math.floor(scale * 0.2)) : 0;
-  for (let r = 0; r < tileSize; r++) {
+  for (let r = 0; r < tileRows; r++) {
     const rowStr = colorGrid[srcY0 + r] ?? '';
-    for (let c = 0; c < tileSize; c++) {
+    for (let c = 0; c < tileCols; c++) {
       const ch = rowStr[srcX0 + c] ?? 'X';
       const hex = getColorHex(palette, ch, opts.transparentCutout);
       if (hex === null) continue;
@@ -66,18 +68,19 @@ function drawRawClothTile(
   ctx: CanvasRenderingContext2D,
   px: number,
   py: number,
-  tilePx: number,
+  tilePxW: number,
+  tilePxH: number,
   scale: number,
 ): void {
   ctx.fillStyle = RAW_CLOTH_BG;
-  ctx.fillRect(px, py, tilePx, tilePx);
+  ctx.fillRect(px, py, tilePxW, tilePxH);
 
   ctx.fillStyle = RAW_CLOTH_GRAIN;
   const step = Math.max(2, scale * 2);
   const grainW = Math.max(1, scale);
   const grainH = Math.max(1, Math.floor(scale * 0.6));
-  for (let gy = 0; gy < tilePx; gy += step) {
-    for (let gx = gy % (step * 2) === 0 ? 0 : scale; gx < tilePx; gx += step * 2) {
+  for (let gy = 0; gy < tilePxH; gy += step) {
+    for (let gx = gy % (step * 2) === 0 ? 0 : scale; gx < tilePxW; gx += step * 2) {
       ctx.fillRect(px + gx, py + gy, grainW, grainH);
     }
   }
@@ -90,7 +93,7 @@ export function renderTextileCanvas(
   options: TextileRenderOptions,
 ): void {
   const { width, height, tileCols, tileRows } = piece.dimensions;
-  const tileSize = piece.dimensions.tileSize || 10;
+  const { rows: tileH, cols: tileW } = getTileDimensions(piece);
   const scale = Math.max(1, Math.round(options.scale));
   const pixelW = width * scale;
   const pixelH = height * scale;
@@ -111,28 +114,30 @@ export function renderTextileCanvas(
     return options.solvedTiles.has(idx);
   };
 
+  const tilePxW = tileW * scale;
+  const tilePxH = tileH * scale;
+
   for (const tile of piece.tiles) {
     const isSolved = options.forceFullColor || options.solvedTiles.has(tile.index);
-    const x0 = tile.tx * tileSize;
-    const y0 = tile.ty * tileSize;
+    const x0 = tile.tx * tileW;
+    const y0 = tile.ty * tileH;
     const px = x0 * scale;
     const py = y0 * scale;
-    const tilePx = tileSize * scale;
 
     if (isSolved) {
-      drawColorTilePixels(ctx, piece.colorGrid, palette, x0, y0, px, py, tileSize, scale, {
+      drawColorTilePixels(ctx, piece.colorGrid, palette, x0, y0, px, py, tileW, tileH, scale, {
         transparentCutout: Boolean(options.transparentCutout),
       });
     } else {
       // Unsolved tile: warm raw unbleached cloth with subtle woven weave grain
-      drawRawClothTile(ctx, px, py, tilePx, scale);
+      drawRawClothTile(ctx, px, py, tilePxW, tilePxH, scale);
 
       // Quiet slate corner stitch mark if the player has a saved draft here
       if (options.draftTiles?.has(tile.index)) {
         const dot = Math.max(3, Math.round(scale * 1.6));
         const pad = Math.max(2, Math.round(scale * 0.9));
         ctx.fillStyle = DRAFT_MARKER;
-        ctx.fillRect(px + tilePx - dot - pad, py + pad, dot, dot);
+        ctx.fillRect(px + tilePxW - dot - pad, py + pad, dot, dot);
       }
     }
   }
@@ -147,22 +152,21 @@ export function renderTextileCanvas(
     for (let ty = 0; ty < tileRows; ty++) {
       for (let tx = 0; tx < tileCols; tx++) {
         const thisSolved = solvedLookup(tx, ty);
-        const px = tx * tileSize * scale;
-        const py = ty * tileSize * scale;
-        const tilePx = tileSize * scale;
+        const px = tx * tilePxW;
+        const py = ty * tilePxH;
 
         // Right seam if either side is unsolved
         if (tx + 1 < tileCols && (!thisSolved || !solvedLookup(tx + 1, ty))) {
           ctx.beginPath();
-          ctx.moveTo(px + tilePx - 0.5, py);
-          ctx.lineTo(px + tilePx - 0.5, py + tilePx);
+          ctx.moveTo(px + tilePxW - 0.5, py);
+          ctx.lineTo(px + tilePxW - 0.5, py + tilePxH);
           ctx.stroke();
         }
         // Bottom seam if either side is unsolved
         if (ty + 1 < tileRows && (!thisSolved || !solvedLookup(tx, ty + 1))) {
           ctx.beginPath();
-          ctx.moveTo(px, py + tilePx - 0.5);
-          ctx.lineTo(px + tilePx, py + tilePx - 0.5);
+          ctx.moveTo(px, py + tilePxH - 0.5);
+          ctx.lineTo(px + tilePxW, py + tilePxH - 0.5);
           ctx.stroke();
         }
       }
@@ -177,16 +181,15 @@ export function renderTextileCanvas(
   ) {
     const recTile = piece.tiles[options.recommendedTile];
     if (recTile) {
-      const px = recTile.tx * tileSize * scale;
-      const py = recTile.ty * tileSize * scale;
-      const tilePx = tileSize * scale;
+      const px = recTile.tx * tilePxW;
+      const py = recTile.ty * tilePxH;
 
       ctx.fillStyle = 'rgba(212, 158, 70, 0.14)';
-      ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+      ctx.fillRect(px + 1, py + 1, tilePxW - 2, tilePxH - 2);
 
       ctx.strokeStyle = 'rgba(168, 60, 44, 0.72)';
       ctx.lineWidth = Math.max(1.5, Math.round(scale * 0.32));
-      const leg = Math.max(6, Math.round(tilePx * 0.24));
+      const leg = Math.max(6, Math.round(Math.min(tilePxW, tilePxH) * 0.24));
       const pad = 2;
       ctx.beginPath();
       // Top-left corner bracket
@@ -194,17 +197,17 @@ export function renderTextileCanvas(
       ctx.lineTo(px + pad, py + pad);
       ctx.lineTo(px + pad + leg, py + pad);
       // Top-right corner bracket
-      ctx.moveTo(px + tilePx - pad - leg, py + pad);
-      ctx.lineTo(px + tilePx - pad, py + pad);
-      ctx.lineTo(px + tilePx - pad, py + pad + leg);
+      ctx.moveTo(px + tilePxW - pad - leg, py + pad);
+      ctx.lineTo(px + tilePxW - pad, py + pad);
+      ctx.lineTo(px + tilePxW - pad, py + pad + leg);
       // Bottom-left corner bracket
-      ctx.moveTo(px + pad, py + tilePx - pad - leg);
-      ctx.lineTo(px + pad, py + tilePx - pad);
-      ctx.lineTo(px + pad + leg, py + tilePx - pad);
+      ctx.moveTo(px + pad, py + tilePxH - pad - leg);
+      ctx.lineTo(px + pad, py + tilePxH - pad);
+      ctx.lineTo(px + pad + leg, py + tilePxH - pad);
       // Bottom-right corner bracket
-      ctx.moveTo(px + tilePx - pad - leg, py + tilePx - pad);
-      ctx.lineTo(px + tilePx - pad, py + tilePx - pad);
-      ctx.lineTo(px + tilePx - pad, py + tilePx - pad - leg);
+      ctx.moveTo(px + tilePxW - pad - leg, py + tilePxH - pad);
+      ctx.lineTo(px + tilePxW - pad, py + tilePxH - pad);
+      ctx.lineTo(px + tilePxW - pad, py + tilePxH - pad - leg);
       ctx.stroke();
     }
   }
@@ -214,17 +217,16 @@ export function renderTextileCanvas(
     for (const tileIdx of options.highlightedTiles) {
       const tile = piece.tiles[tileIdx];
       if (!tile) continue;
-      const px = tile.tx * tileSize * scale;
-      const py = tile.ty * tileSize * scale;
-      const tilePx = tileSize * scale;
+      const px = tile.tx * tilePxW;
+      const py = tile.ty * tilePxH;
 
       ctx.strokeStyle = STORY_OUTLINE;
       ctx.lineWidth = Math.max(2, Math.round(scale * 0.45));
-      ctx.strokeRect(px + 1.5, py + 1.5, tilePx - 3, tilePx - 3);
+      ctx.strokeRect(px + 1.5, py + 1.5, tilePxW - 3, tilePxH - 3);
 
       ctx.strokeStyle = STORY_INNER;
       ctx.lineWidth = 1;
-      ctx.strokeRect(px + 3.5, py + 3.5, tilePx - 7, tilePx - 7);
+      ctx.strokeRect(px + 3.5, py + 3.5, tilePxW - 7, tilePxH - 7);
     }
   }
 }
@@ -236,27 +238,29 @@ export function renderTileColorCanvas(
   palette: PaletteData,
   scale: number,
 ): void {
-  const tileSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
+  const { rows: tileH, cols: tileW } = getTileDimensions(piece, tile);
   const s = Math.max(1, Math.round(scale));
-  const size = tileSize * s;
-  if (canvas.width !== size || canvas.height !== size) {
-    canvas.width = size;
-    canvas.height = size;
+  const w = tileW * s;
+  const h = tileH * s;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
   }
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, size, size);
+  ctx.clearRect(0, 0, w, h);
 
   drawColorTilePixels(
     ctx,
     piece.colorGrid,
     palette,
-    tile.tx * tileSize,
-    tile.ty * tileSize,
+    tile.tx * tileW,
+    tile.ty * tileH,
     0,
     0,
-    tileSize,
+    tileW,
+    tileH,
     s,
     { transparentCutout: false },
   );
@@ -289,9 +293,9 @@ export function renderStoryCropCanvas(
   }
 
   const tileCols = piece.dimensions.tileCols;
-  const tileSize = piece.dimensions.tileSize || 10;
-  const cropW = (maxTx - minTx + 1) * tileSize;
-  const cropH = (maxTy - minTy + 1) * tileSize;
+  const { rows: tileH, cols: tileW } = getTileDimensions(piece);
+  const cropW = (maxTx - minTx + 1) * tileW;
+  const cropH = (maxTy - minTy + 1) * tileH;
   const scale = Math.max(2, Math.floor(maxDisplayPx / Math.max(cropW, cropH)));
 
   canvas.width = cropW * scale;
@@ -304,29 +308,32 @@ export function renderStoryCropCanvas(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+  const tilePxW = tileW * scale;
+  const tilePxH = tileH * scale;
+
   // Render tile-by-tile so unsolved intermediate tiles in disjoint bounding boxes never spoil art
   for (let ty = minTy; ty <= maxTy; ty++) {
     for (let tx = minTx; tx <= maxTx; tx++) {
       const tileIdx = ty * tileCols + tx;
-      const localPxX = (tx - minTx) * tileSize * scale;
-      const localPxY = (ty - minTy) * tileSize * scale;
-      const tilePx = tileSize * scale;
+      const localPxX = (tx - minTx) * tilePxW;
+      const localPxY = (ty - minTy) * tilePxH;
 
       if (allowedSet.has(tileIdx)) {
         drawColorTilePixels(
           ctx,
           piece.colorGrid,
           palette,
-          tx * tileSize,
-          ty * tileSize,
+          tx * tileW,
+          ty * tileH,
           localPxX,
           localPxY,
-          tileSize,
+          tileW,
+          tileH,
           scale,
           { transparentCutout: false, woolGrain: true },
         );
       } else {
-        drawRawClothTile(ctx, localPxX, localPxY, tilePx, scale);
+        drawRawClothTile(ctx, localPxX, localPxY, tilePxW, tilePxH, scale);
       }
     }
   }

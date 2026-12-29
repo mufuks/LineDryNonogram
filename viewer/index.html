@@ -871,8 +871,8 @@
       }
     }
 
-    // Play-tester state for active N×N tile
-    let playGrid = makePlayGrid(10);
+    // Play-tester state for active W×H tile
+    let playGrid = makePlayGrid(10, 10);
     let playTool = "fill"; // "fill" | "cross"
     let playUndo = [];
     let playSolved = false;
@@ -885,12 +885,15 @@
       return bi[lang] || bi.tr || bi.en || "";
     }
 
-    function tileSizeOf(piece) {
-      return (piece && piece.dimensions && piece.dimensions.tileSize) || 10;
+    function tileDimsOf(piece, tile) {
+      const fallback = (piece && piece.dimensions && piece.dimensions.tileSize) || 10;
+      const cols = (piece && piece.dimensions && piece.dimensions.tileWidth) || (tile && tile.colClues && tile.colClues.length) || fallback;
+      const rows = (piece && piece.dimensions && piece.dimensions.tileHeight) || (tile && tile.rowClues && tile.rowClues.length) || fallback;
+      return { rows, cols };
     }
 
-    function makePlayGrid(n) {
-      return Array.from({ length: n }, () => Array(n).fill(0));
+    function makePlayGrid(rows, cols = rows) {
+      return Array.from({ length: rows }, () => Array(cols).fill(0));
     }
 
     function visiblePieces() {
@@ -938,13 +941,13 @@
     }
 
     function getTargetTileBits(piece, tile) {
-      const n = tileSizeOf(piece);
-      const x0 = tile.tx * n;
-      const y0 = tile.ty * n;
+      const { rows, cols } = tileDimsOf(piece, tile);
+      const x0 = tile.tx * cols;
+      const y0 = tile.ty * rows;
       const bits = [];
-      for (let r = 0; r < n; r++) {
+      for (let r = 0; r < rows; r++) {
         const row = [];
-        for (let c = 0; c < n; c++) {
+        for (let c = 0; c < cols; c++) {
           row.push(piece.solveMask[y0 + r][x0 + c] === "1" ? 1 : 0);
         }
         bits.push(row);
@@ -953,10 +956,10 @@
     }
 
     function checkPlaySolved(piece, tile) {
-      const n = tileSizeOf(piece);
+      const { rows, cols } = tileDimsOf(piece, tile);
       const target = getTargetTileBits(piece, tile);
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
           const filled = playGrid[r][c] === 1 ? 1 : 0;
           if (filled !== target[r][c]) return false;
         }
@@ -965,8 +968,8 @@
     }
 
     function resetPlayTester() {
-      const n = tileSizeOf(activePiece());
-      playGrid = makePlayGrid(n);
+      const { rows, cols } = tileDimsOf(activePiece(), activeTile());
+      playGrid = makePlayGrid(rows, cols);
       playUndo = [];
       playSolved = false;
       isPointerDown = false;
@@ -1016,14 +1019,15 @@
     }
 
     function drawSingleTileCanvas(canvas, piece, tile, isColor) {
-      const n = tileSizeOf(piece);
+      const { rows, cols } = tileDimsOf(piece, tile);
       const ctx = canvas.getContext("2d");
-      const scale = canvas.width / n;
-      const x0 = tile.tx * n;
-      const y0 = tile.ty * n;
+      const scaleX = canvas.width / cols;
+      const scaleY = canvas.height / rows;
+      const x0 = tile.tx * cols;
+      const y0 = tile.ty * rows;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
           const ch = piece.colorGrid[y0 + r][x0 + c];
           const bit = piece.solveMask[y0 + r][x0 + c] === "1";
           if (ch === "X") {
@@ -1033,7 +1037,7 @@
           } else {
             ctx.fillStyle = bit ? mono.filled : mono.empty;
           }
-          ctx.fillRect(c * scale, r * scale, scale, scale);
+          ctx.fillRect(c * scaleX, r * scaleY, scaleX, scaleY);
         }
       }
     }
@@ -1043,11 +1047,7 @@
       const isMem = p.kind === "memory";
       const isSec = p.kind === "secret";
       const numLabel = isSec ? `✦ #${p.orderIndex}` : `#${p.orderIndex}`;
-      const tagLabel = isSec
-        ? `${p.dimensions.width}×${p.dimensions.height}`
-        : isMem
-          ? "10×10"
-          : `${p.dimensions.width}×${p.dimensions.height}`;
+      const tagLabel = `${p.dimensions.width}×${p.dimensions.height}`;
       const tagCls = isSec ? "list-tag secret" : isMem ? "list-tag" : "list-tag giant";
       const itemCls = ["list-item"];
       if (isAct) itemCls.push("active");
@@ -1134,14 +1134,15 @@
     function renderStage() {
       const p = activePiece();
       const rinsedArr = rinsedByPiece[p.id];
-      const n = tileSizeOf(p);
+      const { rows: th, cols: tw } = tileDimsOf(p, p.tiles[0]);
       const w = p.dimensions.width;
       const h = p.dimensions.height;
       const cols = p.dimensions.tileCols;
       const rows = p.dimensions.tileRows;
       const doneCount = rinsedArr.filter(Boolean).length;
 
-      const scale = w <= 10 ? 22 : (w <= 15 ? 16 : (w >= 60 ? 6 : (w >= 50 ? 6 : 7)));
+      const maxDim = Math.max(w, h);
+      const scale = maxDim <= 10 ? 22 : (maxDim <= 15 ? 16 : (maxDim >= 60 ? 6 : (maxDim >= 50 ? 6 : 7)));
       const canvas = document.getElementById("carpet-canvas");
       canvas.width = w * scale;
       canvas.height = h * scale;
@@ -1155,10 +1156,10 @@
 
       for (const tile of p.tiles) {
         const isColor = viewMode === "full" ? true : (viewMode === "mono" ? false : rinsedArr[tile.index]);
-        const x0 = tile.tx * n;
-        const y0 = tile.ty * n;
-        for (let r = 0; r < n; r++) {
-          for (let c = 0; c < n; c++) {
+        const x0 = tile.tx * tw;
+        const y0 = tile.ty * th;
+        for (let r = 0; r < th; r++) {
+          for (let c = 0; c < tw; c++) {
             const ch = p.colorGrid[y0 + r][x0 + c];
             const bit = p.solveMask[y0 + r][x0 + c] === "1";
             if (ch === "X") {
@@ -1174,7 +1175,7 @@
         if (!isSeamless && p.tiles.length > 1) {
           ctx.strokeStyle = isColor ? "rgba(244,237,224,0.24)" : "rgba(35,38,41,0.32)";
           ctx.lineWidth = 1;
-          ctx.strokeRect(x0 * scale + 0.5, y0 * scale + 0.5, n * scale - 1, n * scale - 1);
+          ctx.strokeRect(x0 * scale + 0.5, y0 * scale + 0.5, tw * scale - 1, th * scale - 1);
         }
       }
 
@@ -1223,10 +1224,11 @@
       });
 
       // Text & Controls State
+      const dimLabel = `${tw}×${th}`;
       const kindLabel = p.kind === "secret"
-        ? `✦ BALKON SIRRI #${p.orderIndex} · ${n}×${n} (1 kare · parapet slot ${p.slotPosition})`
+        ? `✦ BALKON SIRRI #${p.orderIndex} · ${dimLabel} (1 kare · parapet slot ${p.slotPosition})`
         : p.kind === "memory"
-          ? `ARA HATIRA #${p.orderIndex} · 10×10 (1 kare)`
+          ? `ARA HATIRA #${p.orderIndex} · ${dimLabel} (1 kare)`
           : `#${p.orderIndex} · ${w}×${h} (${cols}×${rows} = ${p.tiles.length} kare · ${(w * h).toLocaleString("tr-TR")} ilmek)`;
       document.getElementById("piece-kicker").textContent = `${kindLabel} · ${doneCount}/${p.tiles.length} durulandı`;
       document.getElementById("piece-title").textContent = pickText(p.title);
@@ -1239,9 +1241,9 @@
 
       document.getElementById("carpet-hint").textContent =
         p.kind === "secret"
-          ? `${n}×${n} gizli balkon hatırası (5|5|5 bölünmüş) — sağdan “Oyna (${n}×${n})” sekmesine geçip doğrudan test edebilirsin.`
+          ? `${dimLabel} gizli balkon hatırası (5|5|5 bölünmüş) — sağdan “Oyna (${dimLabel})” sekmesine geçip doğrudan test edebilirsin.`
           : p.tiles.length === 1
-            ? "10×10 tek karelik ara hatıra — sağdan “Oyna (10×10)” sekmesine geçip doğrudan çözebilirsin."
+            ? `${dimLabel} tek karelik ara hatıra — sağdan “Oyna (${dimLabel})” sekmesine geçip doğrudan çözebilirsin.`
             : viewMode === "mono"
               ? "Siyah çözüm görünümü: herhangi bir 10×10 kareye tıkla, sağda sayı ipuçlarını gör ya da oyna."
               : viewMode === "full"
@@ -1258,20 +1260,22 @@
       return (idx + 1) % 5 === 0 && idx < n - 1;
     }
 
-    // Render Right Panel: Inspect or Play N×N (10×10 or 15×15)
+    // Render Right Panel: Inspect or Play W×H (10×10, 10×15, 15×10, or 15×15)
     function renderRightPanel() {
       const p = activePiece();
       const tile = activeTile();
-      const n = tileSizeOf(p);
-      const cellPx = n >= 15 ? 19 : 24;
-      const clueGutterPx = n >= 15 ? 64 : 60;
+      const { rows, cols } = tileDimsOf(p, tile);
+      const maxDim = Math.max(rows, cols);
+      const dimLabel = `${cols}×${rows}`;
+      const cellPx = cols >= 15 ? 19 : (rows >= 15 ? 22 : 24);
+      const clueGutterPx = cols >= 15 ? 64 : 60;
       const targetBits = getTargetTileBits(p, tile);
 
-      document.getElementById("btn-panel-play").textContent = `Oyna (${n}×${n})`;
+      document.getElementById("btn-panel-play").textContent = `Oyna (${dimLabel})`;
       document.getElementById("tile-kicker").textContent =
         p.tiles.length === 1
-          ? `Tek ${n}×${n} Bulmaca`
-          : `Seçili ${n}×${n} Kare · #${tile.index + 1}/${p.tiles.length}`;
+          ? `Tek ${dimLabel} Bulmaca`
+          : `Seçili ${dimLabel} Kare · #${tile.index + 1}/${p.tiles.length}`;
       document.getElementById("tile-title").textContent =
         `Kare (${tile.tx + 1}, ${tile.ty + 1})${tile.isStoryTile ? " · Hikâye İzi" : ""}`;
 
@@ -1281,39 +1285,41 @@
 
       document.getElementById("tile-badges").innerHTML = `
         <span class="badge"><span class="badge-dot"></span> Tahminsiz Doğrulandı (line_logic)</span>
-        <span class="badge">%${tile.fillPercent} siyah · ${n}×${n}</span>
+        <span class="badge">%${tile.fillPercent} siyah · ${dimLabel}</span>
       `;
 
       const well = document.getElementById("nono-well");
       const footer = document.getElementById("panel-footer");
 
       if (panelMode === "inspect") {
-        let html = `<div class="nono-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${n}, ${cellPx}px);"><div></div>`;
+        let html = `<div class="nono-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${cols}, ${cellPx}px);"><div></div>`;
         for (const cl of tile.colClues) {
           html += `<div class="clue-col">${cl.map((num) => `<span>${num}</span>`).join("")}</div>`;
         }
-        for (let r = 0; r < n; r++) {
+        for (let r = 0; r < rows; r++) {
           html += `<div class="clue-row">${tile.rowClues[r].map((num) => `<span>${num}</span>`).join("")}</div>`;
-          for (let c = 0; c < n; c++) {
+          for (let c = 0; c < cols; c++) {
             const cls = ["nono-cell", targetBits[r][c] ? "preview-filled" : "preview-empty"];
-            if (isDividerIdx(c, n)) cls.push("sep-right");
-            if (isDividerIdx(r, n)) cls.push("sep-bottom");
+            if (isDividerIdx(c, cols)) cls.push("sep-right");
+            if (isDividerIdx(r, rows)) cls.push("sep-bottom");
             html += `<div class="${cls.join(" ")}"></div>`;
           }
         }
         html += `</div>`;
         well.innerHTML = html;
 
-        const cmpCanvasPx = n >= 15 ? n * 7 : n * 8;
+        const cmpScale = maxDim >= 15 ? 7 : 8;
+        const cmpW = cols * cmpScale;
+        const cmpH = rows * cmpScale;
         footer.innerHTML = `
           <div class="compare-row" style="margin-bottom:12px;">
             <div class="compare-box">
-              <span>Siyah Çözüm (${n}×${n})</span>
-              <canvas id="cmp-mono" width="${cmpCanvasPx}" height="${cmpCanvasPx}" class="pixel-canvas" style="width:${cmpCanvasPx}px;height:${cmpCanvasPx}px;border-radius:4px;border:1px solid var(--border);"></canvas>
+              <span>Siyah Çözüm (${dimLabel})</span>
+              <canvas id="cmp-mono" width="${cmpW}" height="${cmpH}" class="pixel-canvas" style="width:${cmpW}px;height:${cmpH}px;border-radius:4px;border:1px solid var(--border);"></canvas>
             </div>
             <div class="compare-box">
               <span>Durulanmış Yün</span>
-              <canvas id="cmp-color" width="${cmpCanvasPx}" height="${cmpCanvasPx}" class="pixel-canvas" style="width:${cmpCanvasPx}px;height:${cmpCanvasPx}px;border-radius:4px;border:1px solid var(--border);"></canvas>
+              <canvas id="cmp-color" width="${cmpW}" height="${cmpH}" class="pixel-canvas" style="width:${cmpW}px;height:${cmpH}px;border-radius:4px;border:1px solid var(--border);"></canvas>
             </div>
           </div>
           <div class="btn-row">
@@ -1361,31 +1367,33 @@
           renderRightPanel();
         });
       } else {
-        // PLAY MODE — Authoring Sandbox (permissive freeform 10×10 or 15×15 tester, no 3-lives/ad gates)
+        // PLAY MODE — Authoring Sandbox (permissive freeform W×H tester, no 3-lives/ad gates)
         if (playSolved) {
-          const vPx = n * 16;
+          const vScale = maxDim >= 15 ? 14 : 16;
+          const vW = cols * vScale;
+          const vH = rows * vScale;
           well.innerHTML = `
             <div class="victory-banner">
-              <canvas id="victory-canvas" width="${vPx}" height="${vPx}" class="pixel-canvas rinse-bloom" style="width:${vPx}px;height:${vPx}px;border-radius:6px;box-shadow:0 8px 20px rgba(30,36,43,0.16);"></canvas>
+              <canvas id="victory-canvas" width="${vW}" height="${vH}" class="pixel-canvas rinse-bloom" style="width:${vW}px;height:${vH}px;border-radius:6px;box-shadow:0 8px 20px rgba(30,36,43,0.16);"></canvas>
               <p class="victory-title">${p.kind === "secret" ? "Balkon sırrı durulandı!" : "Kare durulandı ve büyük kumaşa yerleşti."}</p>
             </div>
           `;
           drawSingleTileCanvas(document.getElementById("victory-canvas"), p, tile, true);
         } else {
-          let html = `<div class="nono-grid" id="play-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${n}, ${cellPx}px);"><div></div>`;
-          for (let c = 0; c < n; c++) {
+          let html = `<div class="nono-grid" id="play-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${cols}, ${cellPx}px);"><div></div>`;
+          for (let c = 0; c < cols; c++) {
             const done = isPlayLineDone(playGrid.map((row) => row[c]), tile.colClues[c]);
             html += `<div class="clue-col ${done ? "clue-done" : ""}" data-clue-col="${c}">${tile.colClues[c].map((num) => `<span>${num}</span>`).join("")}</div>`;
           }
-          for (let r = 0; r < n; r++) {
+          for (let r = 0; r < rows; r++) {
             const done = isPlayLineDone(playGrid[r], tile.rowClues[r]);
             html += `<div class="clue-row ${done ? "clue-done" : ""}" data-clue-row="${r}">${tile.rowClues[r].map((num) => `<span>${num}</span>`).join("")}</div>`;
-            for (let c = 0; c < n; c++) {
+            for (let c = 0; c < cols; c++) {
               const val = playGrid[r][c];
               const cls = ["nono-cell"];
               if (val === 1) cls.push("filled");
-              if (isDividerIdx(c, n)) cls.push("sep-right");
-              if (isDividerIdx(r, n)) cls.push("sep-bottom");
+              if (isDividerIdx(c, cols)) cls.push("sep-right");
+              if (isDividerIdx(r, rows)) cls.push("sep-bottom");
               html += `<button class="${cls.join(" ")}" data-r="${r}" data-c="${c}">${val === 2 ? "×" : ""}</button>`;
             }
           }

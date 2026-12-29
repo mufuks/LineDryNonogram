@@ -49,7 +49,7 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   │   ├── quilt_05.py                                                   # 60x60 Grand Patchwork Quilt (36 tiles)
 │   │   ├── caput_kilim_09.py                                             # 40x70 Balcony Rag Kilim + Karo Cini Mosaic Floor (28 tiles)
 │   │   ├── family_carpet_06.py                                           # 50x70 Upstairs Parlor Carpet — Finale (35 tiles)
-│   │   ├── memories.py                                                   # Nineteen 10x10 standalone figured memories (mem-01..19)
+│   │   ├── memories.py                                                   # Nineteen standalone figured memories (14 × 10x10 + late 10x15, 15x10 & 15x15 finale)
 │   │   └── secrets.py                                                    # Nine 15x15 balcony parapet secrets (secret-01..09)
 │   └── tests/
 │       ├── test_palette_and_grid.py
@@ -82,7 +82,7 @@ C:\MUFUKS\Code\LineDryNonogram\
         ├── platform/ (storage.ts, haptics.ts, lifecycle.ts, rewardedAds.ts) # Capacitor Preferences/Haptics/StatusBar/Splash/AdMob behind injectable seams
         ├── render/ (colorUtils.ts, textileCanvas.ts, rinseEffect.ts, rooftopAssets.ts, rooftopCarouselPhysics.ts, rooftopScene.ts)
         ├── ui/ (router.ts, navigation.ts, overlays.ts, pieceDisplay.ts, solveLayout.ts, boardPointerController.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/{tokens,app,base,home,piece-solve,overlays}.css)
-        └── tests/                                                        # 9 Vitest suites (61 tests, incl. 276-tile + 9-secret contract, platform services, Wave 2/3 modules & R8 config)
+        └── tests/                                                        # 9 Vitest suites (63 tests, incl. 276-tile + 9-secret contract, rectangular grids, platform services & R8 config)
 ```
 
 ---
@@ -162,7 +162,7 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
 ```powershell
 Set-Location C:\MUFUKS\Code\LineDryNonogram\app
 
-# Run all 9 Vitest unit & 276-tile + 9-secret contract test suites (61 tests)
+# Run all 9 Vitest unit & 276-tile + 9-secret contract test suites (63 tests)
 npm test
 
 # Strict TypeScript check + production build (dist/portfolio + dist/sw.js)

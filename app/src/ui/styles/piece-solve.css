@@ -544,9 +544,9 @@
 }
 
 .clue-row.ultra-dense {
-  gap: 2px;
-  padding-right: 3.5px;
-  font-size: 9.8px;
+  gap: 3px;
+  padding-right: 4px;
+  font-size: 10px;
 }
 
 .clue-done {

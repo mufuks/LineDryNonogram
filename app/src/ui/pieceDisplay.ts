@@ -1,3 +1,4 @@
+import { formatGridDims } from '../engine/nonogram';
 import {
   getMemoryOrdinal,
   getPieceAccessState,
@@ -61,9 +62,10 @@ export function getDisplayMetadata(
 
   // Unlocked & in-progress
   if (entry.kind === 'memory') {
+    const dims = formatGridDims(entry.dimensions.width, entry.dimensions.height);
     return {
       title: t(lang, 'unsolvedMemoryTitle', { ordinal: getMemoryOrdinal(manifest, entry.id) }),
-      subtitle: t(lang, 'unsolvedMemorySubtitle'),
+      subtitle: t(lang, 'unsolvedMemorySubtitle', { dims }),
       showRealArtwork: false,
       showHemTicket: false,
     };

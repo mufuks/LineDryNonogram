@@ -186,7 +186,7 @@ export class RooftopAssetStore {
   private readonly secretSprites = new Map<string, HTMLImageElement>();
   private readonly secretSilhouettes = new Map<string, HTMLCanvasElement>();
   private readonly thumbCache = new Map<string, SlotVisualCache>();
-  private unsolvedClothCache: { focused: HTMLCanvasElement; normal: HTMLCanvasElement } | null = null;
+  private readonly unsolvedClothCache = new Map<string, HTMLCanvasElement>();
   private cloudPuffSprite: HTMLCanvasElement | null = null;
   private moteHaloSprite: HTMLCanvasElement | null = null;
 
@@ -312,35 +312,36 @@ export class RooftopAssetStore {
     return offscreen;
   }
 
-  getUnsolvedMemoryCanvas(isFocused: boolean): HTMLCanvasElement {
-    if (!this.unsolvedClothCache) {
-      const make = (focused: boolean): HTMLCanvasElement => {
-        const size = 96;
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const g = c.getContext('2d');
-        if (g) {
-          g.fillStyle = '#f2eadb';
-          g.fillRect(0, 0, size, size);
-          g.strokeStyle = focused ? '#d49e46' : '#b8aa92';
-          g.lineWidth = focused ? 3 : 2;
-          g.strokeRect(1.5, 1.5, size - 3, size - 3);
-          g.strokeStyle = 'rgba(40, 61, 79, 0.34)';
-          g.lineWidth = 1.5;
-          g.setLineDash([4, 4]);
-          g.strokeRect(12, 12, size - 24, size - 24);
-          g.setLineDash([]);
-          g.fillStyle = '#a83c2c';
-          g.beginPath();
-          g.arc(size / 2, size / 2, 5.2, 0, Math.PI * 2);
-          g.fill();
-        }
-        return c;
-      };
-      this.unsolvedClothCache = { focused: make(true), normal: make(false) };
+  getUnsolvedMemoryCanvas(isFocused: boolean, aspect: number = 1): HTMLCanvasElement {
+    const shape = aspect > 1.1 ? 'wide' : aspect < 0.9 ? 'tall' : 'square';
+    const key = `${shape}:${isFocused ? '1' : '0'}`;
+    const cached = this.unsolvedClothCache.get(key);
+    if (cached) return cached;
+
+    const w = shape === 'wide' ? 120 : shape === 'tall' ? 80 : 96;
+    const h = shape === 'tall' ? 120 : shape === 'wide' ? 80 : 96;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    if (g) {
+      g.fillStyle = '#f2eadb';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = isFocused ? '#d49e46' : '#b8aa92';
+      g.lineWidth = isFocused ? 3 : 2;
+      g.strokeRect(1.5, 1.5, w - 3, h - 3);
+      g.strokeStyle = 'rgba(40, 61, 79, 0.34)';
+      g.lineWidth = 1.5;
+      g.setLineDash([4, 4]);
+      g.strokeRect(12, 12, w - 24, h - 24);
+      g.setLineDash([]);
+      g.fillStyle = '#a83c2c';
+      g.beginPath();
+      g.arc(w / 2, h / 2, 5.2, 0, Math.PI * 2);
+      g.fill();
     }
-    return isFocused ? this.unsolvedClothCache.focused : this.unsolvedClothCache.normal;
+    this.unsolvedClothCache.set(key, c);
+    return c;
   }
 
   /** Pre-baked radial cloud puff (eliminates 15 CanvasGradient allocations per frame). */
@@ -396,7 +397,7 @@ export class RooftopAssetStore {
     this.secretSprites.clear();
     this.secretSilhouettes.clear();
     this.thumbCache.clear();
-    this.unsolvedClothCache = null;
+    this.unsolvedClothCache.clear();
     this.cloudPuffSprite = null;
     this.moteHaloSprite = null;
   }
