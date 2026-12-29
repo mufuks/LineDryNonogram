@@ -386,4 +386,34 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     });
     expect(wrongSize.drafts[0]).toBeUndefined();
   });
+
+  it('resetAllProgress resets Season 1 pieces while preserving ad-unlocked secrets by default (SC-11)', async () => {
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const secret01 = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'secrets/secret-01.json'), 'utf-8'),
+    ) as PieceData;
+
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+    store.markTileSolved(runner01, 0, false);
+    store.unlockSecret('secret-01');
+    store.markTileSolved(secret01, 0, false);
+    await store.flush();
+
+    // Default Season 1 reset preserves ad-unlocked secret access & solved secret record
+    await store.resetAllProgress();
+    const afterSeasonReset = store.getState();
+    expect(afterSeasonReset.pieces[runner01.id]).toBeUndefined();
+    expect(afterSeasonReset.unlockedSecrets).toEqual(['secret-01']);
+    expect(afterSeasonReset.pieces['secret-01']?.completed).toBe(true);
+
+    // Explicit includeSecrets: true wipes everything except settings
+    await store.resetAllProgress({ includeSecrets: true });
+    const afterFullReset = store.getState();
+    expect(afterFullReset.pieces).toEqual({});
+    expect(afterFullReset.unlockedSecrets).toBeUndefined();
+    expect(afterFullReset.settings.language).toBe('tr');
+  });
 });

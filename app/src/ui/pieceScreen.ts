@@ -1,4 +1,4 @@
-import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
+import { findManifestEntry, getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
 import { extractDraftTileIndices } from '../state/persistence';
@@ -264,8 +264,15 @@ export class PieceScreen implements ScreenView {
     }
 
     const rec = save.pieces[piece.id];
-    const entry = this.ctx.manifest.pieces.find((p) => p.id === piece.id)!;
-    const meta = getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length);
+    const entry = findManifestEntry(this.ctx.manifest, piece.id);
+    const meta = entry
+      ? getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length)
+      : {
+          title: piece.title[lang],
+          subtitle: piece.subtitle[lang],
+          showRealArtwork: true,
+          showHemTicket: Boolean(rec?.completed),
+        };
 
     const isMemory = piece.kind === 'memory';
     const isCompleted = Boolean(rec?.completed);

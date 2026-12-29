@@ -141,8 +141,9 @@ def derive_solve_mask(
 ) -> list[str]:
     """Derive monochrome solveMask ('1'/'0') from colorGrid + dark_keys + overrides.
 
-    Cutout cells ('X') always default to '0'. Explicit overrides apply afterwards
-    so accidental cutout fills can be caught by the piece validator.
+    Cutout cells ('X') always default to '0'. Explicit overrides use canonical
+    (x, y) = (col, row) keys and apply afterwards so accidental cutout fills
+    can be caught by the piece validator.
     """
     override_map = overrides or {}
     effective_dark = dark_keys - {"X"}
@@ -156,6 +157,29 @@ def derive_solve_mask(
                 chars.append("1")
             else:
                 chars.append("0")
+        mask_rows.append("".join(chars))
+    return mask_rows
+
+
+def derive_solve_mask_from_empty(
+    color_grid: list[str],
+    empty_keys: set[str] | None = None,
+    overrides: dict[tuple[int, int], str] | None = None,
+) -> list[str]:
+    """Derive monochrome solveMask ('1'/'0') where 'X' and empty_keys map to '0'.
+
+    Uses canonical (x, y) = (col, row) override keys matching derive_solve_mask().
+    """
+    override_map = overrides or {}
+    effective_empty = {"X"} | (empty_keys or set())
+    mask_rows: list[str] = []
+    for y, row in enumerate(color_grid):
+        chars: list[str] = []
+        for x, code in enumerate(row):
+            if (x, y) in override_map:
+                chars.append(override_map[(x, y)])
+            else:
+                chars.append("0" if code in effective_empty else "1")
         mask_rows.append("".join(chars))
     return mask_rows
 

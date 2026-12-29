@@ -373,13 +373,33 @@ export class GameStore {
     await this.enqueueImmediateSave();
   }
 
-  async resetAllProgress(): Promise<void> {
+  async resetAllProgress(options?: { includeSecrets?: boolean }): Promise<void> {
     const keepSettings = this.state.settings;
+    const includeSecrets = options?.includeSecrets ?? false;
     const fresh = createDefaultSaveState(keepSettings.language);
-    this.state = {
-      ...fresh,
-      settings: keepSettings,
-    };
+    if (includeSecrets) {
+      this.state = {
+        ...fresh,
+        settings: keepSettings,
+      };
+    } else {
+      // Preserve permanently ad-unlocked balcony secrets & non-season piece records
+      const seasonPieceIds = new Set(this.manifest.pieces.map((p) => p.id));
+      const keptPieces: Record<string, PieceSaveRecord> = {};
+      for (const [id, rec] of Object.entries(this.state.pieces)) {
+        if (!seasonPieceIds.has(id)) {
+          keptPieces[id] = rec;
+        }
+      }
+      this.state = {
+        ...fresh,
+        settings: keepSettings,
+        pieces: keptPieces,
+        ...(this.state.unlockedSecrets && this.state.unlockedSecrets.length > 0
+          ? { unlockedSecrets: [...this.state.unlockedSecrets] }
+          : {}),
+      };
+    }
     this.emit();
     await this.enqueueImmediateSave();
   }

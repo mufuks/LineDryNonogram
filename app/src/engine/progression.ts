@@ -24,6 +24,16 @@ function getOrderedPieces(manifest: ManifestData): ManifestPieceEntry[] {
   return [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
 }
 
+export function findManifestEntry(
+  manifest: ManifestData,
+  pieceId: string,
+): ManifestPieceEntry | undefined {
+  return (
+    manifest.pieces.find((p) => p.id === pieceId) ??
+    manifest.secrets?.find((s) => s.id === pieceId)
+  );
+}
+
 export function computeUnlockedPieceIds(manifest: ManifestData, save: SaveStateV1): Set<string> {
   const ordered = getOrderedPieces(manifest);
   const unlocked = new Set<string>();

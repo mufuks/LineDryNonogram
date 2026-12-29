@@ -9,22 +9,47 @@ export type RewardedAdOutcome = 'rewarded' | 'dismissed' | 'unavailable';
 
 export interface RewardedAdService {
   isAvailable(): boolean;
-  isTestMode(): boolean;
   preload(): Promise<void>;
   showRewardedAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome>;
+}
+
+export interface RewardedAdBridge {
+  initialize(options: {
+    initializeForTesting: boolean;
+    maxAdContentRating: MaxAdContentRating;
+  }): Promise<void>;
+  prepareRewardVideoAd(options: {
+    adId: string;
+    isTesting: boolean;
+    npa: boolean;
+    immersiveMode: boolean;
+  }): Promise<unknown>;
+  showRewardVideoAd(): Promise<unknown>;
+  addListener(
+    eventName: RewardAdPluginEvents,
+    listenerFunc: () => void,
+  ): Promise<PluginListenerHandle>;
+}
+
+export interface RewardedAdEnv {
+  isNative?: boolean;
+  platform?: string;
+  isDev?: boolean;
+  adMob?: RewardedAdBridge;
+  androidAdId?: string;
+  iosAdId?: string;
+  safetyTimeoutMs?: number;
 }
 
 // Google's official public test Rewarded Ad Unit IDs (safe for development / test APKs)
 const GOOGLE_TEST_REWARDED_ANDROID = 'ca-app-pub-3940256099942544/5224354917';
 const GOOGLE_TEST_REWARDED_IOS = 'ca-app-pub-3940256099942544/1712485313';
 
-function resolveAdConfig(): { adId: string; isTesting: boolean } {
-  const platform = Capacitor.getPlatform();
-  const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
-  const prodId =
-    platform === 'ios'
-      ? env.VITE_ADMOB_IOS_REWARDED_ID?.trim()
-      : env.VITE_ADMOB_ANDROID_REWARDED_ID?.trim();
+function resolveAdConfig(env?: RewardedAdEnv): { adId: string; isTesting: boolean } {
+  const platform = env?.platform ?? Capacitor.getPlatform();
+  const androidId = env?.androidAdId ?? import.meta.env?.VITE_ADMOB_ANDROID_REWARDED_ID;
+  const iosId = env?.iosAdId ?? import.meta.env?.VITE_ADMOB_IOS_REWARDED_ID;
+  const prodId = (platform === 'ios' ? iosId : androidId)?.trim();
 
   if (prodId) {
     return { adId: prodId, isTesting: false };
@@ -51,8 +76,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-function createNativeAdMobService(): RewardedAdService {
-  const { adId, isTesting } = resolveAdConfig();
+function createNativeAdMobService(env?: RewardedAdEnv): RewardedAdService {
+  const { adId, isTesting } = resolveAdConfig(env);
+  const adMob: RewardedAdBridge = env?.adMob ?? (AdMob as unknown as RewardedAdBridge);
+  const safetyTimeoutMs = env?.safetyTimeoutMs ?? 90000;
   let initialized = false;
   let initPromise: Promise<boolean> | null = null;
   let prepared = false;
@@ -65,7 +92,7 @@ function createNativeAdMobService(): RewardedAdService {
     initPromise = (async () => {
       try {
         await withTimeout(
-          AdMob.initialize({
+          adMob.initialize({
             initializeForTesting: isTesting,
             maxAdContentRating: MaxAdContentRating.General,
           }),
@@ -92,7 +119,7 @@ function createNativeAdMobService(): RewardedAdService {
       if (!ok) return false;
       try {
         await withTimeout(
-          AdMob.prepareRewardVideoAd({
+          adMob.prepareRewardVideoAd({
             adId,
             isTesting,
             npa: true,
@@ -117,7 +144,6 @@ function createNativeAdMobService(): RewardedAdService {
 
   return {
     isAvailable: () => true,
-    isTestMode: () => isTesting,
     async preload(): Promise<void> {
       await ensurePrepared();
     },
@@ -135,7 +161,10 @@ function createNativeAdMobService(): RewardedAdService {
           let settled = false;
           let earned = false;
           const handles: PluginListenerHandle[] = [];
-          const safetyTimer = setTimeout(() => finish(earned ? 'rewarded' : 'unavailable'), 90000);
+          const safetyTimer = setTimeout(
+            () => finish(earned ? 'rewarded' : 'unavailable'),
+            safetyTimeoutMs,
+          );
 
           const cleanup = () => {
             clearTimeout(safetyTimer);
@@ -149,8 +178,10 @@ function createNativeAdMobService(): RewardedAdService {
             if (settled) return;
             settled = true;
             cleanup();
-            // Warm the next rewarded ad quietly in the background
-            void ensurePrepared();
+            // Warm the next rewarded ad quietly only when showing succeeded (avoid immediate retry loops when offline/unavailable)
+            if (outcome !== 'unavailable') {
+              void ensurePrepared();
+            }
             resolve(outcome);
           };
 
@@ -169,28 +200,28 @@ function createNativeAdMobService(): RewardedAdService {
           void (async () => {
             try {
               const ok1 = await registerListener(
-                AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+                adMob.addListener(RewardAdPluginEvents.Rewarded, () => {
                   earned = true;
                 }),
               );
               if (!ok1) return;
 
               const ok2 = await registerListener(
-                AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+                adMob.addListener(RewardAdPluginEvents.Dismissed, () => {
                   finish(earned ? 'rewarded' : 'dismissed');
                 }),
               );
               if (!ok2) return;
 
               const ok3 = await registerListener(
-                AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
+                adMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
                   finish('unavailable');
                 }),
               );
               if (!ok3) return;
 
               // Note: on Android, showRewardVideoAd() only resolves on reward; Dismissed settles early closes!
-              AdMob.showRewardVideoAd().then(
+              adMob.showRewardVideoAd().then(
                 () => {
                   earned = true;
                 },
@@ -217,7 +248,6 @@ function createDevWebPreviewAdService(): RewardedAdService {
   let activeShowPromise: Promise<RewardedAdOutcome> | null = null;
   return {
     isAvailable: () => true,
-    isTestMode: () => true,
     async preload(): Promise<void> {
       // No-op in local web preview
     },
@@ -238,17 +268,17 @@ function createDevWebPreviewAdService(): RewardedAdService {
   };
 }
 
-export function createRewardedAdService(): RewardedAdService {
-  if (Capacitor.isNativePlatform()) {
-    return createNativeAdMobService();
+export function createRewardedAdService(env?: RewardedAdEnv): RewardedAdService {
+  const isNative = env?.isNative ?? Capacitor.isNativePlatform();
+  if (isNative) {
+    return createNativeAdMobService(env);
   }
-  const isDev = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+  const isDev = env?.isDev ?? Boolean(import.meta.env?.DEV);
   if (isDev) {
     return createDevWebPreviewAdService();
   }
   return {
     isAvailable: () => false,
-    isTestMode: () => false,
     async preload(): Promise<void> {},
     async showRewardedAd(): Promise<RewardedAdOutcome> {
       return 'unavailable';

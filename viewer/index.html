@@ -908,6 +908,15 @@
       return p.tiles[selectedTileIdx] || p.tiles[0];
     }
 
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     function computeLineClues(bits) {
       const out = [];
       let run = 0;
@@ -917,6 +926,15 @@
       }
       if (run > 0) out.push(run);
       return out.length ? out : [0];
+    }
+
+    function isPlayLineDone(cells, targetClue) {
+      if (targetClue.length === 1 && targetClue[0] === 0) {
+        // Match app/src/engine/nonogram.ts: [0] line only dims after every cell is crossed (2)
+        return cells.every((v) => v === 2);
+      }
+      const cur = computeLineClues(cells.map((v) => (v === 1 ? 1 : 0)));
+      return cur.join(",") === targetClue.join(",");
     }
 
     function getTargetTileBits(piece, tile) {
@@ -1045,7 +1063,7 @@
               <span class="list-num">${numLabel}</span>
               <span class="${tagCls}">${tagLabel}</span>
             </div>
-            <div class="list-name">${pickText(p.title)}</div>
+            <div class="list-name">${escapeHtml(pickText(p.title))}</div>
           </div>
         </button>
       `;
@@ -1160,7 +1178,7 @@
         }
       }
 
-      // Show matching hand-painted Nano Banana Ghibli PNG alongside 12x12 Balcony Secrets
+      // Show matching hand-painted Nano Banana Ghibli PNG alongside 15x15 Balcony Secrets
       const ghibliBox = document.getElementById("ghibli-prop-box");
       const ghibliImg = document.getElementById("ghibli-prop-img");
       const ghibliCap = document.getElementById("ghibli-prop-caption");
@@ -1216,7 +1234,7 @@
 
       const storiesEl = document.getElementById("piece-stories");
       storiesEl.innerHTML = p.storyDetails.map((sd) => `
-        <li class="story-item"><strong>${pickText(sd.label)}:</strong> ${pickText(sd.description)}</li>
+        <li class="story-item"><strong>${escapeHtml(pickText(sd.label))}:</strong> ${escapeHtml(pickText(sd.description))}</li>
       `).join("");
 
       document.getElementById("carpet-hint").textContent =
@@ -1237,7 +1255,6 @@
     }
 
     function isDividerIdx(idx, n) {
-      if (n === 12) return idx === 3 || idx === 7;
       return (idx + 1) % 5 === 0 && idx < n - 1;
     }
 
@@ -1246,8 +1263,8 @@
       const p = activePiece();
       const tile = activeTile();
       const n = tileSizeOf(p);
-      const cellPx = n >= 15 ? 19 : n === 12 ? 21 : 24;
-      const clueGutterPx = n >= 15 ? 64 : n === 12 ? 68 : 60;
+      const cellPx = n >= 15 ? 19 : 24;
+      const clueGutterPx = n >= 15 ? 64 : 60;
       const targetBits = getTargetTileBits(p, tile);
 
       document.getElementById("btn-panel-play").textContent = `Oyna (${n}×${n})`;
@@ -1344,7 +1361,7 @@
           renderRightPanel();
         });
       } else {
-        // PLAY MODE (Interactive 10×10 or 12×12 Nonogram!)
+        // PLAY MODE — Authoring Sandbox (permissive freeform 10×10 or 15×15 tester, no 3-lives/ad gates)
         if (playSolved) {
           const vPx = n * 16;
           well.innerHTML = `
@@ -1357,13 +1374,11 @@
         } else {
           let html = `<div class="nono-grid" id="play-grid" style="--cell-px:${cellPx}px; grid-template-columns: ${clueGutterPx}px repeat(${n}, ${cellPx}px);"><div></div>`;
           for (let c = 0; c < n; c++) {
-            const curCol = computeLineClues(playGrid.map((row) => (row[c] === 1 ? 1 : 0)));
-            const done = curCol.join(",") === tile.colClues[c].join(",");
+            const done = isPlayLineDone(playGrid.map((row) => row[c]), tile.colClues[c]);
             html += `<div class="clue-col ${done ? "clue-done" : ""}" data-clue-col="${c}">${tile.colClues[c].map((num) => `<span>${num}</span>`).join("")}</div>`;
           }
           for (let r = 0; r < n; r++) {
-            const curRow = computeLineClues(playGrid[r].map((v) => (v === 1 ? 1 : 0)));
-            const done = curRow.join(",") === tile.rowClues[r].join(",");
+            const done = isPlayLineDone(playGrid[r], tile.rowClues[r]);
             html += `<div class="clue-row ${done ? "clue-done" : ""}" data-clue-row="${r}">${tile.rowClues[r].map((num) => `<span>${num}</span>`).join("")}</div>`;
             for (let c = 0; c < n; c++) {
               const val = playGrid[r][c];
@@ -1387,12 +1402,10 @@
               cell.classList.toggle("filled", val === 1);
               cell.textContent = val === 2 ? "×" : "";
             }
-            const curRow = computeLineClues(playGrid[r].map((v) => (v === 1 ? 1 : 0)));
             const rowEl = playGridEl.querySelector(`[data-clue-row="${r}"]`);
-            if (rowEl) rowEl.classList.toggle("clue-done", curRow.join(",") === tile.rowClues[r].join(","));
-            const curCol = computeLineClues(playGrid.map((row) => (row[c] === 1 ? 1 : 0)));
+            if (rowEl) rowEl.classList.toggle("clue-done", isPlayLineDone(playGrid[r], tile.rowClues[r]));
             const colEl = playGridEl.querySelector(`[data-clue-col="${c}"]`);
-            if (colEl) colEl.classList.toggle("clue-done", curCol.join(",") === tile.colClues[c].join(","));
+            if (colEl) colEl.classList.toggle("clue-done", isPlayLineDone(playGrid.map((row) => row[c]), tile.colClues[c]));
           };
 
           const applyCell = (r, c, newVal) => {

@@ -2,27 +2,8 @@
 
 from __future__ import annotations
 
+from tools.grid_utils import derive_solve_mask_from_empty
 from tools.solver import PieceSpec
-
-
-def _mask_from_grid(
-    color_grid: list[str],
-    empty_codes: set[str] | None = None,
-    overrides: dict[tuple[int, int], str] | None = None,
-) -> list[str]:
-    """Derive 15x15 binary solveMask where 'X' and bright highlight codes map to '0'."""
-    empties = {"X"} | (empty_codes or set())
-    ov = overrides or {}
-    rows: list[str] = []
-    for r, row in enumerate(color_grid):
-        bits = []
-        for c, ch in enumerate(row):
-            if (r, c) in ov:
-                bits.append(ov[(r, c)])
-            else:
-                bits.append("0" if ch in empties else "1")
-        rows.append("".join(bits))
-    return rows
 
 
 def _secret_spec(
@@ -36,14 +17,8 @@ def _secret_spec(
     story_desc: dict[str, str],
     color_grid: list[str],
     empty_codes: set[str] | None = None,
-    overrides: dict[tuple[int, int], str] | None = None,
-    explicit_mask: list[str] | None = None,
 ) -> PieceSpec:
-    solve_mask = (
-        explicit_mask
-        if explicit_mask is not None
-        else _mask_from_grid(color_grid, empty_codes=empty_codes, overrides=overrides)
-    )
+    solve_mask = derive_solve_mask_from_empty(color_grid, empty_keys=empty_codes)
     return PieceSpec(
         id=piece_id,
         season=1,

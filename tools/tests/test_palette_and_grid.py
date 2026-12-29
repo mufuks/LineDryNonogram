@@ -5,6 +5,7 @@ from tools.grid_utils import (
     compute_checksum,
     compute_line_clues,
     derive_solve_mask,
+    derive_solve_mask_from_empty,
     draw_line,
     fill_rect,
     make_blank,
@@ -126,6 +127,14 @@ class TestPaletteAndGrid(unittest.TestCase):
         cg = ["BRX", "WGB"]
         mask = derive_solve_mask(cg, {"R", "W", "X"}, overrides={(2, 1): "1"})
         self.assertEqual(mask, ["010", "101"])
+
+    def test_derive_solve_mask_from_empty_uses_canonical_xy_overrides(self):
+        cg = ["BRX", "WGB"]
+        # empty_keys={'W', 'G'} plus implicit 'X'; override (x=2, y=0) -> '1', (x=0, y=1) -> '1'
+        mask = derive_solve_mask_from_empty(
+            cg, empty_keys={"W", "G"}, overrides={(2, 0): "1", (0, 1): "1"}
+        )
+        self.assertEqual(mask, ["111", "101"])
 
     def test_compute_line_clues_and_slice_tile(self):
         self.assertEqual(compute_line_clues([0, 0, 0, 0, 0]), [0])
