@@ -4,6 +4,7 @@ export type LanguagePreference = 'auto' | Language;
 
 export interface UserSettings {
   language: LanguagePreference;
+  musicEnabled: boolean;
   soundEnabled: boolean;
   breezeEnabled: boolean;
   hapticsEnabled: boolean;

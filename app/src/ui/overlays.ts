@@ -56,6 +56,14 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
 
         <div class="setting-row">
           <div class="setting-info">
+            <p class="setting-label">${escapeHtml(t(lang, 'settingMusic'))}</p>
+            <p class="setting-hint">${escapeHtml(t(lang, 'settingMusicHint'))}</p>
+          </div>
+          <button class="toggle-switch ${settings.musicEnabled ? 'on' : ''}" id="toggle-music" aria-pressed="${settings.musicEnabled}"></button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingSound'))}</p>
           </div>
           <button class="toggle-switch ${settings.soundEnabled ? 'on' : ''}" id="toggle-sound" aria-pressed="${settings.soundEnabled}"></button>
@@ -109,26 +117,42 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
       });
     });
 
+    const syncAudioSettings = () => {
+      const s = ctx.store.getState().settings;
+      ctx.audio.syncSettings({
+        soundEnabled: s.soundEnabled,
+        breezeEnabled: s.breezeEnabled,
+        musicEnabled: s.musicEnabled,
+      });
+      if (s.soundEnabled || s.musicEnabled) ctx.audio.unlock();
+    };
+
+    backdrop.querySelector('#toggle-music')?.addEventListener('click', () => {
+      const next = !ctx.store.getState().settings.musicEnabled;
+      ctx.haptics.tapLight();
+      const savePromise = ctx.store.updateSettings({ musicEnabled: next });
+      // Sync & unlock synchronously inside the click gesture for Safari / strict WebView autoplay rules
+      syncAudioSettings();
+      render();
+      void savePromise;
+    });
+
     backdrop.querySelector('#toggle-sound')?.addEventListener('click', () => {
       const next = !ctx.store.getState().settings.soundEnabled;
       ctx.haptics.tapLight();
-      void ctx.store.updateSettings({ soundEnabled: next }).then(() => {
-        const s = ctx.store.getState().settings;
-        ctx.audio.syncSettings({ soundEnabled: s.soundEnabled, breezeEnabled: s.breezeEnabled });
-        if (s.soundEnabled) ctx.audio.unlock();
-        render();
-      });
+      const savePromise = ctx.store.updateSettings({ soundEnabled: next });
+      syncAudioSettings();
+      render();
+      void savePromise;
     });
 
     backdrop.querySelector('#toggle-breeze')?.addEventListener('click', () => {
       const next = !ctx.store.getState().settings.breezeEnabled;
       ctx.haptics.tapLight();
-      void ctx.store.updateSettings({ breezeEnabled: next }).then(() => {
-        const s = ctx.store.getState().settings;
-        ctx.audio.syncSettings({ soundEnabled: s.soundEnabled, breezeEnabled: s.breezeEnabled });
-        if (s.soundEnabled) ctx.audio.unlock();
-        render();
-      });
+      const savePromise = ctx.store.updateSettings({ breezeEnabled: next });
+      syncAudioSettings();
+      render();
+      void savePromise;
     });
 
     backdrop.querySelector('#toggle-haptics')?.addEventListener('click', () => {

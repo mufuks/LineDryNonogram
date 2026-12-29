@@ -1,10 +1,17 @@
 import type { UserSettings } from '../types/save';
 import type { AudioEngine } from './audioEngine';
+import {
+  GenerativeMusicBackend,
+  type MusicBackend,
+  type MusicScene,
+} from './musicEngine';
 
 export interface ProceduralAudioOptions {
   soundEnabled: boolean;
   breezeEnabled: boolean;
+  musicEnabled?: boolean;
   createContext?: () => AudioContext | null;
+  musicBackend?: MusicBackend;
 }
 
 interface BreezeNodes {
@@ -44,52 +51,77 @@ function attachCleanup(node: OscillatorNode | AudioBufferSourceNode, nodes: Audi
 
 export class ProceduralAudioEngine implements AudioEngine {
   private readonly createContext: () => AudioContext | null;
+  private readonly music: MusicBackend;
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private breeze: BreezeNodes | null = null;
   private soundEnabled: boolean;
   private breezeEnabled: boolean;
+  private musicEnabled: boolean;
+  private scene: MusicScene = 'rooftop';
   private paused = false;
   private disposed = false;
 
   constructor(options: ProceduralAudioOptions) {
     this.soundEnabled = options.soundEnabled;
     this.breezeEnabled = options.breezeEnabled;
+    this.musicEnabled = options.musicEnabled ?? true;
     this.createContext = options.createContext ?? defaultCreateContext;
+    this.music = options.musicBackend ?? new GenerativeMusicBackend();
+  }
+
+  private anyAudioEnabled(): boolean {
+    return this.soundEnabled || this.musicEnabled;
+  }
+
+  private isResumable(ctx: AudioContext): boolean {
+    const state = ctx.state as string;
+    return state === 'suspended' || state === 'interrupted';
   }
 
   unlock(): void {
-    if (this.disposed || !this.soundEnabled) return;
+    if (this.disposed || !this.anyAudioEnabled()) return;
     if (!this.ctx) {
       this.ctx = this.createContext();
     }
     if (!this.ctx || this.ctx.state === 'closed') return;
 
-    if (this.ctx.state === 'suspended' && !this.paused) {
+    if (this.isResumable(this.ctx) && !this.paused) {
       void this.ctx.resume().catch(() => {});
     }
     this.updateBreezeState();
+    this.updateMusicState();
   }
 
-  syncSettings(settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled'>): void {
-    const wasEnabled = this.soundEnabled;
+  syncSettings(
+    settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled' | 'musicEnabled'>,
+  ): void {
+    const hadAnyEnabled = this.anyAudioEnabled();
     this.soundEnabled = settings.soundEnabled;
     this.breezeEnabled = settings.breezeEnabled;
+    this.musicEnabled = settings.musicEnabled;
 
     if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
 
-    if (!this.soundEnabled) {
+    if (!this.anyAudioEnabled()) {
       this.stopBreeze();
-      if (wasEnabled && this.ctx.state === 'running') {
+      this.music.stop(0);
+      if (hadAnyEnabled) {
         void this.ctx.suspend().catch(() => {});
       }
       return;
     }
 
-    if (!this.paused && this.ctx.state === 'suspended') {
+    if (!this.paused && this.isResumable(this.ctx)) {
       void this.ctx.resume().catch(() => {});
     }
     this.updateBreezeState();
+    this.updateMusicState();
+  }
+
+  setScene(scene: MusicScene): void {
+    this.scene = scene;
+    this.music.setScene(scene);
   }
 
   setPaused(paused: boolean): void {
@@ -97,21 +129,21 @@ export class ProceduralAudioEngine implements AudioEngine {
     if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
     if (paused) {
       this.stopBreeze();
-      if (this.ctx.state === 'running') {
-        void this.ctx.suspend().catch(() => {});
-      }
-    } else if (this.soundEnabled) {
-      if (this.ctx.state === 'suspended') {
+      this.music.stop(0);
+      void this.ctx.suspend().catch(() => {});
+    } else if (this.anyAudioEnabled()) {
+      if (this.isResumable(this.ctx)) {
         void this.ctx.resume().catch(() => {});
       }
       this.updateBreezeState();
+      this.updateMusicState();
     }
   }
 
   private getReadyContext(): AudioContext | null {
     if (this.disposed || this.paused || !this.soundEnabled) return null;
     if (!this.ctx || this.ctx.state === 'closed') return null;
-    if (this.ctx.state === 'suspended') {
+    if (this.isResumable(this.ctx)) {
       void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
@@ -199,6 +231,16 @@ export class ProceduralAudioEngine implements AudioEngine {
 
       this.breeze = { source, filter, lfo, lfoDepth, gain };
     }
+  }
+
+  private updateMusicState(): void {
+    if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
+    const wantMusic = this.musicEnabled && !this.paused;
+    if (!wantMusic) {
+      this.music.stop(0.35);
+      return;
+    }
+    this.music.start(this.ctx, this.ctx.destination, this.scene);
   }
 
   private scheduleTone(
@@ -441,6 +483,7 @@ export class ProceduralAudioEngine implements AudioEngine {
     if (this.disposed) return;
     this.disposed = true;
     this.stopBreeze();
+    this.music.dispose();
     if (this.ctx) {
       void this.ctx.close().catch(() => {});
       this.ctx = null;

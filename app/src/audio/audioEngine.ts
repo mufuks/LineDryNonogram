@@ -1,8 +1,10 @@
 import type { UserSettings } from '../types/save';
+import type { MusicScene } from './musicEngine';
 
 export interface AudioEngine {
   unlock(): void;
-  syncSettings(settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled'>): void;
+  syncSettings(settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled' | 'musicEnabled'>): void;
+  setScene(scene: MusicScene): void;
   setPaused(paused: boolean): void;
   playFill(): void;
   playCross(): void;

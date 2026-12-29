@@ -85,7 +85,15 @@ async function bootstrap(): Promise<void> {
     const audio = new ProceduralAudioEngine({
       soundEnabled: initialSave.settings.soundEnabled,
       breezeEnabled: initialSave.settings.breezeEnabled,
+      musicEnabled: initialSave.settings.musicEnabled,
     });
+
+    // Wake AudioContext cleanly on the very first touch/click/key gesture anywhere in the app
+    const unlockOnGesture = () => {
+      audio.unlock();
+    };
+    window.addEventListener('pointerdown', unlockOnGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', unlockOnGesture, { capture: true, passive: true });
     const haptics = createHapticsService(initialSave.settings.hapticsEnabled);
     const ads = createRewardedAdService();
 

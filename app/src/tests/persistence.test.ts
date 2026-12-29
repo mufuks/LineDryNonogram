@@ -234,4 +234,33 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     });
     expect(mismatched.tileMistakes).toBeUndefined();
   });
+
+  it('defaults musicEnabled to true for fresh & legacy saves and round-trips explicit false', async () => {
+    const fresh = createDefaultSaveState('tr');
+    expect(fresh.settings.musicEnabled).toBe(true);
+
+    // Legacy v1 save created before musicEnabled existed
+    const legacyRaw = JSON.stringify({
+      schemaVersion: 1,
+      updatedAt: '2026-12-28T10:00:00.000Z',
+      settings: {
+        language: 'tr',
+        soundEnabled: false,
+        breezeEnabled: true,
+        hapticsEnabled: true,
+        autoCross: true,
+      },
+      pieces: {},
+    });
+    const hydrated = await loadSaveState(createMemoryStorage({ [SAVE_STORAGE_KEY]: legacyRaw }));
+    expect(hydrated.settings.musicEnabled).toBe(true);
+    expect(hydrated.settings.soundEnabled).toBe(false);
+
+    // Explicit false persists across save/load
+    const adapter = createMemoryStorage();
+    fresh.settings.musicEnabled = false;
+    await saveStateNow(adapter, fresh);
+    const reloaded = await loadSaveState(adapter);
+    expect(reloaded.settings.musicEnabled).toBe(false);
+  });
 });

@@ -89,6 +89,7 @@ export class AppRouter {
     }
     this.host.innerHTML = '';
     this.currentRoute = route;
+    this.ctx.audio.setScene(route.screen === 'solve' ? 'solve' : 'rooftop');
     const view = this.createScreen(route, this.ctx);
     this.currentView = view;
     view.mount(this.host);

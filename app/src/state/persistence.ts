@@ -82,6 +82,7 @@ export function createPlatformStorageAdapter(): StorageAdapter {
 export function createDefaultSettings(lang: LanguagePreference = 'auto'): UserSettings {
   return {
     language: lang,
+    musicEnabled: true,
     soundEnabled: true,
     breezeEnabled: true,
     hapticsEnabled: true,
@@ -245,6 +246,7 @@ function sanitizeSettings(raw: unknown, fallbackLang?: LanguagePreference): User
 
   return {
     language,
+    musicEnabled: typeof obj.musicEnabled === 'boolean' ? obj.musicEnabled : defaults.musicEnabled,
     soundEnabled: typeof obj.soundEnabled === 'boolean' ? obj.soundEnabled : defaults.soundEnabled,
     breezeEnabled: typeof obj.breezeEnabled === 'boolean' ? obj.breezeEnabled : defaults.breezeEnabled,
     hapticsEnabled: typeof obj.hapticsEnabled === 'boolean' ? obj.hapticsEnabled : defaults.hapticsEnabled,
