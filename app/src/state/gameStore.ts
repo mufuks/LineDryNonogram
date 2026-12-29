@@ -1,4 +1,9 @@
-import { MAX_TILE_MISTAKES, serializeGrid, type Grid10 } from '../engine/nonogram';
+import {
+  MAX_FREE_TILE_HINTS,
+  MAX_TILE_MISTAKES,
+  serializeGrid,
+  type Grid10,
+} from '../engine/nonogram';
 import { getNewlyDiscoveredStories } from '../engine/progression';
 import type { ManifestData, PieceData } from '../types/portfolio';
 import type { PieceSaveRecord, SaveStateV1, UserSettings } from '../types/save';
@@ -82,7 +87,9 @@ export class GameStore {
         existing.discoveredStories.length !== reconciled.discoveredStories.length ||
         Object.keys(existing.drafts).length !== Object.keys(reconciled.drafts).length ||
         Object.keys(existing.tileMistakes ?? {}).length !==
-          Object.keys(reconciled.tileMistakes ?? {}).length);
+          Object.keys(reconciled.tileMistakes ?? {}).length ||
+        Object.keys(existing.tileHintsUsed ?? {}).length !==
+          Object.keys(reconciled.tileHintsUsed ?? {}).length);
 
     if (changed) {
       this.state = {
@@ -163,15 +170,54 @@ export class GameStore {
     void this.enqueueImmediateSave();
   }
 
+  saveTileHintsUsed(piece: PieceData, tileIndex: number, hintsUsed: number): void {
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
+    const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
+    if (record.completed || record.solvedTiles.includes(tileIndex)) return;
+
+    const nextHints = { ...(record.tileHintsUsed ?? {}) };
+    if (hintsUsed >= 1 && hintsUsed <= MAX_FREE_TILE_HINTS) {
+      if (nextHints[tileIndex] === hintsUsed) return;
+      nextHints[tileIndex] = hintsUsed;
+    } else {
+      if (!(tileIndex in nextHints)) return;
+      delete nextHints[tileIndex];
+    }
+
+    const nextRecord: PieceSaveRecord = {
+      ...record,
+      ...(Object.keys(nextHints).length > 0
+        ? { tileHintsUsed: nextHints }
+        : { tileHintsUsed: undefined }),
+    };
+    if (nextRecord.tileHintsUsed === undefined) {
+      delete nextRecord.tileHintsUsed;
+    }
+
+    this.state = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+      pieces: {
+        ...this.state.pieces,
+        [piece.id]: nextRecord,
+      },
+    };
+    this.emit();
+    void this.enqueueImmediateSave();
+  }
+
   clearDraft(piece: PieceData, tileIndex: number): void {
     const record = this.state.pieces[piece.id];
     const hasDraft = Boolean(record && tileIndex in record.drafts);
     const hasMistakes = Boolean(record?.tileMistakes && tileIndex in record.tileMistakes);
-    if (!record || (!hasDraft && !hasMistakes)) return;
+    const hasHints = Boolean(record?.tileHintsUsed && tileIndex in record.tileHintsUsed);
+    if (!record || (!hasDraft && !hasMistakes && !hasHints)) return;
     const nextDrafts = { ...record.drafts };
     delete nextDrafts[tileIndex];
     const nextMistakes = { ...(record.tileMistakes ?? {}) };
     delete nextMistakes[tileIndex];
+    const nextHints = { ...(record.tileHintsUsed ?? {}) };
+    delete nextHints[tileIndex];
 
     const updatedRecord: PieceSaveRecord = {
       ...record,
@@ -181,6 +227,11 @@ export class GameStore {
       updatedRecord.tileMistakes = nextMistakes;
     } else {
       delete updatedRecord.tileMistakes;
+    }
+    if (Object.keys(nextHints).length > 0) {
+      updatedRecord.tileHintsUsed = nextHints;
+    } else {
+      delete updatedRecord.tileHintsUsed;
     }
 
     this.state = {
@@ -227,6 +278,8 @@ export class GameStore {
     delete nextDrafts[tileIndex];
     const nextMistakes = { ...(record.tileMistakes ?? {}) };
     delete nextMistakes[tileIndex];
+    const nextHints = { ...(record.tileHintsUsed ?? {}) };
+    delete nextHints[tileIndex];
 
     const pieceJustCompleted = nextSolved.length >= piece.tiles.length;
     const nowIso = new Date().toISOString();
@@ -240,6 +293,9 @@ export class GameStore {
       drafts: pieceJustCompleted ? {} : nextDrafts,
       ...(!pieceJustCompleted && Object.keys(nextMistakes).length > 0
         ? { tileMistakes: nextMistakes }
+        : {}),
+      ...(!pieceJustCompleted && Object.keys(nextHints).length > 0
+        ? { tileHintsUsed: nextHints }
         : {}),
     };
 

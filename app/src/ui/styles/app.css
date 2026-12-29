@@ -80,9 +80,9 @@ body {
 }
 
 .screen-solve .workbench-bg-img {
-  bottom: calc(128px + var(--safe-bottom));
-  height: calc(100% - 180px - var(--safe-top) - var(--safe-bottom));
-  object-position: center top;
+  bottom: 0;
+  height: calc(100% - 52px - var(--safe-top));
+  object-position: center;
 }
 
 .back-arrow-svg {
@@ -414,6 +414,48 @@ button {
   cursor: grabbing;
 }
 
+.rooftop-nav-btn {
+  position: absolute;
+  top: 44%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 52px;
+  border-radius: 13px;
+  background: rgba(252, 246, 234, 0.72);
+  border: 1.25px solid rgba(167, 134, 96, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.88),
+    0 4px 12px rgba(58, 42, 26, 0.14);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity 180ms ease, transform 90ms ease, background 120ms ease;
+  z-index: 5;
+}
+
+.rooftop-nav-btn.prev {
+  left: 8px;
+}
+
+.rooftop-nav-btn.next {
+  right: 8px;
+}
+
+.rooftop-nav-btn:active:not(:disabled) {
+  background: rgba(252, 246, 234, 0.94);
+  transform: translateY(-50%) scale(0.94);
+}
+
+.rooftop-nav-btn.edge-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .season-banner {
   position: absolute;
   top: 10px;
@@ -558,49 +600,16 @@ button {
   z-index: 9;
 }
 
-.home-card-meta {
+.home-card-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding-right: 20px;
-}
-
-.kind-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 3.5px 9px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fdf9ef 0%, #f0e4cc 100%);
-  border: 1.25px solid rgba(158, 123, 86, 0.65);
-  box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.9);
-  color: var(--slate);
-}
-
-.kind-badge::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--slate);
-}
-
-.kind-badge.memory {
-  color: var(--madder-deep);
-  border-color: rgba(168, 60, 44, 0.45);
-  background: linear-gradient(180deg, #fdf7ee 0%, #f5e5d5 100%);
-}
-
-.kind-badge.memory::before {
-  background: var(--madder);
+  padding-right: 22px;
 }
 
 .home-order {
+  flex: 0 0 auto;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -617,7 +626,7 @@ button {
 }
 
 .home-card-subtitle {
-  margin: 2px 0 0;
+  margin: -4px 0 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--muted);
@@ -994,6 +1003,59 @@ button {
   animation: heartLosePop 420ms ease-out;
 }
 
+.hint-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ochre);
+  color: #2b211b;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.55);
+}
+
+.hint-badge.ad {
+  background: var(--sage);
+  color: var(--ivory);
+  font-size: 8.5px;
+  padding-left: 5px;
+}
+
+.hint-badge.empty {
+  background: rgba(158, 123, 86, 0.25);
+  color: var(--muted);
+}
+
+.icon-btn.hint-exhausted {
+  opacity: 0.62;
+}
+
+.modal-hint-emblem {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  margin: 2px auto 4px;
+  background: linear-gradient(180deg, #fdf8ec 0%, #f0e1c4 100%);
+  border: 1.5px solid var(--ochre-burnished);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.9),
+    0 4px 12px rgba(72, 50, 30, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-hint-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
 @keyframes heartLosePop {
   0% { transform: scale(1.38) rotate(-10deg); opacity: 1; }
   45% { transform: scale(0.84) rotate(8deg); opacity: 0.85; }
@@ -1306,46 +1368,53 @@ button {
   transition: left 60ms linear;
 }
 
-/* Bottom Thumb Toolbar — Sunlit Ghibli Workbench Tray */
+/* Bottom Thumb Toolbar — Floating Transparent Controls over Sunlit Workbench */
 .solve-toolbar {
   flex: 0 0 auto;
-  padding: 10px 14px 14px;
-  background:
-    linear-gradient(180deg, rgba(252, 247, 235, 0.92), rgba(244, 234, 215, 0.90)),
-    url('./assets/ui-paper-texture.webp') center / 280px repeat;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-top: 1.5px solid var(--sepia-line);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 252, 244, 0.85),
-    0 -4px 14px rgba(62, 44, 28, 0.10);
+  padding: 4px 12px 12px;
+  background: transparent;
+  border-top: none;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.solve-toolbar-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .tool-switch {
+  flex: 1 1 auto;
+  min-width: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #d5c6aa;
+  background: rgba(213, 198, 170, 0.84);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1.25px solid var(--sepia-line);
-  box-shadow: inset 0 2px 4px rgba(62, 44, 28, 0.18);
+  box-shadow:
+    inset 0 2px 4px rgba(62, 44, 28, 0.16),
+    0 6px 16px rgba(54, 38, 24, 0.18);
   border-radius: 15px;
-  padding: 3.5px;
-  gap: 5px;
+  padding: 3px;
+  gap: 4px;
 }
 
 .tool-switch-btn {
-  min-height: 52px;
+  min-height: 44px;
   border-radius: 11px;
   border: 1.75px solid transparent;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  color: rgba(84, 68, 54, 0.78);
+  color: rgba(68, 54, 42, 0.82);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  padding: 0 6px;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
 }
 
@@ -1370,6 +1439,8 @@ button {
 }
 
 .tool-switch-btn .ui-icon-lg {
+  width: 22px;
+  height: 22px;
   padding: 0;
   border-radius: 0;
   opacity: 0.72;
@@ -1384,18 +1455,14 @@ button {
   filter: drop-shadow(0 1px 1.5px rgba(58, 42, 28, 0.24));
 }
 
-.tool-actions-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .tool-action-btn {
-  flex: 1 1 0;
-  min-height: 48px;
-  border-radius: 13px;
-  background: linear-gradient(180deg, #fdf9ef 0%, #efe2ca 100%);
+  flex: 0 0 auto;
+  min-height: 50px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(253, 249, 239, 0.92) 0%, rgba(239, 226, 202, 0.88) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1.25px solid var(--sepia-line);
   color: var(--ink);
   font-size: 13px;
@@ -1403,10 +1470,12 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
   box-shadow:
     inset 0 1px 0 rgba(255, 252, 244, 0.88),
-    0 2px 0 var(--wood-lip);
+    0 2px 0 var(--wood-lip),
+    0 6px 16px rgba(54, 38, 24, 0.18);
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease, box-shadow 90ms ease;
 }
 

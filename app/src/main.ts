@@ -27,6 +27,7 @@ import { GameStore } from './state/gameStore';
 import { createPlatformStorageAdapter, loadSaveState } from './state/persistence';
 import { HomeScreen } from './ui/homeScreen';
 import {
+  openHintAdModal,
   openOutOfLivesModal,
   openPieceHangModal,
   openSettingsSheet,
@@ -137,6 +138,7 @@ async function bootstrap(): Promise<void> {
         openStoryDiscoverySheet(ctx, router, piece, indices, onContinue),
       openPieceHang: (piece, onHang) => openPieceHangModal(ctx, router, piece, onHang),
       openOutOfLives: (options) => openOutOfLivesModal(ctx, router, options),
+      openHintAd: (options) => openHintAdModal(ctx, router, options),
     };
 
     router.attachContext(ctx);

@@ -4,7 +4,7 @@ import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCan
 import type { PieceData } from '../types/portfolio';
 import type { LanguagePreference } from '../types/save';
 import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
-import type { AppContext, AppRouter, OutOfLivesOptions } from './router';
+import type { AppContext, AppRouter, HintAdOptions, OutOfLivesOptions } from './router';
 
 export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
   const backdrop = document.createElement('div');
@@ -429,6 +429,97 @@ export function openOutOfLivesModal(
         adBtn.disabled = false;
         if (restartBtn) restartBtn.disabled = false;
         if (backBtn) backBtn.disabled = false;
+        setStatus(t(lang, 'adUnavailable'));
+      });
+  });
+
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openHintAdModal(
+  ctx: AppContext,
+  router: AppRouter,
+  options: HintAdOptions,
+): void {
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'overlay-backdrop centered';
+  let closed = false;
+  let busy = false;
+
+  const close = () => {
+    if (closed || busy) return;
+    closed = true;
+    router.removeOverlay(close);
+    backdrop.remove();
+  };
+
+  router.pushOverlay(close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'hintAdTitle'))}">
+      ${ghibliCrestSvg()}
+      <div class="modal-hint-emblem" aria-hidden="true">
+        <img class="modal-hint-icon" src="./art/icons/icon-hint.png" alt="" />
+      </div>
+      <p class="ceremony-kicker">${escapeHtml(t(lang, 'hintAdKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(t(lang, 'hintAdTitle'))}</h2>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'hintAdBody'))}</p>
+      <p class="modal-ad-status" id="modal-hint-ad-status"></p>
+      <div class="modal-action-stack">
+        <button class="primary-btn sage" id="btn-hint-watch-ad">${escapeHtml(t(lang, 'btnWatchAdHint'))}</button>
+        <button class="secondary-btn" style="width:100%;" id="btn-hint-cancel">${escapeHtml(t(lang, 'btnCancel'))}</button>
+      </div>
+    </div>
+  `;
+
+  const adBtn = backdrop.querySelector<HTMLButtonElement>('#btn-hint-watch-ad');
+  const cancelBtn = backdrop.querySelector<HTMLButtonElement>('#btn-hint-cancel');
+  const statusEl = backdrop.querySelector<HTMLElement>('#modal-hint-ad-status');
+
+  const setStatus = (msg: string) => {
+    if (statusEl) statusEl.textContent = msg;
+  };
+
+  cancelBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    close();
+  });
+
+  adBtn?.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    ctx.haptics.tapLight();
+    adBtn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
+    setStatus(t(lang, 'adLoading'));
+
+    void options
+      .onWatchAdHint(setStatus)
+      .then((outcome) => {
+        if (closed) return;
+        busy = false;
+        if (outcome === 'rewarded') {
+          closed = true;
+          router.removeOverlay(close);
+          backdrop.remove();
+          return;
+        }
+        adBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
+        setStatus(
+          outcome === 'dismissed' ? t(lang, 'hintAdNotCompleted') : t(lang, 'adUnavailable'),
+        );
+      })
+      .catch(() => {
+        if (closed) return;
+        busy = false;
+        adBtn.disabled = false;
+        if (cancelBtn) cancelBtn.disabled = false;
         setStatus(t(lang, 'adUnavailable'));
       });
   });

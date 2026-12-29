@@ -12,6 +12,10 @@ export interface OutOfLivesOptions {
   onWatchAdContinue?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
 }
 
+export interface HintAdOptions {
+  onWatchAdHint: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
+}
+
 export interface ScreenView {
   mount(container: HTMLElement): void;
   unmount(): void;
@@ -33,6 +37,7 @@ export interface AppContext {
   openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
   openPieceHang(piece: PieceData, onHang: () => void): void;
   openOutOfLives(options: OutOfLivesOptions): void;
+  openHintAd(options: HintAdOptions): void;
 }
 
 export type ScreenFactory = (route: RouteState, ctx: AppContext) => ScreenView;

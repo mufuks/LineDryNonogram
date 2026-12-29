@@ -7,10 +7,12 @@ import {
   evaluateLineStatus,
   extractTargetBits,
   initializeTileGrid,
+  MAX_FREE_TILE_HINTS,
   MAX_TILE_MISTAKES,
   resolveDragAction,
   type DragAction,
   type Grid10,
+  type HintResult,
   type TargetBits10,
 } from '../engine/nonogram';
 import { getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
@@ -36,6 +38,7 @@ export class SolveScreen implements ScreenView {
   private tool: 'fill' | 'cross' = 'fill';
   private phase: 'playing' | 'failed' | 'rinsing' | 'done' = 'playing';
   private mistakes = 0;
+  private freeHintsUsed = 0;
   private toastMessage = '';
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private clearArmed = false;
@@ -158,6 +161,9 @@ export class SolveScreen implements ScreenView {
       const savedMistakes = !this.isReplay ? (record.tileMistakes?.[tile.index] ?? 0) : 0;
       this.mistakes =
         savedMistakes >= 1 && savedMistakes <= MAX_TILE_MISTAKES ? savedMistakes : 0;
+      const savedHints = !this.isReplay ? (record.tileHintsUsed?.[tile.index] ?? 0) : 0;
+      this.freeHintsUsed =
+        savedHints >= 1 && savedHints <= MAX_FREE_TILE_HINTS ? savedHints : 0;
       this.phase = this.mistakes >= MAX_TILE_MISTAKES ? 'failed' : 'playing';
 
       this.recomputeBoardSizing();
@@ -475,11 +481,13 @@ export class SolveScreen implements ScreenView {
     const settings = this.ctx.store.getState().settings;
     this.grid = initializeTileGrid(this.tile, settings);
     this.mistakes = 0;
+    this.freeHintsUsed = 0;
     this.hintKey = null;
     this.ctx.audio.playErase();
     this.ctx.haptics.tapLight();
     this.syncCellsAndClues([]);
     this.syncLivesInPlace();
+    this.syncHintButtonInPlace();
     if (!this.isReplay && this.piece) {
       this.ctx.store.clearDraft(this.piece, this.tile.index);
     }
@@ -491,6 +499,7 @@ export class SolveScreen implements ScreenView {
     const settings = this.ctx.store.getState().settings;
     this.grid = initializeTileGrid(this.tile, settings);
     this.mistakes = 0;
+    this.freeHintsUsed = 0;
     this.hintKey = null;
     this.clearArmed = false;
     this.phase = 'playing';
@@ -532,7 +541,7 @@ export class SolveScreen implements ScreenView {
             onWatchAdContinue: async (setStatus) => {
               this.ctx.audio.setPaused(true);
               try {
-                const outcome = await this.ctx.ads.showExtraLifeAd((sec) => {
+                const outcome = await this.ctx.ads.showRewardedAd((sec) => {
                   setStatus(t(lang, 'adTestCountdown', { sec }));
                 });
                 if (this.mounted && outcome === 'rewarded') {
@@ -571,37 +580,102 @@ export class SolveScreen implements ScreenView {
     pill.innerHTML = this.buildLivesInnerHtml(lostIndex);
   }
 
+  private buildHintBadgeHtml(): string {
+    const freeLeft = Math.max(0, MAX_FREE_TILE_HINTS - this.freeHintsUsed);
+    if (freeLeft > 0) {
+      return `<span class="hint-badge" id="solve-hint-badge">${freeLeft}</span>`;
+    }
+    if (this.ctx.ads.isAvailable()) {
+      return `<span class="hint-badge ad" id="solve-hint-badge" aria-hidden="true">▶</span>`;
+    }
+    return `<span class="hint-badge empty" id="solve-hint-badge">0</span>`;
+  }
+
+  private syncHintButtonInPlace(): void {
+    const btn = this.root?.querySelector<HTMLButtonElement>('#btn-solve-hint');
+    if (!btn) return;
+    const freeLeft = Math.max(0, MAX_FREE_TILE_HINTS - this.freeHintsUsed);
+    btn.classList.toggle('hint-needs-ad', freeLeft === 0 && this.ctx.ads.isAvailable());
+    btn.classList.toggle('hint-exhausted', freeLeft === 0 && !this.ctx.ads.isAvailable());
+    const badge = btn.querySelector('#solve-hint-badge');
+    if (badge) {
+      badge.outerHTML = this.buildHintBadgeHtml();
+    }
+  }
+
+  private applyResolvedHint(hint: HintResult, fromAd: boolean): void {
+    if (!this.tile || this.phase !== 'playing') return;
+    const settings = this.ctx.store.getState().settings;
+    this.disarmClear();
+    const res = applyHint(this.grid, this.targetBits, this.tile, hint, settings);
+    if (!res.changed) return;
+
+    this.grid = res.grid;
+    this.hintKey = `${hint.r},${hint.c}`;
+    if (hint.targetState === 0) {
+      this.ctx.audio.playErase();
+    } else {
+      this.ctx.audio.playFill();
+    }
+    this.ctx.haptics.tapLight();
+    if (!res.solved && (res.completedRows.length > 0 || res.completedCols.length > 0)) {
+      this.ctx.audio.playLineComplete();
+      this.ctx.haptics.lineComplete();
+    }
+    const lang = resolveLanguage(settings.language);
+    this.setToast(t(lang, fromAd ? 'hintAdGranted' : 'hintApplied'), 2400);
+    this.syncCellsAndClues(res.autoCrossedCells);
+    this.updateToolbarInPlace();
+    if (res.solved) {
+      this.triggerSolvedSequence();
+    } else {
+      this.persistDraft();
+    }
+  }
+
   private handleHint(): void {
     if (this.phase !== 'playing' || !this.tile) return;
     this.ctx.audio.unlock();
     const hint = computeGentleHint(this.grid, this.targetBits);
     if (!hint) return;
 
-    const settings = this.ctx.store.getState().settings;
-    this.disarmClear();
-    const res = applyHint(this.grid, this.targetBits, this.tile, hint, settings);
-    if (res.changed) {
-      this.grid = res.grid;
-      this.hintKey = `${hint.r},${hint.c}`;
-      if (hint.targetState === 0) {
-        this.ctx.audio.playErase();
-      } else {
-        this.ctx.audio.playFill();
+    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+    if (this.freeHintsUsed < MAX_FREE_TILE_HINTS) {
+      this.freeHintsUsed = Math.min(MAX_FREE_TILE_HINTS, this.freeHintsUsed + 1);
+      if (!this.isReplay && this.piece) {
+        this.ctx.store.saveTileHintsUsed(this.piece, this.tile.index, this.freeHintsUsed);
       }
-      this.ctx.haptics.tapLight();
-      if (!res.solved && (res.completedRows.length > 0 || res.completedCols.length > 0)) {
-        this.ctx.audio.playLineComplete();
-        this.ctx.haptics.lineComplete();
-      }
-      this.setToast(t(resolveLanguage(settings.language), 'hintApplied'));
-      this.syncCellsAndClues(res.autoCrossedCells);
-      this.updateToolbarInPlace();
-      if (res.solved) {
-        this.triggerSolvedSequence();
-      } else {
-        this.persistDraft();
-      }
+      this.syncHintButtonInPlace();
+      this.applyResolvedHint(hint, false);
+      return;
     }
+
+    if (!this.ctx.ads.isAvailable()) {
+      this.ctx.haptics.softReject();
+      this.setToast(t(lang, 'hintExhaustedNoAd'), 2400);
+      return;
+    }
+
+    this.ctx.haptics.tapLight();
+    this.ctx.openHintAd({
+      onWatchAdHint: async (setStatus) => {
+        this.ctx.audio.setPaused(true);
+        try {
+          const outcome = await this.ctx.ads.showRewardedAd((sec) => {
+            setStatus(t(lang, 'adTestCountdown', { sec }));
+          });
+          if (this.mounted && outcome === 'rewarded') {
+            const freshHint = computeGentleHint(this.grid, this.targetBits);
+            if (freshHint) {
+              this.applyResolvedHint(freshHint, true);
+            }
+          }
+          return outcome;
+        } finally {
+          this.ctx.audio.setPaused(false);
+        }
+      },
+    });
   }
 
   private triggerSolvedSequence(): void {
@@ -945,9 +1019,10 @@ export class SolveScreen implements ScreenView {
           <p class="screen-sub">${escapeHtml(tileSub)}</p>
         </div>
         <div class="topbar-right">
-          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
+          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''} ${this.freeHintsUsed >= MAX_FREE_TILE_HINTS ? (this.ctx.ads.isAvailable() ? 'hint-needs-ad' : 'hint-exhausted') : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
             <img class="ui-icon" src="./art/icons/icon-hint.png" alt="" aria-hidden="true" />
             <span>${escapeHtml(t(lang, 'btnHint'))}</span>
+            ${this.buildHintBadgeHtml()}
           </button>
           <button class="icon-btn bordered" id="btn-solve-settings" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">
             <img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" />
@@ -982,17 +1057,17 @@ export class SolveScreen implements ScreenView {
       </div>
 
       <footer class="solve-toolbar" id="solve-toolbar">
-        <div class="tool-switch" role="group">
-          <button class="tool-switch-btn ${this.tool === 'fill' ? 'active' : ''}" id="btn-tool-fill">
-            <img class="ui-icon-lg" src="./art/icons/icon-fill.png" alt="" aria-hidden="true" />
-            <span>${escapeHtml(t(lang, 'btnFill'))}</span>
-          </button>
-          <button class="tool-switch-btn ${this.tool === 'cross' ? 'active' : ''}" id="btn-tool-cross">
-            <img class="ui-icon-lg" src="./art/icons/icon-cross.png" alt="" aria-hidden="true" />
-            <span>${escapeHtml(t(lang, 'btnCross'))}</span>
-          </button>
-        </div>
-        <div class="tool-actions-row">
+        <div class="solve-toolbar-row">
+          <div class="tool-switch" role="group">
+            <button class="tool-switch-btn ${this.tool === 'fill' ? 'active' : ''}" id="btn-tool-fill">
+              <img class="ui-icon-lg" src="./art/icons/icon-fill.png" alt="" aria-hidden="true" />
+              <span>${escapeHtml(t(lang, 'btnFill'))}</span>
+            </button>
+            <button class="tool-switch-btn ${this.tool === 'cross' ? 'active' : ''}" id="btn-tool-cross">
+              <img class="ui-icon-lg" src="./art/icons/icon-cross.png" alt="" aria-hidden="true" />
+              <span>${escapeHtml(t(lang, 'btnCross'))}</span>
+            </button>
+          </div>
           <button class="tool-action-btn ${this.clearArmed ? 'armed' : ''}" id="btn-solve-clear">
             <img class="ui-icon" src="./art/icons/icon-clear.png" alt="" aria-hidden="true" />
             <span id="solve-clear-label">${escapeHtml(this.clearArmed ? t(lang, 'btnClearConfirm') : t(lang, 'btnClear'))}</span>

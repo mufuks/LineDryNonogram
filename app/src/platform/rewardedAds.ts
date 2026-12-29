@@ -11,7 +11,7 @@ export interface RewardedAdService {
   isAvailable(): boolean;
   isTestMode(): boolean;
   preload(): Promise<void>;
-  showExtraLifeAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome>;
+  showRewardedAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome>;
 }
 
 // Google's official public test Rewarded Ad Unit IDs (safe for development / test APKs)
@@ -119,7 +119,7 @@ function createNativeAdMobService(): RewardedAdService {
     async preload(): Promise<void> {
       await ensurePrepared();
     },
-    async showExtraLifeAd(): Promise<RewardedAdOutcome> {
+    async showRewardedAd(): Promise<RewardedAdOutcome> {
       const ready = await ensurePrepared();
       if (!ready) return 'unavailable';
 
@@ -188,7 +188,7 @@ function createDevWebPreviewAdService(): RewardedAdService {
     async preload(): Promise<void> {
       // No-op in local web preview
     },
-    async showExtraLifeAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome> {
+    async showRewardedAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome> {
       for (let sec = 3; sec >= 1; sec--) {
         onProgress?.(sec);
         await new Promise<void>((resolve) => setTimeout(resolve, 1000));
@@ -210,7 +210,7 @@ export function createRewardedAdService(): RewardedAdService {
     isAvailable: () => false,
     isTestMode: () => false,
     async preload(): Promise<void> {},
-    async showExtraLifeAd(): Promise<RewardedAdOutcome> {
+    async showRewardedAd(): Promise<RewardedAdOutcome> {
       return 'unavailable';
     },
   };

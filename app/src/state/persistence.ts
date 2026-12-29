@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { deserializeGrid, MAX_TILE_MISTAKES } from '../engine/nonogram';
+import { deserializeGrid, MAX_FREE_TILE_HINTS, MAX_TILE_MISTAKES } from '../engine/nonogram';
 import type { PieceData } from '../types/portfolio';
 import type {
   LanguagePreference,
@@ -151,20 +151,21 @@ function sanitizeDrafts(
   return clean;
 }
 
-function sanitizeTileMistakes(
-  rawMistakes: unknown,
+function sanitizeTileCounts(
+  rawCounts: unknown,
   maxTileExclusive: number,
   solvedSet: ReadonlySet<number>,
+  maxValue: number,
 ): Record<number, number> {
   const clean: Record<number, number> = {};
-  if (!isPlainObject(rawMistakes)) return clean;
-  for (const [key, val] of Object.entries(rawMistakes)) {
+  if (!isPlainObject(rawCounts)) return clean;
+  for (const [key, val] of Object.entries(rawCounts)) {
     if (!DIGIT_KEY_RE.test(key)) continue;
     const idx = Number(key);
     if (!Number.isInteger(idx) || idx < 0 || idx >= maxTileExclusive) continue;
     if (solvedSet.has(idx)) continue;
     if (typeof val !== 'number' || !Number.isInteger(val)) continue;
-    if (val < 1 || val > MAX_TILE_MISTAKES) continue;
+    if (val < 1 || val > maxValue) continue;
     clean[idx] = val;
   }
   return clean;
@@ -217,7 +218,11 @@ export function reconcilePieceRecord(
       : {};
   const tileMistakes =
     checksumMatches && !isNowComplete
-      ? sanitizeTileMistakes(existing.tileMistakes, tileCount, solvedSet)
+      ? sanitizeTileCounts(existing.tileMistakes, tileCount, solvedSet, MAX_TILE_MISTAKES)
+      : {};
+  const tileHintsUsed =
+    checksumMatches && !isNowComplete
+      ? sanitizeTileCounts(existing.tileHintsUsed, tileCount, solvedSet, MAX_FREE_TILE_HINTS)
       : {};
 
   return {
@@ -229,6 +234,7 @@ export function reconcilePieceRecord(
     // On checksum mismatch for an in-progress piece, discard drafts so shifted pixels never corrupt play
     drafts,
     ...(Object.keys(tileMistakes).length > 0 ? { tileMistakes } : {}),
+    ...(Object.keys(tileHintsUsed).length > 0 ? { tileHintsUsed } : {}),
   };
 }
 
@@ -262,7 +268,18 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
   const discoveredStories = sanitizeUniqueIndices(obj.discoveredStories, Number.MAX_SAFE_INTEGER);
   const solvedSet = new Set(solvedTiles);
   const drafts = sanitizeDrafts(obj.drafts, Number.MAX_SAFE_INTEGER, solvedSet);
-  const tileMistakes = sanitizeTileMistakes(obj.tileMistakes, Number.MAX_SAFE_INTEGER, solvedSet);
+  const tileMistakes = sanitizeTileCounts(
+    obj.tileMistakes,
+    Number.MAX_SAFE_INTEGER,
+    solvedSet,
+    MAX_TILE_MISTAKES,
+  );
+  const tileHintsUsed = sanitizeTileCounts(
+    obj.tileHintsUsed,
+    Number.MAX_SAFE_INTEGER,
+    solvedSet,
+    MAX_FREE_TILE_HINTS,
+  );
 
   return {
     checksum: obj.checksum,
@@ -272,6 +289,7 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
     ...(typeof obj.completedAt === 'string' ? { completedAt: obj.completedAt } : {}),
     drafts,
     ...(Object.keys(tileMistakes).length > 0 ? { tileMistakes } : {}),
+    ...(Object.keys(tileHintsUsed).length > 0 ? { tileHintsUsed } : {}),
   };
 }
 

@@ -19,6 +19,9 @@ export class HomeScreen implements ScreenView {
   private unsubscribe: (() => void) | null = null;
   private focusedPieceId = '';
   private mounted = false;
+  private holdTimer: ReturnType<typeof setTimeout> | null = null;
+  private activeHoldDir: -1 | 0 | 1 = 0;
+  private holdEngaged = false;
 
   constructor(ctx: AppContext, focusPieceId?: string) {
     this.ctx = ctx;
@@ -48,6 +51,16 @@ export class HomeScreen implements ScreenView {
 
       <div class="home-stage-wrap">
         <canvas class="rooftop-canvas" id="rooftop-canvas"></canvas>
+        <button type="button" class="rooftop-nav-btn prev" id="btn-rooftop-prev" aria-label="Previous">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M12.5 4.5 C10.4 6.7 8.8 8.3 7.2 10 C8.8 11.7 10.4 13.3 12.5 15.5" stroke="#483223" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="rooftop-nav-btn next" id="btn-rooftop-next" aria-label="Next">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M7.5 4.5 C9.6 6.7 11.2 8.3 12.8 10 C11.2 11.7 9.6 13.3 7.5 15.5" stroke="#483223" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
         <div id="season-banner-slot"></div>
         <div class="home-dots" id="home-dots"></div>
       </div>
@@ -62,6 +75,10 @@ export class HomeScreen implements ScreenView {
       this.ctx.haptics.tapLight();
       this.ctx.openSettings();
     });
+
+    this.bindGlideButton(screen.querySelector<HTMLButtonElement>('#btn-rooftop-prev'), -1);
+    this.bindGlideButton(screen.querySelector<HTMLButtonElement>('#btn-rooftop-next'), 1);
+    window.addEventListener('blur', this.cancelHoldGlide);
 
     const canvas = screen.querySelector<HTMLCanvasElement>('#rooftop-canvas');
     if (canvas) {
@@ -97,11 +114,70 @@ export class HomeScreen implements ScreenView {
 
   unmount(): void {
     this.mounted = false;
+    this.cancelHoldGlide();
+    window.removeEventListener('blur', this.cancelHoldGlide);
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.scene?.destroy();
     this.scene = null;
     this.root = null;
+  }
+
+  private readonly cancelHoldGlide = (): void => {
+    if (this.holdTimer !== null) {
+      clearTimeout(this.holdTimer);
+      this.holdTimer = null;
+    }
+    if (this.holdEngaged) {
+      this.holdEngaged = false;
+      this.scene?.setHoldScrollDir(0);
+    }
+    this.activeHoldDir = 0;
+  };
+
+  private bindGlideButton(btn: HTMLButtonElement | null, dir: -1 | 1): void {
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
+      if (btn.disabled) return;
+      e.preventDefault();
+      this.ctx.audio.unlock();
+      this.cancelHoldGlide();
+      this.activeHoldDir = dir;
+      this.holdEngaged = false;
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failures
+      }
+      this.holdTimer = setTimeout(() => {
+        this.holdTimer = null;
+        if (!this.mounted || this.activeHoldDir !== dir) return;
+        this.holdEngaged = true;
+        this.ctx.haptics.tapLight();
+        this.scene?.setHoldScrollDir(dir);
+      }, 155);
+    });
+
+    const release = (e: PointerEvent) => {
+      if (this.activeHoldDir !== dir) return;
+      try {
+        btn.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore
+      }
+      const wasHeld = this.holdEngaged;
+      this.cancelHoldGlide();
+      if (!wasHeld && !btn.disabled) {
+        this.ctx.haptics.tapLight();
+        this.scene?.stepPiece(dir);
+      }
+    };
+
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', () => {
+      if (this.activeHoldDir === dir) this.cancelHoldGlide();
+    });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   private async preloadUnlockedPieces(): Promise<void> {
@@ -217,6 +293,22 @@ export class HomeScreen implements ScreenView {
       ordered.find((p) => p.id === this.focusedPieceId) ?? ordered[0];
     if (!entry) return;
 
+    const focusIdx = ordered.findIndex((p) => p.id === entry.id);
+    const prevBtn = this.root.querySelector<HTMLButtonElement>('#btn-rooftop-prev');
+    const nextBtn = this.root.querySelector<HTMLButtonElement>('#btn-rooftop-next');
+    if (prevBtn) {
+      const atStart = focusIdx <= 0;
+      prevBtn.disabled = atStart;
+      prevBtn.classList.toggle('edge-hidden', atStart);
+      if (atStart && this.activeHoldDir === -1) this.cancelHoldGlide();
+    }
+    if (nextBtn) {
+      const atEnd = focusIdx >= ordered.length - 1;
+      nextBtn.disabled = atEnd;
+      nextBtn.classList.toggle('edge-hidden', atEnd);
+      if (atEnd && this.activeHoldDir === 1) this.cancelHoldGlide();
+    }
+
     const access = getPieceAccessState(this.ctx.manifest, save, entry.id, unlocked);
     const loadedPiece = this.ctx.loader.getCachedPiece(entry.id);
     const meta = getDisplayMetadata(
@@ -253,16 +345,11 @@ export class HomeScreen implements ScreenView {
     if (card) {
       card.innerHTML = `
         <img class="home-card-pin" src="./art/clothespin.png" alt="" aria-hidden="true" />
-        <div class="home-card-meta">
-          <span class="kind-badge ${entry.kind === 'memory' ? 'memory' : ''}">
-            ${escapeHtml(entry.kind === 'memory' ? t(lang, 'kindMemory') : t(lang, 'kindGiant'))}
-          </span>
+        <div class="home-card-head">
+          <h2 class="home-card-title">${escapeHtml(meta.title)}</h2>
           <span class="home-order">#${entry.orderIndex} / ${this.ctx.manifest.totalPieces}</span>
         </div>
-        <div>
-          <h2 class="home-card-title">${escapeHtml(meta.title)}</h2>
-          <p class="home-card-subtitle">${escapeHtml(meta.subtitle)}</p>
-        </div>
+        <p class="home-card-subtitle">${escapeHtml(meta.subtitle)}</p>
         ${
           access !== 'locked'
             ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`

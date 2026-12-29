@@ -266,6 +266,40 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(afterReset.pieces[runner01.id]?.tileMistakes).toBeUndefined();
   });
 
+  it('persists per-tile free hint usage (tileHintsUsed) across reloads and clears on reset/checksum mismatch', async () => {
+    const reconciled = reconcilePieceRecord(runner01, {
+      checksum: runner01.checksum,
+      solvedTiles: [0],
+      discoveredStories: [],
+      completed: false,
+      drafts: {},
+      tileHintsUsed: {
+        0: 1, // already solved -> strip
+        2: 1, // valid used free hint -> keep
+        3: 0, // < 1 -> strip
+        4: 2, // > MAX_FREE_TILE_HINTS -> strip
+        99: 1, // out of bounds -> strip
+      },
+    });
+    expect(reconciled.tileHintsUsed).toEqual({ 2: 1 });
+
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+
+    store.saveTileHintsUsed(runner01, 2, 1);
+    await store.flush();
+    const reloaded = await loadSaveState(adapter, 'tr');
+    expect(reloaded.pieces[runner01.id]?.tileHintsUsed).toEqual({ 2: 1 });
+
+    store.clearDraft(runner01, 2);
+    await store.flush();
+    const cleared = await loadSaveState(adapter, 'tr');
+    expect(cleared.pieces[runner01.id]?.tileHintsUsed).toBeUndefined();
+  });
+
   it('defaults musicEnabled to true for fresh & legacy saves and round-trips explicit false', async () => {
     const fresh = createDefaultSaveState('tr');
     expect(fresh.settings.musicEnabled).toBe(true);

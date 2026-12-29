@@ -19,6 +19,7 @@ export interface PieceSaveRecord {
   completedAt?: string;
   drafts: Record<number, string>;
   tileMistakes?: Record<number, number>;
+  tileHintsUsed?: Record<number, number>;
 }
 
 export interface SaveStateV1 {

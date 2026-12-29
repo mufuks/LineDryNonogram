@@ -30,6 +30,7 @@ export interface HintResult {
 
 const GRID_SIZE = 10;
 export const MAX_TILE_MISTAKES = 3;
+export const MAX_FREE_TILE_HINTS = 1;
 
 export function createEmptyGrid(): Grid10 {
   return Array.from({ length: GRID_SIZE }, () => Array<CellState>(GRID_SIZE).fill(0));

@@ -87,6 +87,8 @@ export class RooftopScene {
   private scrollX = 0;
   private targetScrollX: number | null = null;
   private velocityX = 0;
+  private holdScrollDir: -1 | 0 | 1 = 0;
+  private lastFrameMs = 0;
   private dragging = false;
   private dragStartX = 0;
   private dragStartScrollX = 0;
@@ -254,7 +256,7 @@ export class RooftopScene {
       }
     }
 
-    const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + this.velocityX * 7));
+    const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + this.velocityX * 11));
     const nearestIdx = Math.round(projected / SLOT_SPACING);
     const clampedIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, nearestIdx));
     this.targetScrollX = clampedIdx * SLOT_SPACING;
@@ -339,6 +341,50 @@ export class RooftopScene {
     this.requestDraw();
   }
 
+  stepPiece(delta: -1 | 1): void {
+    const currentIdx = Math.max(
+      0,
+      Math.min(
+        this.orderedEntries.length - 1,
+        Math.round((this.targetScrollX ?? this.scrollX) / SLOT_SPACING),
+      ),
+    );
+    const nextIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, currentIdx + delta));
+    const nextEntry = this.orderedEntries[nextIdx];
+    if (!nextEntry) return;
+    this.holdScrollDir = 0;
+    this.targetScrollX = nextIdx * SLOT_SPACING;
+    if (nextEntry.id !== this.focusedPieceId) {
+      this.focusedPieceId = nextEntry.id;
+      this.callbacks.onFocusChange?.(nextEntry.id);
+    }
+    this.requestDraw();
+  }
+
+  setHoldScrollDir(dir: -1 | 0 | 1): void {
+    if (this.holdScrollDir === dir) return;
+    this.holdScrollDir = dir;
+    if (dir !== 0) {
+      this.targetScrollX = null;
+      this.velocityX = 0;
+      this.lastFrameMs = 0;
+      this.requestDraw();
+      return;
+    }
+    // Snap cleanly to the nearest centered piece on release
+    const clampedIdx = Math.max(
+      0,
+      Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
+    );
+    this.targetScrollX = clampedIdx * SLOT_SPACING;
+    const nextEntry = this.orderedEntries[clampedIdx];
+    if (nextEntry && nextEntry.id !== this.focusedPieceId) {
+      this.focusedPieceId = nextEntry.id;
+      this.callbacks.onFocusChange?.(nextEntry.id);
+    }
+    this.requestDraw();
+  }
+
   getCenteredPieceId(): string {
     const idx = Math.max(
       0,
@@ -362,6 +408,7 @@ export class RooftopScene {
   private isPhysicsActive(): boolean {
     return (
       this.dragging ||
+      this.holdScrollDir !== 0 ||
       this.targetScrollX !== null ||
       this.scrollX < 0 ||
       this.scrollX > this.maxScrollX
@@ -376,7 +423,10 @@ export class RooftopScene {
   private readonly frameLoop = (now: number) => {
     this.rafId = null;
     if (!this.running) return;
-    this.stepPhysics();
+    const dtSec =
+      this.lastFrameMs > 0 ? Math.min(0.05, Math.max(0.004, (now - this.lastFrameMs) / 1000)) : 0.016;
+    this.lastFrameMs = now;
+    this.stepPhysics(dtSec);
     this.draw(now);
     // Pause continuous 60fps ticking when reduced-motion is on and scrolling is settled
     if (!this.reducedMotion || this.isPhysicsActive()) {
@@ -412,8 +462,18 @@ export class RooftopScene {
     this.unsolvedClothCache = null;
   }
 
-  private stepPhysics(): void {
+  private stepPhysics(dtSec: number): void {
     if (this.dragging) return;
+    if (this.holdScrollDir !== 0) {
+      const glideSpeed = 460; // ~3 pieces/sec smooth continuous glide
+      const nextX = Math.max(0, Math.min(this.maxScrollX, this.scrollX + this.holdScrollDir * glideSpeed * dtSec));
+      this.scrollX = nextX;
+      this.syncCenteredFocus();
+      if ((this.holdScrollDir < 0 && nextX <= 0) || (this.holdScrollDir > 0 && nextX >= this.maxScrollX)) {
+        this.holdScrollDir = 0;
+      }
+      return;
+    }
     if (this.targetScrollX !== null) {
       const diff = this.targetScrollX - this.scrollX;
       if (Math.abs(diff) < 0.6) {
@@ -510,15 +570,16 @@ export class RooftopScene {
     const tSec = nowMs / 1000;
     this.drawWatercolorClouds(ctx, w, h, progressU, tSec);
 
-    // 2. Varied Mediterranean rooftop poles & TV antennas anchored onto the stone parapet
-    const parapetAnchorY = Math.round(h * 0.945);
+    // 2. Varied Mediterranean rooftop poles & TV antennas anchored physically to the stone parapet
+    const parapetTopY = Math.round(h * 0.888); // sunlit flat stone coping surface (geranium-pot plane)
+    const wallClampY = Math.round(h * 0.936); // vertical front stone wall face below coping lip
     const lineBaseY = Math.round(h * 0.27);
     const centerScreenX = w * 0.5;
     for (let pIdx = 0; pIdx < this.poleSlots.length; pIdx++) {
       const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - this.scrollX;
       if (postX < -130 || postX > w + 130) continue;
       const poleConfig = this.getPoleConfig(pIdx, this.poleSlots.length);
-      this.drawRooftopPole(ctx, postX, lineBaseY, parapetAnchorY, poleConfig);
+      this.drawRooftopPole(ctx, postX, lineBaseY, parapetTopY, wallClampY, h, poleConfig);
     }
 
     // 3. Natural twisted clothesline cord anchored directly between antenna poles
@@ -768,43 +829,7 @@ export class RooftopScene {
     const srcW = source.width;
     const srcH = source.height;
 
-    // 1. Soft feathered two-pass warm cast shadow traced slightly behind the fluttering fabric
-    const midWind = this.sampleClothWind(slotIndex, tSec, 0.55, isMemory);
-    const botWind = this.sampleClothWind(slotIndex, tSec, 1.0, isMemory);
-    ctx.save();
-    const shadowLayers = drawFocusBorder
-      ? [
-          { pad: 4, ox: 5, oy: 7, color: 'rgba(64, 46, 32, 0.11)' },
-          { pad: 1, ox: 4, oy: 6, color: 'rgba(64, 46, 32, 0.17)' },
-        ]
-      : [
-          { pad: 3, ox: 4, oy: 6, color: 'rgba(64, 46, 32, 0.08)' },
-          { pad: 1, ox: 3, oy: 5, color: 'rgba(64, 46, 32, 0.13)' },
-        ];
-    for (const sh of shadowLayers) {
-      ctx.fillStyle = sh.color;
-      ctx.beginPath();
-      ctx.moveTo(-drawW / 2 - sh.pad + sh.ox, topY + sh.oy);
-      ctx.lineTo(drawW / 2 + sh.pad + sh.ox, topY + sh.oy);
-      ctx.quadraticCurveTo(
-        drawW / 2 + sh.pad + midWind.dx + sh.ox + 2,
-        topY + drawH * 0.52 + sh.oy + 2,
-        drawW / 2 + sh.pad + botWind.dx + sh.ox + 2,
-        topY + drawH + sh.pad + sh.oy + 2,
-      );
-      ctx.lineTo(-drawW / 2 - sh.pad + botWind.dx + sh.ox + 1, topY + drawH + sh.pad + sh.oy + 2);
-      ctx.quadraticCurveTo(
-        -drawW / 2 - sh.pad + midWind.dx + sh.ox + 1,
-        topY + drawH * 0.52 + sh.oy + 2,
-        -drawW / 2 - sh.pad + sh.ox,
-        topY + sh.oy,
-      );
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // 2. Strip-sliced organic wind-wave rendering (top hem pinned taut, lower cloth ripples)
+    // 1. Strip-sliced organic wind-wave rendering (hanging freely in open air — no impossible sky shadow)
     ctx.save();
     ctx.imageSmoothingEnabled = !pixelated;
     const leftPts: Array<{ x: number; y: number }> = [];
@@ -952,26 +977,40 @@ export class RooftopScene {
     ctx: CanvasRenderingContext2D,
     x: number,
     wireY: number,
-    parapetAnchorY: number,
+    parapetTopY: number,
+    wallClampY: number,
+    canvasH: number,
     config: PoleConfig,
   ): void {
     const sprite = this.getPoleSprite(config.style);
     const spec = POLE_SPECS[config.style];
+    const isWallClamped = config.style === 'pole-wood';
 
     if (sprite && sprite.naturalWidth > 0) {
-      const idealHeight = Math.round((parapetAnchorY - wireY) / (1 - spec.wireYRatio));
-      const maxHeightForHeadroom = Math.round((wireY - 16) / spec.wireYRatio);
+      // Wall-clamped timber posts bolt their iron strap (~91.4% down sprite) against the vertical wall face
+      // and descend cleanly past the bottom edge; top-mounted iron poles & antennas bolt onto the flat stone coping.
+      const anchorRatio = isWallClamped ? 0.914 : 1.0;
+      const targetAnchorY = isWallClamped ? wallClampY : parapetTopY;
+      const idealHeight = Math.round((targetAnchorY - wireY) / (anchorRatio - spec.wireYRatio));
+      const maxHeightForHeadroom = Math.round((wireY - 14) / spec.wireYRatio);
       const mastHeight = Math.max(160, Math.min(idealHeight, maxHeightForHeadroom));
       const mastWidth = Math.round(mastHeight * (sprite.naturalWidth / sprite.naturalHeight));
       const localDrawX = Math.round(-mastWidth * spec.mastXRatio);
       const drawY = Math.round(wireY - mastHeight * spec.wireYRatio);
       const mastBottomY = drawY + mastHeight;
 
-      // Ground contact shadow on the stone parapet
-      ctx.fillStyle = 'rgba(58, 45, 40, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(x, parapetAnchorY - 1, spec.needsBaseFlange ? 12 : 13, 3.6, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (isWallClamped) {
+        // Subtle vertical cast shadow against the front stone wall face behind the timber post
+        const shadowW = Math.max(7, Math.round(mastWidth * 0.22));
+        ctx.fillStyle = 'rgba(54, 40, 28, 0.22)';
+        ctx.fillRect(Math.round(x - shadowW * 0.35), parapetTopY + 6, shadowW, canvasH - parapetTopY);
+      } else {
+        // Grounded contact shadow directly on top of the sunlit flat stone coping
+        ctx.fillStyle = 'rgba(58, 45, 40, 0.30)';
+        ctx.beginPath();
+        ctx.ellipse(x, parapetTopY - 1, spec.needsBaseFlange ? 12 : 14, 3.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.save();
       ctx.translate(x, 0);
@@ -979,10 +1018,10 @@ export class RooftopScene {
         ctx.scale(-1, 1);
       }
 
-      // Clip feathered bottom tip of TV antenna masts cleanly at the mounting collar
+      // Clip feathered bottom tip of TV antenna masts cleanly at the coping mounting collar
       if (spec.needsBaseFlange) {
         ctx.beginPath();
-        ctx.rect(localDrawX - 4, 0, mastWidth + 8, parapetAnchorY - 1);
+        ctx.rect(localDrawX - 4, 0, mastWidth + 8, parapetTopY - 1);
         ctx.clip();
       }
 
@@ -990,42 +1029,68 @@ export class RooftopScene {
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
 
-      // If clamped for top headroom on short viewports, extend pole shaft smoothly down to parapetAnchorY
-      if (mastBottomY < parapetAnchorY) {
-        const isWood = config.style === 'pole-wood';
-        const shaftW = Math.max(5, Math.round(mastWidth * (isWood ? 0.14 : 0.052)));
-        ctx.fillStyle = isWood ? '#9c8568' : '#73828e';
-        ctx.fillRect(Math.round(-shaftW / 2), mastBottomY - 3, shaftW, parapetAnchorY - mastBottomY + 4);
-        ctx.fillStyle = isWood ? '#705d47' : '#4e5963';
-        ctx.fillRect(
-          Math.round(shaftW * 0.15),
-          mastBottomY - 3,
-          Math.max(1, Math.round(shaftW * 0.35)),
-          parapetAnchorY - mastBottomY + 4,
-        );
+      // Extend shaft seamlessly down to its physical anchor (bottom edge for wall-clamped timber, coping for top-mounted)
+      const extendTargetY = isWallClamped ? canvasH + 4 : parapetTopY;
+      if (mastBottomY < extendTargetY) {
+        if (isWallClamped) {
+          const shaftW = Math.max(8, Math.round(mastWidth * 0.25));
+          const leftX = Math.round(-shaftW / 2);
+          const extY = mastBottomY - 6;
+          const extH = extendTargetY - extY;
+          ctx.fillStyle = '#a88f6c';
+          ctx.fillRect(leftX, extY, shaftW, extH);
+          ctx.fillStyle = '#c8b28f';
+          ctx.fillRect(leftX + 1, extY, Math.max(2, Math.round(shaftW * 0.32)), extH);
+          ctx.fillStyle = '#735e45';
+          ctx.fillRect(
+            leftX + Math.round(shaftW * 0.65),
+            extY,
+            Math.max(2, Math.round(shaftW * 0.32)),
+            extH,
+          );
+          ctx.strokeStyle = '#4e3e2d';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(leftX + 0.5, extY);
+          ctx.lineTo(leftX + 0.5, extendTargetY);
+          ctx.moveTo(leftX + shaftW - 0.5, extY);
+          ctx.lineTo(leftX + shaftW - 0.5, extendTargetY);
+          ctx.stroke();
+        } else {
+          const shaftW = Math.max(5, Math.round(mastWidth * 0.052));
+          ctx.fillStyle = '#73828e';
+          ctx.fillRect(Math.round(-shaftW / 2), mastBottomY - 3, shaftW, extendTargetY - mastBottomY + 4);
+          ctx.fillStyle = '#4e5963';
+          ctx.fillRect(
+            Math.round(shaftW * 0.15),
+            mastBottomY - 3,
+            Math.max(1, Math.round(shaftW * 0.35)),
+            extendTargetY - mastBottomY + 4,
+          );
+        }
       }
       ctx.restore();
 
-      // Bolted weathered iron parapet flange for TV antenna masts so base sits solidly on stone
+      // Bolted weathered iron parapet flange for TV antenna masts sitting squarely on the flat stone coping
       if (spec.needsBaseFlange) {
         ctx.save();
         ctx.fillStyle = '#55616b';
         ctx.strokeStyle = '#3a3530';
         ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.ellipse(x, parapetAnchorY - 2, 11.5, 3.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, parapetTopY - 2, 11.5, 3.6, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#7c8b96';
         ctx.beginPath();
-        ctx.ellipse(x, parapetAnchorY - 3.2, 8.8, 2.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, parapetTopY - 3.2, 8.8, 2.2, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Collar sleeve gripping the mast
         ctx.fillStyle = '#657480';
-        ctx.fillRect(x - 5.5, parapetAnchorY - 9, 11, 6);
-        ctx.strokeRect(x - 5.5, parapetAnchorY - 9, 11, 6);
+        ctx.fillRect(x - 5.5, parapetTopY - 9, 11, 6);
+        ctx.strokeRect(x - 5.5, parapetTopY - 9, 11, 6);
         ctx.restore();
       }
       return;
@@ -1035,7 +1100,7 @@ export class RooftopScene {
     ctx.strokeStyle = '#6c737a';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(x, parapetAnchorY);
+    ctx.moveTo(x, parapetTopY);
     ctx.lineTo(x, wireY - 46);
     ctx.stroke();
   }
@@ -1048,10 +1113,7 @@ export class RooftopScene {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.shadowColor = 'rgba(58, 45, 40, 0.25)';
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 2;
-      // Place clothespin so its gripping jaws straddle y = 0 (wire) and y = 5 (rug top hem)
+      // Place clothespin cleanly straddling y = 0 (wire) and y = 5 (rug top hem)
       ctx.drawImage(pin, Math.round(x - pinW / 2), -17, pinW, pinH);
       ctx.restore();
     } else {
@@ -1079,10 +1141,6 @@ export class RooftopScene {
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.shadowColor = isFocused ? 'rgba(58, 45, 40, 0.28)' : 'rgba(58, 45, 40, 0.16)';
-      ctx.shadowBlur = isFocused ? 12 : 7;
-      ctx.shadowOffsetX = 3;
-      ctx.shadowOffsetY = 6;
       ctx.drawImage(bundle, bx, by, targetW, targetH);
       ctx.restore();
 
