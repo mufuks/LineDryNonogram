@@ -4,7 +4,7 @@
 
 **Line Dry: Nonogram** (short home-screen title: **Line Dry**) is a zero-pressure, meditative mobile nonogram game targeting global Google Play & App Store release (`en` + `tr` + `de`, with automatic phone-locale detection). Players solve thumb-friendly monochrome `10×10` tiles; each completed tile dissolves via a soft rinse wave into warm **Classic Wool (`Klasik Yün` / `Klassische Wolle`, 20 curated hue-shifted yarn codes)** colors and locks into a monumental woven textile (`40×50` to `50×70` / `60×60`) hung on an apartment rooftop clothesline between bent aluminum TV antennas.
 
-- **Phase 1 (`tools/`, `portfolio/`, `viewer/`):** Engine-agnostic, mathematically verified Season 1 puzzle portfolio (**28 pieces — 19 standalone `10×10` memories + 9 giant living textiles in a `2 small → 1 giant` cadence + closing finale — 276 verified `line_logic` `10×10` tiles**, localized in `en`, `tr`, `de`) and offline authoring/inspection pipeline.
+- **Phase 1 (`tools/`, `portfolio/`, `viewer/`):** Engine-agnostic, mathematically verified Season 1 puzzle portfolio (**28 pieces — 18 standalone memories + 10 giant living textiles in a `2 small → 1 giant` × 9 cadence crowned by the `#28` `90×60` Stag Wall Tapestry Grand Finale (`24` × `15×15` tiles) — 299 verified `line_logic` tiles + 9 `15×15` Balcony Secrets**, localized in `en`, `tr`, `de`) and offline authoring/inspection pipeline.
 - **Phase 2 (`app/`):** Complete offline-first mobile game runtime built with **Vite + TypeScript + HTML5 Canvas + Web Audio API + Capacitor 7** (`Auto | TR | EN | DE` with native Android `LineDryNative.getLocale()` bridge + `locales_config.xml`, `393×851` one-handed mobile ergonomics, 4-screen loop, organic wind-rippled hanging textiles, flash-only Soft-Touch + Pure overflow warnings, procedural foley + rooftop breeze, native Haptics, single-source `package.json` → Android versioning, checksum-safe offline save state, and web-only PWA precache Service Worker).
 
 ---
@@ -48,8 +48,9 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   │   ├── kanavice_08.py                                                # 40x50 Embroidered Linen Runner (20 tiles)
 │   │   ├── quilt_05.py                                                   # 60x60 Grand Patchwork Quilt (36 tiles)
 │   │   ├── caput_kilim_09.py                                             # 40x70 Balcony Rag Kilim + Karo Cini Mosaic Floor (28 tiles)
-│   │   ├── family_carpet_06.py                                           # 50x70 Upstairs Parlor Carpet — Finale (35 tiles)
-│   │   ├── memories.py                                                   # Nineteen standalone figured memories (14 × 10x10 + late 10x15, 15x10 & 15x15 finale)
+│   │   ├── family_carpet_06.py                                           # 50x70 Upstairs Parlor Carpet (35 tiles)
+│   │   ├── deer_tapestry_10.py                                           # 90x60 Stag Wall Tapestry — Grand Finale (24 × 15x15 tiles + Ghibli completedArt)
+│   │   ├── memories.py                                                   # Eighteen standalone figured memories (14 × 10x10 + late 10x15 & 15x10)
 │   │   └── secrets.py                                                    # Nine 15x15 balcony parapet secrets (secret-01..09)
 │   └── tests/
 │       ├── test_palette_and_grid.py
@@ -87,14 +88,14 @@ C:\MUFUKS\Code\LineDryNonogram\
 
 ---
 
-## 3. Season 1 Portfolio Summary (28 Pieces, 276 Verified `10×10` Tiles)
+## 3. Season 1 Portfolio Summary (28 Pieces, 299 Verified `line_logic` Tiles + 9 Balcony Secrets)
 
-Season 1 paces **two quick `10×10` figured memories before every giant living textile** (`• • ■` × 9), culminating in the family's own upstairs parlor carpet (`#27`) and closing the shop shutter (`#28`):
+Season 1 paces **two quick figured memories before every giant living textile** (`• • ■` × 9), culminating in the upstairs parlor carpet (`#27`, `50×70`) and the **Grand Finale Stag Wall Tapestry (`#28`, `90×60` = `24` × `15×15` tiles, revealing hand-painted Ghibli `completedArt` upon completion)**:
 
-- **9 Giant Living Textiles (257 tiles, all `<= 1` empty `[0]` row and `<= 1` empty `[0]` col per tile):**
-  - `#3 runner-01` (`40×60`, 24 tiles, `35%–49%`), `#6 cat-rug-02` (`50×70`, 35 tiles, `34%–70%`), `#9 lace-03` (`50×50`, 25 tiles, `31%–68%`), `#12 folded-rug-04` (`40×60`, 24 tiles, `39%–68%`), `#15 usak-rug-07` (`50×60`, 30 tiles, `46%–68%`), `#18 kanavice-08` (`40×50`, 20 tiles, `33%–46%`), `#21 quilt-05` (`60×60`, 36 tiles, `37%–66%`), `#24 caput-kilim-09` (`40×70`, 28 tiles, `30%–61%`), `#27 family-carpet-06` (`50×70`, 35 tiles, `35%–72%`).
-- **19 Standalone `10×10` Figured Memories (19 tiles, `32%–48%` fill):**
-  - `#1 mem-10` (Wooden Clothespin), `#2 mem-01` (Summer Cinema Ticket), `#4 mem-11` (Olive Soap & Bubbles), `#5 mem-12` (Copper Wash Bowl), `#7 mem-03` (Tulip Tea Glass), `#8 mem-13` (Crochet Hook), `#10 mem-04` (Unaddressed Envelope), `#11 mem-14` (Wool Yarn Ball), `#13 mem-07` (Cotton Laundry Tag), `#14 mem-15` (Brass Safety Pin), `#16 mem-08` (Embroidery Hoop), `#17 mem-16` (Mother-of-Pearl Button), `#19 mem-05` (Child's Mitten), `#20 mem-17` (Thread Spool), `#22 mem-09` (Clay Geranium Pot), `#23 mem-18` (Enamel Watering Can), `#25 mem-02` (Rooftop Antenna & Songbird), `#26 mem-19` (Rooftop Sparrows), `#28 mem-06` (Closing Shop Shutter & Ribboned Key — Finale).
+- **10 Giant Living Textiles (281 tiles, all `<= 1` empty `[0]` row and `<= 1` empty `[0]` col per tile):**
+  - `#3 runner-01` (`40×60`, 24 tiles), `#6 cat-rug-02` (`50×70`, 35 tiles), `#9 lace-03` (`50×50`, 25 tiles), `#12 folded-rug-04` (`40×60`, 24 tiles), `#15 usak-rug-07` (`50×60`, 30 tiles), `#18 kanavice-08` (`40×50`, 20 tiles), `#21 quilt-05` (`60×60`, 36 tiles), `#24 caput-kilim-09` (`40×70`, 28 tiles), `#27 family-carpet-06` (`50×70`, 35 tiles), **`#28 deer-tapestry-10` (`90×60`, `24` × `15×15` tiles, `26%–78%`, `completedArt: art/pieces/deer-tapestry-10.webp`)**.
+- **18 Standalone Figured Memories (18 tiles, `32%–48%` fill):**
+  - `#1 mem-10` (Wooden Clothespin), `#2 mem-01` (Summer Cinema Ticket), `#4 mem-11` (Olive Soap & Bubbles), `#5 mem-12` (Ball of Ginger Yarn), `#7 mem-03` (Tulip Tea Glass), `#8 mem-13` (Crochet Hook & Spool), `#10 mem-04` (Folded Envelope), `#11 mem-14` (Brass House Key), `#13 mem-07` (Brass Laundry Pin & Tag), `#14 mem-15` (Copper Coffee Pot), `#16 mem-08` (Wooden Embroidery Hoop), `#17 mem-16` (Tailor Scissors), `#19 mem-05` (Striped Mitten), `#20 mem-17` (Mother-of-Pearl Button), `#22 mem-09` (`10×15` Geranium Flowerpot), `#23 mem-18` (`15×10` Enamel Watering Can), `#25 mem-02` (`10×15` Rooftop Antenna & Bird), `#26 mem-19` (`15×10` Knitted House Slipper).
 
 ---
 

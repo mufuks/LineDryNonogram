@@ -1,6 +1,6 @@
-"""Nineteen standalone figured memory pieces paced 2-small-per-giant + closing finale in Season 1.
+"""Eighteen standalone figured memory pieces paced 2-small-per-giant across Season 1.
 
-Early/mid memories are 10x10; the final five memories step up to varied 10x15, 15x10, and 15x15 silhouettes.
+Early/mid memories are 10x10; the final four memories step up to varied 10x15 and 15x10 silhouettes.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def _memory_spec(
 
 
 def build_memories() -> list[PieceSpec]:
-    """Return all nineteen standalone figured memories sorted by order_index."""
+    """Return all eighteen standalone figured memories sorted by order_index."""
     # mem-10 (Order 1): Wooden Clothespin clipped directly onto the clothesline wire
     mem_10_grid = [
         "BBBBBBBBBB",
@@ -673,46 +673,6 @@ def build_memories() -> list[PieceSpec]:
         tile_height=10,
     )
 
-    # mem-06 (Order 28 — Season 1 Grand Finale, 15x15): Corrugated Shop Shutter & Heavy Key with Crimson Ribbon
-    mem_06_grid = [
-        "DDDDDDDDDDDDDDD",
-        "bbbbbbbbbbbbbbb",
-        "DDDDDDDDDDDDDDD",
-        "bwwwwwwwwwwwwwb",
-        "DDDbbDDDDDbbDDD",
-        "BBBBBBBBBBBBBBB",
-        "BBBWWWWBBBBBBBB",
-        "BBWWBBWWRRBBBBB",
-        "BBWWBBWRPRRBBBB",
-        "BBBWWWWBBRPRBBB",
-        "BBBBWWBBBRBPRBB",
-        "BBBBWWWWBBBRRBB",
-        "BBBBWWBBBBBRGBB",
-        "BBBBWWWWBBBBBBB",
-        "BBBBWWBBBBBBBBB",
-    ]
-    mem_06 = _memory_spec(
-        piece_id="mem-06",
-        order_index=28,
-        title={"en": "Shop Shutter & Key", "tr": "Kepenk ve Anahtar", "de": "Rollladen & Schlüssel"},
-        subtitle={"en": "Ready to close", "tr": "Son gün", "de": "Bereit zum Schließen"},
-        hem_ticket={
-            "en": "Once the last bundle hangs on the roof line, we are ready to pull the shutter down.",
-            "tr": "Son bohça da teras ipine asılınca kepengi indirmeye hazırız.",
-            "de": "Sobald das letzte Bündel auf dem Dach hängt, können wir den Rollladen herunterlassen.",
-        },
-        story_label={"en": "Closing Key", "tr": "Kepenk Anahtarı", "de": "Ladenschlüssel"},
-        story_desc={
-            "en": "Half-pulled corrugated metal shop shutter above the heavy iron shop key and its fluttering crimson cloth ribbon.",
-            "tr": "Yarı inik oluklu metal kepenk ve altında kırmızı kumaş kurdeleli ağır demir dükkân anahtarı.",
-            "de": "Halb herabgelassener Wellblech-Rollladen über dem schweren eisernen Ladenschlüssel mit rotem Stoffband.",
-        },
-        color_grid=mem_06_grid,
-        dark_keys={"D", "W", "R", "P", "r", "G"},
-        tile_width=15,
-        tile_height=15,
-    )
-
     return sorted(
         [
             mem_10,
@@ -733,7 +693,6 @@ def build_memories() -> list[PieceSpec]:
             mem_18,
             mem_02,
             mem_19,
-            mem_06,
         ],
         key=lambda s: s.order_index,
     )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from tools.recipes.caput_kilim_09 import build_caput_kilim_09
 from tools.recipes.cat_rug_02 import build_cat_rug_02
+from tools.recipes.deer_tapestry_10 import build_deer_tapestry_10
 from tools.recipes.family_carpet_06 import build_family_carpet_06
 from tools.recipes.folded_rug_04 import build_folded_rug_04
 from tools.recipes.kanavice_08 import build_kanavice_08
@@ -28,6 +29,7 @@ def load_season_01_specs() -> list[PieceSpec]:
         build_quilt_05(),
         build_caput_kilim_09(),
         build_family_carpet_06(),
+        build_deer_tapestry_10(),
         *build_memories(),
     ]
     return sorted(specs, key=lambda s: s.order_index)

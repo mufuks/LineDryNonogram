@@ -353,6 +353,23 @@
   transition: width 220ms ease;
 }
 
+.home-card-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.home-card-actions .primary-btn {
+  flex: 1 1 auto;
+}
+
+.home-art-mode-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
 @media (max-width: 375px) {
   .home-dot {
     width: 7.5px;

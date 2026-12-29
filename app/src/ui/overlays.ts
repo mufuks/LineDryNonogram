@@ -614,13 +614,21 @@ export function openPieceHangModal(
           <canvas id="ceremony-canvas" class="pixel-canvas secret-reveal-pixel"></canvas>
         </div>
       `
-      : `
-        <div class="ceremony-hang-stage">
-          <div class="ceremony-sway">
-            <canvas id="ceremony-canvas" class="pixel-canvas"></canvas>
+      : piece.completedArt
+        ? `
+          <div class="ceremony-hang-stage">
+            <div class="ceremony-sway">
+              <img class="ceremony-completed-art" src="./${escapeHtml(piece.completedArt)}" alt="${escapeHtml(piece.title[lang])}" />
+            </div>
           </div>
-        </div>
-      `;
+        `
+        : `
+          <div class="ceremony-hang-stage">
+            <div class="ceremony-sway">
+              <canvas id="ceremony-canvas" class="pixel-canvas"></canvas>
+            </div>
+          </div>
+        `;
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(piece.title[lang])}">

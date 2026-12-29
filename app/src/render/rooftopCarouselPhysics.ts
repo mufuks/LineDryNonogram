@@ -6,18 +6,23 @@ const PAUSE_VELOCITY_CUTOFF_MS = 85;
  * Pure, framework-free scroll/snap/fling/glide physics for the horizontal rooftop clothesline carousel.
  */
 export class RooftopCarouselPhysics {
-  private readonly slotCount: number;
+  private readonly slotXs: number[];
   private scrollX = 0;
   private targetScrollX: number | null = null;
   private velocityX = 0;
   private holdScrollDir: -1 | 0 | 1 = 0;
 
-  constructor(slotCount: number) {
-    this.slotCount = Math.max(0, slotCount);
+  constructor(slotCountOrPositions: number | readonly number[]) {
+    if (typeof slotCountOrPositions === 'number') {
+      const n = Math.max(0, slotCountOrPositions);
+      this.slotXs = Array.from({ length: n }, (_, i) => i * SLOT_SPACING);
+    } else {
+      this.slotXs = slotCountOrPositions.map((slot) => slot * SLOT_SPACING);
+    }
   }
 
   get maxScrollX(): number {
-    return Math.max(0, (this.slotCount - 1) * SLOT_SPACING);
+    return this.slotXs.length > 0 ? this.slotXs[this.slotXs.length - 1]! : 0;
   }
 
   getScrollX(): number {
@@ -37,12 +42,26 @@ export class RooftopCarouselPhysics {
   }
 
   clampSlotIndex(idx: number): number {
-    if (this.slotCount <= 0) return 0;
-    return Math.max(0, Math.min(this.slotCount - 1, idx));
+    if (this.slotXs.length <= 0) return 0;
+    return Math.max(0, Math.min(this.slotXs.length - 1, idx));
+  }
+
+  private findNearestIndex(x: number): number {
+    if (this.slotXs.length <= 1) return 0;
+    let bestIdx = 0;
+    let bestDist = Math.abs(x - this.slotXs[0]!);
+    for (let i = 1; i < this.slotXs.length; i++) {
+      const dist = Math.abs(x - this.slotXs[i]!);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
   }
 
   getCenteredIndex(): number {
-    return this.clampSlotIndex(Math.round(this.scrollX / SLOT_SPACING));
+    return this.findNearestIndex(this.scrollX);
   }
 
   beginDrag(): void {
@@ -69,20 +88,20 @@ export class RooftopCarouselPhysics {
     // Zero stale velocity if thumb paused before lifting so carousel never ghost-flings
     const effectiveVel = pauseMs > PAUSE_VELOCITY_CUTOFF_MS ? 0 : this.velocityX;
     const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + effectiveVel * 11));
-    const clampedIdx = this.clampSlotIndex(Math.round(projected / SLOT_SPACING));
-    this.targetScrollX = clampedIdx * SLOT_SPACING;
+    const clampedIdx = this.findNearestIndex(projected);
+    this.targetScrollX = this.slotXs[clampedIdx] ?? 0;
     return clampedIdx;
   }
 
   snapToNearest(): number {
     const clampedIdx = this.getCenteredIndex();
-    this.targetScrollX = clampedIdx * SLOT_SPACING;
+    this.targetScrollX = this.slotXs[clampedIdx] ?? 0;
     return clampedIdx;
   }
 
   scrollToIndex(idx: number, instant = false): void {
     const clampedIdx = this.clampSlotIndex(idx);
-    const x = clampedIdx * SLOT_SPACING;
+    const x = this.slotXs[clampedIdx] ?? 0;
     if (instant) {
       this.scrollX = x;
       this.targetScrollX = null;
@@ -105,12 +124,10 @@ export class RooftopCarouselPhysics {
   }
 
   stepIndex(delta: -1 | 1): number {
-    const currentIdx = this.clampSlotIndex(
-      Math.round((this.targetScrollX ?? this.scrollX) / SLOT_SPACING),
-    );
+    const currentIdx = this.findNearestIndex(this.targetScrollX ?? this.scrollX);
     const nextIdx = this.clampSlotIndex(currentIdx + delta);
     this.holdScrollDir = 0;
-    this.targetScrollX = nextIdx * SLOT_SPACING;
+    this.targetScrollX = this.slotXs[nextIdx] ?? 0;
     return nextIdx;
   }
 

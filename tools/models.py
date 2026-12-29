@@ -43,6 +43,7 @@ class CompiledPieceDict(TypedDict):
     season: int
     orderIndex: int
     slotPosition: NotRequired[float]
+    completedArt: NotRequired[str]
     kind: str
     category: str
     title: LocalizedText
@@ -60,6 +61,7 @@ class ManifestEntryDict(TypedDict):
     id: str
     orderIndex: int
     slotPosition: NotRequired[float]
+    completedArt: NotRequired[str]
     kind: str
     category: str
     title: LocalizedText
@@ -104,5 +106,6 @@ class PieceSpec:
     color_grid: list[str]
     solve_mask: list[str]
     slot_position: float | None = None
+    completed_art: str | None = None
     tile_width: int | None = None
     tile_height: int | None = None

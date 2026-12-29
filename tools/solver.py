@@ -404,4 +404,6 @@ def validate_and_compile_piece(
     }
     if spec.slot_position is not None:
         compiled["slotPosition"] = spec.slot_position
+    if spec.completed_art is not None:
+        compiled["completedArt"] = spec.completed_art
     return compiled, []

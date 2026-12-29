@@ -54,6 +54,7 @@ export interface ManifestPieceEntry {
   id: string;
   orderIndex: number;
   slotPosition?: number;
+  completedArt?: string;
   kind: PieceKind;
   category: PieceCategory;
   title: LocalizedText;
@@ -101,6 +102,7 @@ export interface PieceData {
   season: number;
   orderIndex: number;
   slotPosition?: number;
+  completedArt?: string;
   kind: PieceKind;
   category: PieceCategory;
   title: LocalizedText;

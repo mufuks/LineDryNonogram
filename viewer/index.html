@@ -878,6 +878,19 @@
     let playSolved = false;
     let isPointerDown = false;
     let dragValue = null;
+    const completedArtCache = new Map();
+
+    function getCompletedArtImage(relPath) {
+      if (!relPath) return null;
+      const existing = completedArtCache.get(relPath);
+      if (existing) return existing.complete && existing.naturalWidth > 0 ? existing : null;
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => renderStage();
+      img.src = `../app/public/${relPath}`;
+      completedArtCache.set(relPath, img);
+      return null;
+    }
     let strokePushed = false;
 
     function pickText(bi) {
@@ -1142,7 +1155,7 @@
       const doneCount = rinsedArr.filter(Boolean).length;
 
       const maxDim = Math.max(w, h);
-      const scale = maxDim <= 10 ? 22 : (maxDim <= 15 ? 16 : (maxDim >= 60 ? 6 : (maxDim >= 50 ? 6 : 7)));
+      const scale = maxDim <= 10 ? 22 : (maxDim <= 15 ? 16 : (maxDim >= 80 ? 5 : (maxDim >= 50 ? 6 : 7)));
       const canvas = document.getElementById("carpet-canvas");
       canvas.width = w * scale;
       canvas.height = h * scale;
@@ -1153,29 +1166,42 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const isSeamless = viewMode === "full" || (viewMode === "partial" && doneCount === p.tiles.length);
+      const completedImg = (isSeamless && p.completedArt) ? getCompletedArtImage(p.completedArt) : null;
 
-      for (const tile of p.tiles) {
-        const isColor = viewMode === "full" ? true : (viewMode === "mono" ? false : rinsedArr[tile.index]);
-        const x0 = tile.tx * tw;
-        const y0 = tile.ty * th;
-        for (let r = 0; r < th; r++) {
-          for (let c = 0; c < tw; c++) {
-            const ch = p.colorGrid[y0 + r][x0 + c];
-            const bit = p.solveMask[y0 + r][x0 + c] === "1";
-            if (ch === "X") {
-              ctx.fillStyle = isColor ? mono.cutout : mono.ground;
-            } else if (isColor) {
-              ctx.fillStyle = paletteColors[ch] || "#000";
-            } else {
-              ctx.fillStyle = bit ? mono.filled : mono.empty;
+      if (completedImg) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * scale * dpr);
+        canvas.height = Math.round(h * scale * dpr);
+        canvas.style.imageRendering = "auto";
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(completedImg, 0, 0, canvas.width, canvas.height);
+      } else {
+        canvas.style.imageRendering = "";
+        ctx.imageSmoothingEnabled = false;
+        for (const tile of p.tiles) {
+          const isColor = viewMode === "full" ? true : (viewMode === "mono" ? false : rinsedArr[tile.index]);
+          const x0 = tile.tx * tw;
+          const y0 = tile.ty * th;
+          for (let r = 0; r < th; r++) {
+            for (let c = 0; c < tw; c++) {
+              const ch = p.colorGrid[y0 + r][x0 + c];
+              const bit = p.solveMask[y0 + r][x0 + c] === "1";
+              if (ch === "X") {
+                ctx.fillStyle = isColor ? mono.cutout : mono.ground;
+              } else if (isColor) {
+                ctx.fillStyle = paletteColors[ch] || "#000";
+              } else {
+                ctx.fillStyle = bit ? mono.filled : mono.empty;
+              }
+              ctx.fillRect((x0 + c) * scale, (y0 + r) * scale, scale, scale);
             }
-            ctx.fillRect((x0 + c) * scale, (y0 + r) * scale, scale, scale);
           }
-        }
-        if (!isSeamless && p.tiles.length > 1) {
-          ctx.strokeStyle = isColor ? "rgba(244,237,224,0.24)" : "rgba(35,38,41,0.32)";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x0 * scale + 0.5, y0 * scale + 0.5, tw * scale - 1, th * scale - 1);
+          if (!isSeamless && p.tiles.length > 1) {
+            ctx.strokeStyle = isColor ? "rgba(244,237,224,0.24)" : "rgba(35,38,41,0.32)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x0 * scale + 0.5, y0 * scale + 0.5, tw * scale - 1, th * scale - 1);
+          }
         }
       }
 
@@ -1245,10 +1271,10 @@
           : p.tiles.length === 1
             ? `${dimLabel} tek karelik ara hatıra — sağdan “Oyna (${dimLabel})” sekmesine geçip doğrudan çözebilirsin.`
             : viewMode === "mono"
-              ? "Siyah çözüm görünümü: herhangi bir 10×10 kareye tıkla, sağda sayı ipuçlarını gör ya da oyna."
+              ? `Siyah çözüm görünümü: herhangi bir ${dimLabel} kareye tıkla, sağda sayı ipuçlarını gör ya da oyna.`
               : viewMode === "full"
-                ? "Tüm kareler dikişsiz birleşti. Herhangi bir 10×10 kareye tıklayıp sağda inceleyebilirsin."
-                : "Bir 10×10 kareye tıkla → sağda incele ya da oyna; aynı kareye tekrar tıkla → durula / karart.";
+                ? `Tüm kareler dikişsiz birleşti. Herhangi bir ${dimLabel} kareye tıklayıp sağda inceleyebilirsin.`
+                : `Bir ${dimLabel} kareye tıkla → sağda incele ya da oyna; aynı kareye tekrar tıkla → durula / karart.`;
 
       document.querySelectorAll("[data-view]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.view === viewMode);

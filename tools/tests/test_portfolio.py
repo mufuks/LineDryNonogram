@@ -12,19 +12,19 @@ class TestPortfolioBuild(unittest.TestCase):
         specs = load_season_01_specs()
         self.assertEqual(len(specs), 28)
         self.assertEqual([s.order_index for s in specs], list(range(1, 29)))
-        expected_kinds = ["memory", "memory", "giant_textile"] * 9 + ["memory"]
+        expected_kinds = ["memory", "memory", "giant_textile"] * 9 + ["giant_textile"]
         self.assertEqual([s.kind for s in specs], expected_kinds)
-        # Warm opening memory at #1, emotional Season 1 finale pinned at #27 & #28
+        # Warm opening memory at #1, emotional Season 1 finale pinned at #27 & #28 (90x60 Stag Wall Tapestry)
         self.assertEqual(specs[0].id, "mem-10")
         self.assertEqual(specs[26].id, "family-carpet-06")
-        self.assertEqual(specs[27].id, "mem-06")
+        self.assertEqual(specs[27].id, "deer-tapestry-10")
 
-    def test_build_all_exports_276_verified_tiles_json_and_js_bundle(self):
+    def test_build_all_exports_299_verified_tiles_json_and_js_bundle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             summary = build_all(root, verify_only=False)
             self.assertEqual(summary["totalPieces"], 28)
-            self.assertEqual(summary["totalTiles"], 276)
+            self.assertEqual(summary["totalTiles"], 299)
             self.assertEqual(summary["errors"], [])
 
             palette_path = root / "portfolio" / "palette.json"
@@ -40,7 +40,7 @@ class TestPortfolioBuild(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["appTitle"], "Line Dry: Nonogram")
             self.assertEqual(manifest["totalPieces"], 28)
-            self.assertEqual(manifest["totalTiles"], 276)
+            self.assertEqual(manifest["totalTiles"], 299)
             self.assertEqual(len(manifest["pieces"]), 28)
 
             total_checked = 0
@@ -65,13 +65,13 @@ class TestPortfolioBuild(unittest.TestCase):
                             empty_cols, 1, f"{entry['id']} tile {tile['index']} has {empty_cols} empty cols"
                         )
                     total_checked += 1
-            self.assertEqual(total_checked, 276)
+            self.assertEqual(total_checked, 299)
 
             bundle_text = bundle_path.read_text(encoding="utf-8")
             self.assertTrue(bundle_text.startswith("window.LINE_DRY_PORTFOLIO = "))
             raw_json = bundle_text[len("window.LINE_DRY_PORTFOLIO = ") :].rstrip(";\n ")
             parsed_bundle = json.loads(raw_json)
-            self.assertEqual(parsed_bundle["manifest"]["totalTiles"], 276)
+            self.assertEqual(parsed_bundle["manifest"]["totalTiles"], 299)
             self.assertEqual(len(parsed_bundle["pieces"]), 28)
             self.assertEqual(len(parsed_bundle["palette"]["colors"]), 20)
 
@@ -79,7 +79,7 @@ class TestPortfolioBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             summary = build_all(root, verify_only=True)
-            self.assertEqual(summary["totalTiles"], 276)
+            self.assertEqual(summary["totalTiles"], 299)
             self.assertEqual(summary["errors"], [])
             self.assertFalse((root / "portfolio").exists())
             self.assertFalse((root / "viewer").exists())

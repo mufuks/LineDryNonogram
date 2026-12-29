@@ -8,7 +8,7 @@ import type { ManifestData, ManifestPieceEntry, PaletteData, PieceData } from '.
 import type { SaveStateV1 } from '../types/save';
 import { lerpHex } from './colorUtils';
 import {
-  buildPoleSlots,
+  buildRooftopLayout,
   DEFAULT_ROOFTOP_THEME,
   POLE_CATALOG,
   resolvePolePlacement,
@@ -70,12 +70,15 @@ export class RooftopScene {
   private readonly callbacks: RooftopSceneCallbacks;
   private readonly physics: RooftopCarouselPhysics;
   private readonly assets: RooftopAssetStore;
+  private readonly pieceSlots: number[];
   private readonly poleSlots: number[];
+  private readonly dedicatedBayIndices: ReadonlySet<number>;
 
   private save: SaveStateV1 | null = null;
   private unlockedIds: ReadonlySet<string> = new Set();
   private getLoadedPiece: (id: string) => PieceData | undefined = () => undefined;
   private focusedPieceId: string;
+  private preferPixelArt = false;
 
   private lastFrameMs = 0;
   private dragging = false;
@@ -115,8 +118,11 @@ export class RooftopScene {
     this.orderedEntries = [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
     this.secretEntries = [...(manifest.secrets ?? [])].sort((a, b) => a.orderIndex - b.orderIndex);
     this.focusedPieceId = this.orderedEntries[0]?.id ?? '';
-    this.physics = new RooftopCarouselPhysics(this.orderedEntries.length);
-    this.poleSlots = buildPoleSlots(this.orderedEntries.length, theme);
+    const layout = buildRooftopLayout(this.orderedEntries, theme);
+    this.pieceSlots = layout.pieceSlots;
+    this.poleSlots = layout.poleSlots;
+    this.dedicatedBayIndices = layout.dedicatedBayIndices;
+    this.physics = new RooftopCarouselPhysics(this.pieceSlots);
 
     this.reducedMotion =
       typeof window !== 'undefined' &&
@@ -149,6 +155,12 @@ export class RooftopScene {
 
   shouldSuppressSecretClick(): boolean {
     return performance.now() < this.suppressSecretClickUntil;
+  }
+
+  setPreferPixelArt(preferPixel: boolean): void {
+    if (this.preferPixelArt === preferPixel) return;
+    this.preferPixelArt = preferPixel;
+    this.requestDraw();
   }
 
   private clearWheelSnapTimer(): void {
@@ -580,8 +592,8 @@ export class RooftopScene {
 
     for (let i = 0; i < this.orderedEntries.length; i++) {
       const entry = this.orderedEntries[i]!;
-      const screenX = centerScreenX + i * SLOT_SPACING - scrollX;
-      if (screenX < -140 || screenX > w + 140) continue;
+      const screenX = centerScreenX + (this.pieceSlots[i] ?? i) * SLOT_SPACING - scrollX;
+      if (screenX < -220 || screenX > w + 220) continue;
 
       const access: PieceAccessState = this.save
         ? getPieceAccessState(this.manifest, this.save, entry.id, this.unlockedIds)
@@ -589,6 +601,7 @@ export class RooftopScene {
           ? 'active'
           : 'locked';
       const isFocused = entry.id === this.focusedPieceId;
+      const isDedicatedBay = this.dedicatedBayIndices.has(i);
       const wireY = this.getWireYAtScreenX(screenX, centerScreenX, lineBaseY, scrollX, tSec);
 
       const isMemory = entry.kind === 'memory';
@@ -610,9 +623,27 @@ export class RooftopScene {
           pieceW = sq;
           pieceH = sq;
         }
+      } else if (isDedicatedBay) {
+        // Grand Finale panoramic tapestry hung huge in its own two-pole gallery span
+        const bayTargetW = Math.min(256, Math.round(w * 0.65));
+        const bayMaxH = Math.min(186, Math.max(138, h - lineBaseY - 90));
+        if (bayTargetW / aspect > bayMaxH) {
+          pieceH = bayMaxH;
+          pieceW = Math.round(pieceH * aspect);
+        } else {
+          pieceW = bayTargetW;
+          pieceH = Math.round(pieceW / aspect);
+        }
       } else {
-        pieceH = Math.min(184, Math.max(128, h - lineBaseY - 96));
-        pieceW = Math.round(pieceH * aspect);
+        const rawH = Math.min(184, Math.max(128, h - lineBaseY - 96));
+        const maxGiantW = 154;
+        if (rawH * aspect > maxGiantW) {
+          pieceW = maxGiantW;
+          pieceH = Math.round(pieceW / aspect);
+        } else {
+          pieceH = rawH;
+          pieceW = Math.round(pieceH * aspect);
+        }
       }
       const scaleBoost = isFocused ? 1.06 : 0.93;
       const drawW = Math.round(pieceW * scaleBoost);
@@ -641,21 +672,44 @@ export class RooftopScene {
         const clothCanvas = this.assets.getUnsolvedMemoryCanvas(isFocused, aspect);
         this.drawFlutteringCloth(ctx, clothCanvas, drawW, drawH, i, tSec, true, false, false);
       } else {
-        const mini = this.assets.getSlotMiniCanvas(
-          entry,
-          access,
-          this.getLoadedPiece(entry.id),
-          this.save,
-        );
-        if (mini) {
-          this.drawFlutteringCloth(ctx, mini, drawW, drawH, i, tSec, isMemory, isFocused, true);
+        const completedArtCanvas =
+          access === 'completed' && !this.preferPixelArt
+            ? this.assets.getCompletedArtCanvas(entry)
+            : null;
+        if (completedArtCanvas) {
+          this.drawFlutteringCloth(
+            ctx,
+            completedArtCanvas,
+            drawW,
+            drawH,
+            i,
+            tSec,
+            isMemory,
+            isFocused,
+            false,
+          );
         } else {
-          this.drawRawPlaceholderCloth(ctx, drawW, drawH, isFocused);
+          const mini = this.assets.getSlotMiniCanvas(
+            entry,
+            access,
+            this.getLoadedPiece(entry.id),
+            this.save,
+          );
+          if (mini) {
+            this.drawFlutteringCloth(ctx, mini, drawW, drawH, i, tSec, isMemory, isFocused, true);
+          } else {
+            this.drawRawPlaceholderCloth(ctx, drawW, drawH, isFocused);
+          }
         }
       }
 
       if (isMemory) {
         this.drawClothespin(ctx, 0);
+      } else if (isDedicatedBay) {
+        const pinOffset = Math.max(24, Math.round(drawW * 0.34));
+        this.drawClothespin(ctx, -pinOffset);
+        this.drawClothespin(ctx, 0);
+        this.drawClothespin(ctx, pinOffset);
       } else {
         const pinOffset = Math.max(18, Math.round(drawW * 0.3));
         this.drawClothespin(ctx, -pinOffset);

@@ -70,6 +70,10 @@
   image-rendering: crisp-edges;
 }
 
+.pixel-canvas.smooth-art {
+  image-rendering: auto;
+}
+
 .tile-hit-grid {
   position: absolute;
   inset: 0;

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildPoleSlots,
+  buildRooftopLayout,
   DEFAULT_ROOFTOP_THEME,
   POLE_CATALOG,
   resolvePolePlacement,
@@ -69,6 +70,35 @@ describe('POLE_CATALOG & RooftopThemeConfig (SC-06)', () => {
     expect(POLE_CATALOG['pole-wood'].mount).toBe('wall-clamp');
     expect(POLE_CATALOG['pole-timber-pouch'].mount).toBe('wall-clamp');
     expect(POLE_CATALOG['pole-iron'].mount).toBe('coping');
+  });
+
+  it('gives the panoramic Season 1 finale (#28) its own symmetric bay between two poles', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const ordered = [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
+    const layout = buildRooftopLayout(ordered, DEFAULT_ROOFTOP_THEME);
+
+    expect(layout.dedicatedBayIndices.has(27)).toBe(true);
+    expect(layout.dedicatedBayIndices.size).toBe(1);
+    // First 27 pieces keep exact integer slots (0..26) so parapet secrets stay aligned
+    for (let i = 0; i < 27; i++) {
+      expect(layout.pieceSlots[i]).toBe(i);
+    }
+    // Finale sits symmetrically centered between Pole #9 (after #27) and right end antenna pole
+    const leftFinalePole = layout.poleSlots[layout.poleSlots.length - 2]!;
+    const rightFinalePole = layout.poleSlots[layout.poleSlots.length - 1]!;
+    const finaleSlot = layout.pieceSlots[27]!;
+    expect(leftFinalePole).toBeGreaterThan(26);
+    expect(finaleSlot - leftFinalePole).toBeCloseTo(rightFinalePole - finaleSlot, 5);
+    expect(rightFinalePole - leftFinalePole).toBeGreaterThan(2.2);
+
+    // Carousel physics snaps accurately to non-uniform finale coordinate
+    const physics = new RooftopCarouselPhysics(layout.pieceSlots);
+    physics.scrollToIndex(27, true);
+    expect(physics.getCenteredIndex()).toBe(27);
+    expect(physics.getScrollX()).toBeCloseTo(finaleSlot * SLOT_SPACING, 4);
+    expect(physics.stepIndex(-1)).toBe(26);
   });
 });
 

@@ -218,7 +218,7 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     expect(summary.completedPieces).toBe(2);
     expect(summary.totalPieces).toBe(28);
     expect(summary.solvedTiles).toBe(2);
-    expect(summary.totalTiles).toBe(276);
+    expect(summary.totalTiles).toBe(299);
     expect(summary.isSeasonComplete).toBe(false);
 
     // Out-of-bounds tileIndex guard (Review #6): invalid index must not mark runner-01 solved

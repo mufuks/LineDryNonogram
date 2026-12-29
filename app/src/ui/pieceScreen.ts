@@ -19,6 +19,8 @@ export class PieceScreen implements ScreenView {
   private lastLang: Language | null = null;
 
   private zoomed = false;
+  private completedArtImg: HTMLImageElement | null = null;
+  private completedArtSrc = '';
   private activeStoryIdx: number | null = null;
   private selectedSolvedTile: number | null = null;
   private timelapseTimer: ReturnType<typeof setInterval> | null = null;
@@ -51,7 +53,26 @@ export class PieceScreen implements ScreenView {
     this.stopTimelapse();
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.completedArtImg = null;
+    this.completedArtSrc = '';
     this.root = null;
+  }
+
+  private ensureCompletedArtLoaded(relPath: string): HTMLImageElement | null {
+    if (this.completedArtSrc === relPath && this.completedArtImg) {
+      return this.completedArtImg.naturalWidth > 0 ? this.completedArtImg : null;
+    }
+    this.completedArtSrc = relPath;
+    if (typeof Image === 'undefined') return null;
+    const img = new Image();
+    img.decoding = 'async';
+    this.completedArtImg = img;
+    img.onload = () => {
+      if (!this.mounted || this.completedArtSrc !== relPath) return;
+      this.renderCanvasOnly();
+    };
+    img.src = `./${relPath}`;
+    return img.naturalWidth > 0 ? img : null;
   }
 
   private stopTimelapse(): void {
@@ -246,20 +267,69 @@ export class PieceScreen implements ScreenView {
     const maxMemoryDim = Math.max(1, this.piece.dimensions.width, this.piece.dimensions.height);
     const fitScale = isMemory
       ? Math.max(12, Math.min(20, Math.floor(220 / maxMemoryDim)))
-      : Math.max(4, Math.min(7, Math.floor(wellInnerW / Math.max(1, this.piece.dimensions.width))));
+      : Math.max(3, Math.min(7, Math.floor(wellInnerW / Math.max(1, this.piece.dimensions.width))));
     const baseScale = isMemory ? fitScale : this.zoomed ? Math.round(fitScale * 1.65) : fitScale;
+    const dispW = this.piece.dimensions.width * baseScale;
+    const dispH = this.piece.dimensions.height * baseScale;
 
-    renderTextileCanvas(canvas, this.piece, this.ctx.palette, {
-      scale: baseScale,
-      solvedTiles: solvedSet,
-      draftTiles: this.timelapseCount !== null ? undefined : draftSet,
-      highlightedTiles: highlightedSet,
-      recommendedTile,
-      forceFullColor: false,
-      seamlessIfComplete: true,
-    });
-    canvas.style.width = `${this.piece.dimensions.width * baseScale}px`;
-    canvas.style.height = `${this.piece.dimensions.height * baseScale}px`;
+    const useCompletedArt = Boolean(
+      this.piece.completedArt &&
+        isCompleted &&
+        this.timelapseCount === null &&
+        !this.ctx.session.preferPixelArt,
+    );
+    const artImg =
+      useCompletedArt && this.piece.completedArt
+        ? this.ensureCompletedArtLoaded(this.piece.completedArt)
+        : null;
+
+    if (useCompletedArt && artImg) {
+      canvas.classList.add('smooth-art');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.max(1, Math.round(dispW * dpr));
+      const targetH = Math.max(1, Math.round(dispH * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, targetW, targetH);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(artImg, 0, 0, targetW, targetH);
+
+        if (highlightedSet.size > 0) {
+          const { tileCols, tileRows } = this.piece.dimensions;
+          const cellW = targetW / Math.max(1, tileCols);
+          const cellH = targetH / Math.max(1, tileRows);
+          for (const tile of this.piece.tiles) {
+            if (!highlightedSet.has(tile.index)) continue;
+            const px = tile.tx * cellW;
+            const py = tile.ty * cellH;
+            ctx.strokeStyle = '#d49e46';
+            ctx.lineWidth = Math.max(2, Math.round(2.5 * dpr));
+            ctx.strokeRect(px + 2, py + 2, cellW - 4, cellH - 4);
+            ctx.strokeStyle = '#f4ede0';
+            ctx.lineWidth = Math.max(1, Math.round(dpr));
+            ctx.strokeRect(px + 5, py + 5, cellW - 10, cellH - 10);
+          }
+        }
+      }
+    } else {
+      canvas.classList.remove('smooth-art');
+      renderTextileCanvas(canvas, this.piece, this.ctx.palette, {
+        scale: baseScale,
+        solvedTiles: solvedSet,
+        draftTiles: this.timelapseCount !== null ? undefined : draftSet,
+        highlightedTiles: highlightedSet,
+        recommendedTile,
+        forceFullColor: false,
+        seamlessIfComplete: true,
+      });
+    }
+    canvas.style.width = `${dispW}px`;
+    canvas.style.height = `${dispH}px`;
   }
 
   private syncView(): void {
@@ -434,10 +504,20 @@ export class PieceScreen implements ScreenView {
     const footer = this.root.querySelector('#piece-footer');
     if (footer) {
       const memDims = formatGridDims(piece.dimensions.width, piece.dimensions.height);
+      const artToggleBtn =
+        isCompleted && piece.completedArt
+          ? `<button class="secondary-btn" id="btn-art-mode">${escapeHtml(
+              this.ctx.session.preferPixelArt ? t(lang, 'btnViewArt') : t(lang, 'btnViewPixel'),
+            )}</button>`
+          : '';
       footer.innerHTML = isMemory
-        ? `<button class="primary-btn" id="btn-memory-replay">${escapeHtml(t(lang, 'btnReplayMemory', { dims: memDims }))}</button>`
+        ? `
+            ${artToggleBtn}
+            <button class="primary-btn" style="flex:1;" id="btn-memory-replay">${escapeHtml(t(lang, 'btnReplayMemory', { dims: memDims }))}</button>
+          `
         : isCompleted
           ? `
+              ${artToggleBtn}
               <button class="secondary-btn" style="flex:1;" id="btn-timelapse">
                 ${escapeHtml(this.timelapseTimer !== null ? t(lang, 'btnStopReplay') : t(lang, 'btnWatchRinse'))}
               </button>
@@ -447,6 +527,13 @@ export class PieceScreen implements ScreenView {
                 ${escapeHtml(t(lang, 'btnNextTile'))}
               </button>
             `;
+
+      footer.querySelector('#btn-art-mode')?.addEventListener('click', () => {
+        this.ctx.haptics.tapLight();
+        this.stopTimelapse();
+        this.ctx.session.preferPixelArt = !this.ctx.session.preferPixelArt;
+        this.syncView();
+      });
 
       footer.querySelector('#btn-next-tile')?.addEventListener('click', () => {
         if (nextTile === null) return;

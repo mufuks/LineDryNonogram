@@ -144,6 +144,12 @@ export const DEFAULT_ROOFTOP_THEME: RooftopThemeConfig = {
   duskGlazeRgb: ['110, 68, 92', '212, 134, 78', '40, 61, 79'],
 };
 
+export interface RooftopLineLayout {
+  readonly pieceSlots: number[];
+  readonly poleSlots: number[];
+  readonly dedicatedBayIndices: ReadonlySet<number>;
+}
+
 export function buildPoleSlots(pieceCount: number, theme: RooftopThemeConfig): number[] {
   const lastSlot = Math.max(0, pieceCount - 1);
   const poles: number[] = [-0.82];
@@ -152,6 +158,60 @@ export function buildPoleSlots(pieceCount: number, theme: RooftopThemeConfig): n
   }
   poles.push(lastSlot + 0.82);
   return poles;
+}
+
+/**
+ * Computes piece slot coordinates and pole coordinates along the rooftop clothesline.
+ * Standard triplets (`2 memories + 1 giant`) occupy integer slots separated by poles every 3 slots;
+ * a standalone panoramic giant finale (`aspect > 1.2`) after a complete cadence receives its own
+ * wide gallery bay framed symmetrically between two dedicated poles.
+ */
+export function buildRooftopLayout(
+  orderedEntries: readonly ManifestPieceEntry[],
+  theme: RooftopThemeConfig,
+): RooftopLineLayout {
+  const n = orderedEntries.length;
+  if (n === 0) {
+    return { pieceSlots: [], poleSlots: [-0.82, 0.82], dedicatedBayIndices: new Set() };
+  }
+
+  const lastIdx = n - 1;
+  const lastEntry = orderedEntries[lastIdx]!;
+  const lastAspect = lastEntry.dimensions.width / Math.max(1, lastEntry.dimensions.height);
+  const hasDedicatedFinaleBay =
+    lastIdx > 0 &&
+    lastIdx % theme.poleCadenceSlots === 0 &&
+    lastEntry.kind === 'giant_textile' &&
+    lastAspect > 1.2;
+
+  if (!hasDedicatedFinaleBay) {
+    return {
+      pieceSlots: Array.from({ length: n }, (_, i) => i),
+      poleSlots: buildPoleSlots(n, theme),
+      dedicatedBayIndices: new Set(),
+    };
+  }
+
+  const pieceSlots = Array.from({ length: n }, (_, i) => i);
+  const prevSlot = lastIdx - 1; // End of final standard triplet (e.g. slot 26 for #27)
+  const leftFinalePole = prevSlot + 0.62;
+  const bayHalfSpan = 1.18; // ~179px each side -> 359px bay framed inside 393px viewport
+  const finaleCenterSlot = leftFinalePole + bayHalfSpan;
+  const rightFinalePole = finaleCenterSlot + bayHalfSpan;
+  pieceSlots[lastIdx] = finaleCenterSlot;
+
+  const poleSlots: number[] = [-0.82];
+  for (let s = theme.poleStartSlot; s <= prevSlot - 0.5; s += theme.poleCadenceSlots) {
+    poleSlots.push(s);
+  }
+  poleSlots.push(leftFinalePole);
+  poleSlots.push(rightFinalePole);
+
+  return {
+    pieceSlots,
+    poleSlots,
+    dedicatedBayIndices: new Set([lastIdx]),
+  };
 }
 
 export function resolvePolePlacement(
@@ -185,6 +245,9 @@ export class RooftopAssetStore {
   private readonly poleSprites = new Map<PoleStyle, HTMLImageElement>();
   private readonly secretSprites = new Map<string, HTMLImageElement>();
   private readonly secretSilhouettes = new Map<string, HTMLCanvasElement>();
+  private readonly completedArtSprites = new Map<string, HTMLImageElement>();
+  private readonly completedArtPending = new Set<string>();
+  private readonly completedArtCanvases = new Map<string, HTMLCanvasElement>();
   private readonly thumbCache = new Map<string, SlotVisualCache>();
   private readonly unsolvedClothCache = new Map<string, HTMLCanvasElement>();
   private cloudPuffSprite: HTMLCanvasElement | null = null;
@@ -278,6 +341,42 @@ export class RooftopAssetStore {
     }
     this.secretSilhouettes.set(secretId, off);
     return off;
+  }
+
+  getCompletedArtCanvas(entry: ManifestPieceEntry): HTMLCanvasElement | null {
+    const relPath = entry.completedArt;
+    if (!relPath) return null;
+
+    const cached = this.completedArtCanvases.get(entry.id);
+    if (cached) return cached;
+
+    const sprite = this.completedArtSprites.get(entry.id);
+    if (sprite && sprite.naturalWidth > 0 && sprite.naturalHeight > 0) {
+      const aspect = entry.dimensions.width / Math.max(1, entry.dimensions.height);
+      const maxDim = entry.kind === 'memory' ? 220 : 540;
+      const cw = aspect >= 1 ? maxDim : Math.max(1, Math.round(maxDim * aspect));
+      const ch = aspect >= 1 ? Math.max(1, Math.round(maxDim / aspect)) : maxDim;
+      const off = document.createElement('canvas');
+      off.width = cw;
+      off.height = ch;
+      const g = off.getContext('2d');
+      if (g) {
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(sprite, 0, 0, cw, ch);
+      }
+      this.completedArtCanvases.set(entry.id, off);
+      return off;
+    }
+
+    if (!this.completedArtPending.has(entry.id)) {
+      this.completedArtPending.add(entry.id);
+      this.loadImage(`./${relPath}`, (img) => {
+        this.completedArtSprites.set(entry.id, img);
+        this.completedArtCanvases.delete(entry.id);
+      });
+    }
+    return null;
   }
 
   getSlotMiniCanvas(
@@ -396,6 +495,9 @@ export class RooftopAssetStore {
     this.poleSprites.clear();
     this.secretSprites.clear();
     this.secretSilhouettes.clear();
+    this.completedArtSprites.clear();
+    this.completedArtPending.clear();
+    this.completedArtCanvases.clear();
     this.thumbCache.clear();
     this.unsolvedClothCache.clear();
     this.cloudPuffSprite = null;

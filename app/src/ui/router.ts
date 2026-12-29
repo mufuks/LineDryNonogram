@@ -29,6 +29,7 @@ export interface ScreenView {
 
 export interface AppSessionState {
   seasonBannerDismissed: boolean;
+  preferPixelArt: boolean;
 }
 
 export interface AppContext {

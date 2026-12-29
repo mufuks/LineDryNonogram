@@ -1,15 +1,16 @@
 import unittest
 
 from tools.recipes.cat_rug_02 import build_cat_rug_02
+from tools.recipes.deer_tapestry_10 import build_deer_tapestry_10
 from tools.recipes.memories import build_memories
 from tools.recipes.runner_01 import build_runner_01
 from tools.solver import validate_and_compile_piece
 
 
 class TestRecipesPart1(unittest.TestCase):
-    def test_nineteen_standalone_memories_pass_all_gates(self):
+    def test_eighteen_standalone_memories_pass_all_gates(self):
         specs = build_memories()
-        self.assertEqual(len(specs), 19)
+        self.assertEqual(len(specs), 18)
         self.assertEqual(
             [s.id for s in specs],
             [
@@ -22,19 +23,17 @@ class TestRecipesPart1(unittest.TestCase):
                 "mem-05", "mem-17",
                 "mem-09", "mem-18",
                 "mem-02", "mem-19",
-                "mem-06",
             ],
         )
         self.assertEqual(
             [s.order_index for s in specs],
-            [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 22, 23, 25, 26, 28],
+            [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 22, 23, 25, 26],
         )
         expected_dims = {
             "mem-09": (10, 15),
             "mem-18": (15, 10),
             "mem-02": (10, 15),
             "mem-19": (15, 10),
-            "mem-06": (15, 15),
         }
         compiled_by_id = {}
         seen_masks = set()
@@ -117,6 +116,25 @@ class TestRecipesPart1(unittest.TestCase):
         floor_strip = "".join(spec.color_grid[y] for y in range(60, 70))
         wood_cells = sum(floor_strip.count(c) for c in ("F", "f", "o"))
         self.assertGreater(wood_cells, 320)
+
+    def test_deer_tapestry_10_90x60_grand_finale_passes_all_24_15x15_gates(self):
+        spec = build_deer_tapestry_10()
+        self.assertEqual(spec.id, "deer-tapestry-10")
+        self.assertEqual(spec.order_index, 28)
+        self.assertEqual(spec.kind, "giant_textile")
+        compiled, errors = validate_and_compile_piece(spec)
+        self.assertEqual(errors, [], f"deer-tapestry-10 failed: {errors}")
+        self.assertIsNotNone(compiled)
+        self.assertEqual(compiled["dimensions"]["width"], 90)
+        self.assertEqual(compiled["dimensions"]["height"], 60)
+        self.assertEqual(compiled["dimensions"]["tileWidth"], 15)
+        self.assertEqual(compiled["dimensions"]["tileHeight"], 15)
+        self.assertEqual(compiled["dimensions"]["tileCols"], 6)
+        self.assertEqual(compiled["dimensions"]["tileRows"], 4)
+        self.assertEqual(len(compiled["tiles"]), 24)
+        self.assertEqual(len(compiled["storyDetails"]), 3)
+        story_tiles = {t["index"] for t in compiled["tiles"] if t["isStoryTile"]}
+        self.assertEqual(story_tiles, {1, 4, 8, 13, 14, 15, 16})
 
 
 if __name__ == "__main__":

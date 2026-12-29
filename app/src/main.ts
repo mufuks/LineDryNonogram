@@ -142,7 +142,7 @@ async function bootstrap(): Promise<void> {
       haptics,
       ads,
       overlayRoot,
-      session: { seasonBannerDismissed: false },
+      session: { seasonBannerDismissed: false, preferPixelArt: false },
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),

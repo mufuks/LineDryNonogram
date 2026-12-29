@@ -91,6 +91,8 @@ def _build_manifest_entry(piece: CompiledPieceDict, rel_dir: str) -> ManifestEnt
     }
     if "slotPosition" in piece:
         entry["slotPosition"] = piece["slotPosition"]
+    if "completedArt" in piece:
+        entry["completedArt"] = piece["completedArt"]
     return entry
 
 

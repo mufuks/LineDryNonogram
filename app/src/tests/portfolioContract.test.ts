@@ -5,7 +5,7 @@ import { PortfolioLoader } from '../data/portfolioLoader';
 import { computeLineClues, extractTargetBits } from '../engine/nonogram';
 
 describe('Phase 1 portfolio contract', () => {
-  it('loads palette (20 colors), manifest (28 pieces / 276 tiles), and all piece JSONs', async () => {
+  it('loads palette (20 colors), manifest (28 pieces / 299 tiles), and all piece JSONs', async () => {
     const portfolioRoot = path.resolve(__dirname, '../../../portfolio');
     const mockFetch = (async (input: RequestInfo | URL) => {
       const rel = String(input).replace(/^\.?\/?portfolio\//, '');
@@ -21,7 +21,7 @@ describe('Phase 1 portfolio contract', () => {
     expect(palette.monochromeSurface.filled).toBe('#232629');
     expect(palette.monochromeSurface.cutout).toBe('#d2c7b3');
     expect(manifest.totalPieces).toBe(28);
-    expect(manifest.totalTiles).toBe(276);
+    expect(manifest.totalTiles).toBe(299);
     expect(manifest.pieces).toHaveLength(28);
 
     let tileSum = 0;
@@ -53,10 +53,21 @@ describe('Phase 1 portfolio contract', () => {
     }
 
     expect(seenOrders.size).toBe(28);
-    expect(tileSum).toBe(276);
+    expect(tileSum).toBe(299);
 
-    // Verify organized art asset folders (backgrounds, poles, props, icons)
-    const artRoot = path.resolve(__dirname, '../../public/art');
+    // Verify organized art asset folders (backgrounds, poles, props, icons, pieces)
+    const publicRoot = path.resolve(__dirname, '../../public');
+    const artRoot = path.join(publicRoot, 'art');
+    for (const entry of manifest.pieces) {
+      if (entry.completedArt) {
+        expect(fs.existsSync(path.join(publicRoot, entry.completedArt))).toBe(true);
+      }
+    }
+    const finaleEntry = manifest.pieces.find((p) => p.id === 'deer-tapestry-10');
+    expect(finaleEntry?.completedArt).toBe('art/pieces/deer-tapestry-10.webp');
+    expect(finaleEntry?.dimensions.width).toBe(90);
+    expect(finaleEntry?.dimensions.height).toBe(60);
+    expect(finaleEntry?.tileCount).toBe(24);
     for (const rel of [
       'backgrounds/rooftop-panorama.webp',
       'backgrounds/workbench-bg.webp',

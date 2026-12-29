@@ -4,7 +4,7 @@
   "shortTitle": "Line Dry",
   "season": 1,
   "totalPieces": 28,
-  "totalTiles": 276,
+  "totalTiles": 299,
   "totalSecrets": 9,
   "paletteFile": "palette.json",
   "pieces": [
@@ -792,33 +792,34 @@
       "checksum": "sha256:9401a016645e9e1a02a057a690245fbc60b36696b854b5e48d65ff8e95f787ab"
     },
     {
-      "id": "mem-06",
+      "id": "deer-tapestry-10",
       "orderIndex": 28,
-      "kind": "memory",
-      "category": "memory",
+      "kind": "giant_textile",
+      "category": "carpet",
       "title": {
-        "en": "Shop Shutter & Key",
-        "tr": "Kepenk ve Anahtar",
-        "de": "Rollladen & Schlüssel"
+        "en": "Stag Wall Tapestry",
+        "tr": "Geyikli Duvar Halısı",
+        "de": "Hirsch-Wandteppich"
       },
       "subtitle": {
-        "en": "Ready to close",
-        "tr": "Son gün",
-        "de": "Bereit zum Schließen"
+        "en": "Parlor wall heirloom · Grand Finale",
+        "tr": "Salon duvarı yadigârı · Büyük Final",
+        "de": "Wohnzimmer-Wandteppich · Großes Finale"
       },
       "dimensions": {
-        "width": 15,
-        "height": 15,
-        "tileCols": 1,
-        "tileRows": 1,
+        "width": 90,
+        "height": 60,
+        "tileCols": 6,
+        "tileRows": 4,
         "tileSize": 15,
         "tileWidth": 15,
         "tileHeight": 15
       },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-06.json",
-      "checksum": "sha256:71274dcbc1bbd25ebefc58edbbfce65c89d3f72105f3b88500e73064162a3131"
+      "tileCount": 24,
+      "storyTileCount": 7,
+      "file": "season-01/deer-tapestry-10.json",
+      "checksum": "sha256:e0c3789be90bf5a8130db6c9365eff79b21ac7470124462e48b91adba52909bb",
+      "completedArt": "art/pieces/deer-tapestry-10.webp"
     }
   ],
   "secrets": [

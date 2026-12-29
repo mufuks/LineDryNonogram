@@ -377,9 +377,19 @@
   50% { transform: rotate(1.1deg); }
 }
 
-.ceremony-hang-stage canvas {
-  border-radius: 3px;
-  box-shadow: 0 10px 22px rgba(30, 36, 43, 0.18);
+.ceremony-hang-stage canvas,
+.ceremony-completed-art {
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 10px 22px rgba(30, 36, 43, 0.20);
+}
+
+.ceremony-completed-art {
+  max-width: 268px;
+  max-height: 185px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
 /* First-Run Gentle Inline Tip & How-To-Play Modal */

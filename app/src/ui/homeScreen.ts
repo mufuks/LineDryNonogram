@@ -42,6 +42,7 @@ export class HomeScreen implements ScreenView {
   private cardSubEl: HTMLElement | null = null;
   private cardProgressTrackEl: HTMLElement | null = null;
   private cardProgressFillEl: HTMLElement | null = null;
+  private cardArtModeBtn: HTMLButtonElement | null = null;
   private cardCtaBtn: HTMLButtonElement | null = null;
 
   constructor(ctx: AppContext, focusPieceId?: string, focusSlotX?: number) {
@@ -99,7 +100,10 @@ export class HomeScreen implements ScreenView {
         <div class="progress-track" id="home-card-progress-track">
           <div class="progress-fill" id="home-card-progress-fill"></div>
         </div>
-        <button class="primary-btn" id="btn-home-cta"></button>
+        <div class="home-card-actions">
+          <button type="button" class="secondary-btn home-art-mode-btn" id="btn-home-art-mode" hidden></button>
+          <button class="primary-btn" id="btn-home-cta"></button>
+        </div>
       </footer>
     `;
     container.appendChild(screen);
@@ -110,7 +114,17 @@ export class HomeScreen implements ScreenView {
     this.cardSubEl = screen.querySelector('#home-card-subtitle');
     this.cardProgressTrackEl = screen.querySelector('#home-card-progress-track');
     this.cardProgressFillEl = screen.querySelector('#home-card-progress-fill');
+    this.cardArtModeBtn = screen.querySelector<HTMLButtonElement>('#btn-home-art-mode');
     this.cardCtaBtn = screen.querySelector<HTMLButtonElement>('#btn-home-cta');
+
+    this.cardArtModeBtn?.addEventListener('click', () => {
+      this.ctx.audio.unlock();
+      this.ctx.audio.playFill();
+      this.ctx.haptics.tapLight();
+      this.ctx.session.preferPixelArt = !this.ctx.session.preferPixelArt;
+      this.scene?.setPreferPixelArt(this.ctx.session.preferPixelArt);
+      this.syncFocusCard();
+    });
 
     this.cardCtaBtn?.addEventListener('click', () => {
       this.ctx.audio.unlock();
@@ -149,6 +163,7 @@ export class HomeScreen implements ScreenView {
           this.syncSecretHitButtons(rects);
         },
       });
+      this.scene.setPreferPixelArt(this.ctx.session.preferPixelArt);
       this.scene.updateState(save, (id) => this.ctx.loader.getCachedPiece(id), this.focusedPieceId);
       if (this.initialFocusSlotX !== undefined) {
         this.scene.scrollToSlotX(this.initialFocusSlotX, true);
@@ -595,6 +610,15 @@ export class HomeScreen implements ScreenView {
     }
     if (this.cardProgressFillEl) {
       this.cardProgressFillEl.style.width = `${pct}%`;
+    }
+    if (this.cardArtModeBtn) {
+      const canToggleArt = access === 'completed' && Boolean(entry.completedArt);
+      this.cardArtModeBtn.hidden = !canToggleArt;
+      if (canToggleArt) {
+        this.cardArtModeBtn.textContent = this.ctx.session.preferPixelArt
+          ? t(lang, 'btnViewArt')
+          : t(lang, 'btnViewPixel');
+      }
     }
     if (this.cardCtaBtn) {
       this.cardCtaBtn.className = ctaClass;
