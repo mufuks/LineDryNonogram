@@ -258,38 +258,32 @@ describe('10x10 nonogram engine', () => {
     expect(deserializeGrid('3'.repeat(100))).toBeNull();
   });
 
-  it('dims individual edge-anchored clue segments as blocks are bounded without spoilers', () => {
-    // Target clues: [2, 3, 1]
-    // Left run [1, 1, 2, ...] matches clue 0 (2); empty cells stop further left scan
-    expect(evaluateClueSegments([1, 1, 2, 0, 0, 0, 0, 0, 0, 0], [2, 3, 1], false)).toEqual([
-      true,
-      false,
-      false,
-    ]);
+  it('marks each correctly filled target clue segment done immediately without waiting for X marks', () => {
+    // Ground truth target: 1101110010 -> clues [2, 3, 1]
+    const target = [true, true, false, true, true, true, false, false, true, false];
 
-    // Right edge bounded [..., 2, 1] matches clue 2 (1), while middle remains open
-    expect(evaluateClueSegments([1, 1, 2, 0, 0, 0, 0, 0, 2, 1], [2, 3, 1], false)).toEqual([
-      true,
-      false,
-      true,
-    ]);
+    // Middle run [3,4,5] filled with ZERO crosses anywhere -> middle clue (3) completes immediately!
+    expect(
+      evaluateClueSegments([0, 0, 0, 1, 1, 1, 0, 0, 0, 0], target, [2, 3, 1], false),
+    ).toEqual([false, true, false]);
 
-    // Unbounded run on left [1, 1, 0, ...] (not followed by X) does NOT dim yet because user might still extend it
-    expect(evaluateClueSegments([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], [2, 3, 1], false)).toEqual([
-      false,
-      false,
-      false,
-    ]);
+    // Partial left run (only 1 of 2 cells) stays active; single right dot (col 8) completes immediately
+    expect(
+      evaluateClueSegments([1, 0, 0, 1, 1, 1, 0, 0, 1, 0], target, [2, 3, 1], false),
+    ).toEqual([false, true, true]);
 
-    // Full line complete dims every segment regardless of crosses
-    expect(evaluateClueSegments([1, 1, 0, 1, 1, 1, 0, 0, 0, 1], [2, 3, 1], true)).toEqual([
-      true,
-      true,
-      true,
-    ]);
+    // Completing left run marks every segment done even with zero crosses
+    expect(
+      evaluateClueSegments([1, 1, 0, 1, 1, 1, 0, 0, 1, 0], target, [2, 3, 1], true),
+    ).toEqual([true, true, true]);
 
     // [0] clue line follows lineComplete flag cleanly
-    expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0], false)).toEqual([false]);
-    expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [0], true)).toEqual([true]);
+    const allZero = Array<boolean>(10).fill(false);
+    expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allZero, [0], false)).toEqual([
+      false,
+    ]);
+    expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], allZero, [0], true)).toEqual([
+      true,
+    ]);
   });
 });

@@ -739,7 +739,7 @@ export class SolveScreen implements ScreenView {
       const rowClues = this.tile.rowClues[r] ?? [0];
       const rowEl = this.rowClueEls[r];
       rowEl?.classList.toggle('clue-done', rowComplete);
-      const segs = evaluateClueSegments(this.grid[r]!, rowClues, rowComplete);
+      const segs = evaluateClueSegments(this.grid[r]!, this.targetBits[r]!, rowClues, rowComplete);
       const spans = this.rowClueNumEls[r] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
         spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
@@ -749,9 +749,10 @@ export class SolveScreen implements ScreenView {
       const colComplete = Boolean(status.colsComplete[c]);
       const colClues = this.tile.colClues[c] ?? [0];
       const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
+      const colTarget = Array.from({ length: 10 }, (_, rr) => this.targetBits[rr]?.[c] ?? false);
       const colEl = this.colClueEls[c];
       colEl?.classList.toggle('clue-done', colComplete);
-      const segs = evaluateClueSegments(colCells, colClues, colComplete);
+      const segs = evaluateClueSegments(colCells, colTarget, colClues, colComplete);
       const spans = this.colClueNumEls[c] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
         spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
@@ -931,7 +932,8 @@ export class SolveScreen implements ScreenView {
       .map((clues, c) => {
         const colComplete = Boolean(status.colsComplete[c]);
         const colCells = Array.from({ length: 10 }, (_, rr) => this.grid[rr]![c]!);
-        const segs = evaluateClueSegments(colCells, clues, colComplete);
+        const colTarget = Array.from({ length: 10 }, (_, rr) => this.targetBits[rr]?.[c] ?? false);
+        const segs = evaluateClueSegments(colCells, colTarget, clues, colComplete);
         return `
         <div class="clue-col ${colComplete ? 'clue-done' : ''}" data-clue-col="${c}">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}
@@ -943,7 +945,7 @@ export class SolveScreen implements ScreenView {
     const rowCluesHtml = tile.rowClues
       .map((clues, r) => {
         const rowComplete = Boolean(status.rowsComplete[r]);
-        const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
+        const segs = evaluateClueSegments(this.grid[r]!, this.targetBits[r]!, clues, rowComplete);
         return `
         <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
           ${clues.map((n, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${n}</span>`).join('')}

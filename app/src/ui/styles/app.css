@@ -1111,11 +1111,11 @@ button {
 }
 
 .clue-num {
-  transition: opacity 150ms ease;
+  transition: opacity 160ms ease;
 }
 
 .clue-num-done {
-  opacity: 0.32;
+  opacity: 0.24;
 }
 
 .clue-active {

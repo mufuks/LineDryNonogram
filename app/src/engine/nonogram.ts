@@ -149,6 +149,7 @@ export function evaluateLineStatus(
 
 export function evaluateClueSegments(
   line: readonly CellState[],
+  targetLine: readonly boolean[],
   clues: readonly number[],
   lineComplete: boolean,
 ): boolean[] {
@@ -160,51 +161,24 @@ export function evaluateClueSegments(
     return [false];
   }
 
-  const done = clues.map(() => false);
-  const len = line.length;
-
-  // Scan left-to-right across leading crosses and bounded filled runs
-  let leftClue = 0;
+  // Every filled cell on the board is validated, so each ground-truth target segment
+  // completes immediately once all of its cells are filled (no need to place X marks first).
+  const done: boolean[] = [];
   let i = 0;
-  while (i < len && leftClue < clues.length) {
-    while (i < len && line[i] === 2) i++;
-    if (i >= len || line[i] !== 1) break;
-    let run = 0;
-    while (i < len && line[i] === 1) {
-      run += 1;
+  while (i < targetLine.length) {
+    if (!targetLine[i]) {
+      i += 1;
+      continue;
+    }
+    let allFilled = true;
+    while (i < targetLine.length && targetLine[i]) {
+      if (line[i] !== 1) allFilled = false;
       i += 1;
     }
-    // Run must be bounded on the right by end-of-line or X (2) to be definitively closed
-    if (i < len && line[i] === 0) break;
-    if (run === clues[leftClue]) {
-      done[leftClue] = true;
-      leftClue += 1;
-    } else {
-      break;
-    }
+    done.push(allFilled);
   }
 
-  // Scan right-to-left symmetrically for trailing bounded runs
-  let rightClue = clues.length - 1;
-  let j = len - 1;
-  while (j >= 0 && rightClue >= leftClue) {
-    while (j >= 0 && line[j] === 2) j--;
-    if (j < 0 || line[j] !== 1) break;
-    let run = 0;
-    while (j >= 0 && line[j] === 1) {
-      run += 1;
-      j -= 1;
-    }
-    if (j >= 0 && line[j] === 0) break;
-    if (run === clues[rightClue]) {
-      done[rightClue] = true;
-      rightClue -= 1;
-    } else {
-      break;
-    }
-  }
-
-  return done;
+  return done.length === clues.length ? done : clues.map(() => false);
 }
 
 export function resolveDragAction(currentCell: CellState, tool: 'fill' | 'cross'): DragAction {
