@@ -20,6 +20,28 @@ export function backArrowSvg(): string {
   `;
 }
 
+/** Standalone pointed Ghibli arrowhead-leaf directional button (no circular badge). */
+export function leafArrowSvg(direction: 'left' | 'right'): string {
+  const flip = direction === 'left' ? ' transform="translate(38 0) scale(-1 1)"' : '';
+  return `
+    <svg class="leaf-arrow-svg" viewBox="0 0 38 28" width="36" height="26" fill="none" aria-hidden="true">
+      <g${flip}>
+        <!-- Tiny woody stem tucked into the notched leaf base -->
+        <path d="M2.2 14.7 C4.4 14.0 6.8 13.9 9.8 14.0" stroke="#5a3f28" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- Unmistakable arrowhead-shaped Ghibli leaf silhouette (notched wide base, crisp pointed tip) -->
+        <path d="M9.6 14.0 C8.2 10.0 6.6 6.8 7.8 4.6 C9.2 2.4 13.6 3.2 19.2 6.0 C24.6 8.6 29.8 11.2 35.6 14.0 C29.8 16.8 24.6 19.4 19.2 22.0 C13.6 24.8 9.2 25.6 7.8 23.4 C6.6 21.2 8.2 18.0 9.6 14.0 Z" fill="#638e5c" stroke="#283d2c" stroke-width="1.7" stroke-linejoin="round"/>
+        <!-- Bright sunlit upper watercolor half for clear contrast against stone parapet -->
+        <path d="M10.4 13.6 C9.0 9.9 7.8 7.1 8.8 5.4 C10.0 3.7 13.8 4.4 18.8 6.9 C23.8 9.4 28.6 11.7 33.4 13.8 Z" fill="#9bc377"/>
+        <!-- Sunlit upper rim gleam -->
+        <path d="M9.8 6.1 C12.4 4.8 16.8 6.2 22.8 9.2" stroke="#dceec4" stroke-width="1.15" stroke-linecap="round" opacity="0.85"/>
+        <!-- Central midrib + forward-angled directional veins -->
+        <path d="M9.6 14.0 C16.4 13.8 23.8 13.9 32.6 14.0" stroke="#eef6df" stroke-width="1.35" stroke-linecap="round"/>
+        <path d="M15.6 13.8 L19.4 9.6 M21.4 13.9 L24.8 10.6 M16.0 14.2 L19.6 18.3 M21.8 14.1 L25.0 17.3" stroke="#e4f0d2" stroke-width="1.05" stroke-linecap="round" opacity="0.9"/>
+      </g>
+    </svg>
+  `;
+}
+
 /** Hand-inked Ghibli terracotta wool heart icon for the 3-life puzzle HUD. */
 export function lifeHeartSvg(filled: boolean): string {
   if (filled) {

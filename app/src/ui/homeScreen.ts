@@ -8,7 +8,7 @@ import {
 import { resolveLanguage, t } from '../i18n/strings';
 import { RooftopScene } from '../render/rooftopScene';
 import type { ManifestPieceEntry } from '../types/portfolio';
-import { escapeHtml } from './html';
+import { escapeHtml, leafArrowSvg } from './html';
 import type { AppContext, ScreenView } from './router';
 
 export class HomeScreen implements ScreenView {
@@ -51,18 +51,16 @@ export class HomeScreen implements ScreenView {
 
       <div class="home-stage-wrap">
         <canvas class="rooftop-canvas" id="rooftop-canvas"></canvas>
-        <button type="button" class="rooftop-nav-btn prev" id="btn-rooftop-prev" aria-label="Previous">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
-            <path d="M12.5 4.5 C10.4 6.7 8.8 8.3 7.2 10 C8.8 11.7 10.4 13.3 12.5 15.5" stroke="#483223" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button type="button" class="rooftop-nav-btn next" id="btn-rooftop-next" aria-label="Next">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
-            <path d="M7.5 4.5 C9.6 6.7 11.2 8.3 12.8 10 C11.2 11.7 9.6 13.3 7.5 15.5" stroke="#483223" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
         <div id="season-banner-slot"></div>
-        <div class="home-dots" id="home-dots"></div>
+        <div class="home-nav-bar">
+          <button type="button" class="rooftop-nav-btn prev" id="btn-rooftop-prev" aria-label="Previous">
+            ${leafArrowSvg('left')}
+          </button>
+          <div class="home-dots" id="home-dots"></div>
+          <button type="button" class="rooftop-nav-btn next" id="btn-rooftop-next" aria-label="Next">
+            ${leafArrowSvg('right')}
+          </button>
+        </div>
       </div>
 
       <footer class="home-card" id="home-card"></footer>
