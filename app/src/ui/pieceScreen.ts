@@ -178,7 +178,7 @@ export class PieceScreen implements ScreenView {
 
     this.root.querySelector('#btn-piece-settings')?.addEventListener('click', () => {
       this.ctx.haptics.tapLight();
-      this.ctx.openSettings();
+      this.ctx.modals.openSettings();
     });
 
     this.root.querySelectorAll<HTMLButtonElement>('[data-tidx]').forEach((btn) => {

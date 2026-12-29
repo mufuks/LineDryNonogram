@@ -1,16 +1,50 @@
 import { MAX_TILE_MISTAKES } from '../engine/nonogram';
-import { resolveLanguage, t } from '../i18n/strings';
+import { resolveLanguage, t, type StringKey } from '../i18n/strings';
+import type { RewardedAdOutcome } from '../platform/rewardedAds';
 import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
-import type { PieceData } from '../types/portfolio';
+import type { Language, PaletteData, PieceData, PieceKind } from '../types/portfolio';
 import type { LanguagePreference, MusicMood } from '../types/save';
 import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
-import type {
-  AppContext,
-  AppRouter,
-  HintAdOptions,
-  OutOfLivesOptions,
-  SecretUnlockOptions,
-} from './router';
+import type { AppContext, OverlayStack } from './router';
+
+export interface OutOfLivesOptions {
+  isSingleTile?: boolean;
+  gridSize?: number;
+  pieceKind?: PieceKind;
+  offerAd?: boolean;
+  onRestart: () => void;
+  onBack: () => void;
+  onRewarded?: () => void;
+}
+
+export interface HintAdOptions {
+  gridSize?: number;
+  onRewarded?: () => void;
+}
+
+export interface SecretUnlockOptions {
+  secretId: string;
+  orderIndex: number;
+  offerAd?: boolean;
+  onRewarded?: () => void;
+}
+
+export interface OverlayController {
+  openSettings(): void;
+  openHowToPlay(): void;
+  openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
+  openPieceHang(piece: PieceData, onHang: () => void): void;
+  openOutOfLives(options: OutOfLivesOptions): void;
+  openHintAd(options: HintAdOptions): void;
+  openSecretUnlock(options: SecretUnlockOptions): void;
+  openSecretInspect(piece: PieceData, onReplay: () => void): void;
+}
+
+interface MountedOverlay {
+  backdrop: HTMLDivElement;
+  isClosed(): boolean;
+  close(force?: boolean): boolean;
+}
 
 function blurActiveElement(): void {
   const active = document.activeElement;
@@ -19,26 +53,185 @@ function blurActiveElement(): void {
   }
 }
 
-export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
-  if (router.hasActiveOverlay()) return;
+/**
+ * Shared overlay lifecycle wrapper: guards active overlay collisions, blurs active controls,
+ * registers hardware-back and Escape key dismissal, and cleans up DOM/listeners deterministically.
+ */
+function mountOverlay(
+  stack: OverlayStack,
+  options: {
+    centered?: boolean;
+    allowStacking?: boolean;
+    dismissOnBackdrop?: boolean;
+    canClose?: () => boolean;
+    onClose?: (force: boolean) => void;
+  } = {},
+): MountedOverlay | null {
+  if (!options.allowStacking && stack.hasActiveOverlay()) return null;
   blurActiveElement();
+
   const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop';
-  let confirmReset = false;
+  backdrop.className = options.centered ? 'overlay-backdrop centered' : 'overlay-backdrop';
   let closed = false;
 
-  const close = () => {
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && stack.isTopOverlay(close)) {
+      e.preventDefault();
+      close(false);
+    }
+  };
+
+  const close = (force = false): boolean => {
     if (closed) return true;
+    if (!force && options.canClose && !options.canClose()) return false;
     closed = true;
-    router.removeOverlay(close);
+    window.removeEventListener('keydown', onKeyDown);
+    stack.removeOverlay(close);
     backdrop.remove();
+    options.onClose?.(force);
     return true;
   };
 
-  router.pushOverlay(close);
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
+  stack.pushOverlay(close);
+  window.addEventListener('keydown', onKeyDown);
+  if (options.dismissOnBackdrop !== false) {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close(false);
+    });
+  }
+
+  return {
+    backdrop,
+    isClosed: () => closed,
+    close,
+  };
+}
+
+/** Shared audio-pause wrapper around rewarded ads (eliminates 3x caller-side try/finally clones). */
+async function runRewardedAdWithAudioPause(
+  ctx: AppContext,
+  lang: Language,
+  setStatus: (msg: string) => void,
+): Promise<RewardedAdOutcome> {
+  ctx.audio.setPaused(true, 'ad');
+  try {
+    return await ctx.ads.showRewardedAd((sec) => {
+      setStatus(t(lang, 'adTestCountdown', { sec }));
+    });
+  } finally {
+    ctx.audio.setPaused(false, 'ad');
+  }
+}
+
+/** Shared rewarded-ad button state machine (busy lock, sibling disable, status feedback, error recovery). */
+function bindRewardedAdButton(params: {
+  ctx: AppContext;
+  lang: Language;
+  adBtn: HTMLButtonElement | null;
+  siblingButtons: Array<HTMLButtonElement | null>;
+  statusEl: HTMLElement | null;
+  dismissedMessageKey: StringKey;
+  isClosed: () => boolean;
+  setBusy: (busy: boolean) => void;
+  isBusy: () => boolean;
+  onRewarded: () => void;
+}): void {
+  const {
+    ctx,
+    lang,
+    adBtn,
+    siblingButtons,
+    statusEl,
+    dismissedMessageKey,
+    isClosed,
+    setBusy,
+    isBusy,
+    onRewarded,
+  } = params;
+  if (!adBtn) return;
+
+  const setStatus = (msg: string) => {
+    if (statusEl) statusEl.textContent = msg;
+  };
+  const setDisabled = (disabled: boolean) => {
+    adBtn.disabled = disabled;
+    for (const btn of siblingButtons) {
+      if (btn) btn.disabled = disabled;
+    }
+  };
+
+  adBtn.addEventListener('click', () => {
+    if (isBusy()) return;
+    setBusy(true);
+    ctx.haptics.tapLight();
+    setDisabled(true);
+    setStatus(t(lang, 'adLoading'));
+
+    void runRewardedAdWithAudioPause(ctx, lang, setStatus)
+      .then((outcome) => {
+        if (isClosed()) return;
+        setBusy(false);
+        if (outcome === 'rewarded') {
+          onRewarded();
+          return;
+        }
+        setDisabled(false);
+        setStatus(
+          outcome === 'dismissed' ? t(lang, dismissedMessageKey) : t(lang, 'adUnavailable'),
+        );
+      })
+      .catch(() => {
+        if (isClosed()) return;
+        setBusy(false);
+        setDisabled(false);
+        setStatus(t(lang, 'adUnavailable'));
+      });
   });
+}
+
+function renderSecretRevealStage(
+  canvas: HTMLCanvasElement | null,
+  piece: PieceData,
+  palette: PaletteData,
+): void {
+  if (!canvas) return;
+  const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
+  const scale =
+    piece.kind === 'secret'
+      ? Math.max(6, Math.floor(108 / maxDim))
+      : piece.kind === 'memory'
+        ? 12
+        : Math.max(2, Math.floor(170 / maxDim));
+  renderTextileCanvas(canvas, piece, palette, {
+    scale,
+    solvedTiles: new Set(piece.tiles.map((ti) => ti.index)),
+    forceFullColor: true,
+    seamlessIfComplete: true,
+    transparentCutout: true,
+  });
+  canvas.style.width = `${piece.dimensions.width * scale}px`;
+  canvas.style.height = `${piece.dimensions.height * scale}px`;
+}
+
+export function createOverlayController(ctx: AppContext, stack: OverlayStack): OverlayController {
+  return {
+    openSettings: () => openSettingsSheet(ctx, stack),
+    openHowToPlay: () => openHowToPlayModal(ctx, stack),
+    openStoryDiscovery: (piece, indices, onContinue) =>
+      openStoryDiscoverySheet(ctx, stack, piece, indices, onContinue),
+    openPieceHang: (piece, onHang) => openPieceHangModal(ctx, stack, piece, onHang),
+    openOutOfLives: (options) => openOutOfLivesModal(ctx, stack, options),
+    openHintAd: (options) => openHintAdModal(ctx, stack, options),
+    openSecretUnlock: (options) => openSecretUnlockModal(ctx, stack, options),
+    openSecretInspect: (piece, onReplay) => openSecretInspectModal(ctx, stack, piece, onReplay),
+  };
+}
+
+export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
+  const overlay = mountOverlay(stack);
+  if (!overlay) return;
+  const { backdrop, close } = overlay;
+  let confirmReset = false;
 
   const render = () => {
     const settings = ctx.store.getState().settings;
@@ -128,11 +321,11 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
       </div>
     `;
 
-    backdrop.querySelector('#btn-settings-close')?.addEventListener('click', close);
+    backdrop.querySelector('#btn-settings-close')?.addEventListener('click', () => close());
     backdrop.querySelector('#btn-settings-howto')?.addEventListener('click', () => {
       ctx.haptics.tapLight();
       close();
-      openHowToPlayModal(ctx, router);
+      openHowToPlayModal(ctx, stack);
     });
 
     backdrop.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
@@ -171,7 +364,6 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
         }
         ctx.haptics.tapLight();
         const savePromise = ctx.store.updateSettings(patch);
-        // Sync & unlock synchronously inside the click gesture for Safari / strict WebView autoplay rules
         syncAudioSettings();
         render();
         void savePromise;
@@ -231,26 +423,11 @@ export function openSettingsSheet(ctx: AppContext, router: AppRouter): void {
   ctx.overlayRoot.appendChild(backdrop);
 }
 
-export function openHowToPlayModal(ctx: AppContext, router: AppRouter): void {
-  if (router.hasActiveOverlay()) return;
-  blurActiveElement();
+export function openHowToPlayModal(ctx: AppContext, stack: OverlayStack): void {
+  const overlay = mountOverlay(stack, { centered: true });
+  if (!overlay) return;
+  const { backdrop, close } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop centered';
-  let closed = false;
-
-  const close = () => {
-    if (closed) return true;
-    closed = true;
-    router.removeOverlay(close);
-    backdrop.remove();
-    return true;
-  };
-
-  router.pushOverlay(close);
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
-  });
 
   backdrop.innerHTML = `
     <div class="ceremony-card howto-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'howToPlayTitle'))}">
@@ -304,12 +481,11 @@ export function openHowToPlayModal(ctx: AppContext, router: AppRouter): void {
 
 export function openStoryDiscoverySheet(
   ctx: AppContext,
-  router: AppRouter,
+  stack: OverlayStack,
   piece: PieceData,
   storyIndices: number[],
   onContinue: () => void,
 ): void {
-  blurActiveElement();
   const lang = resolveLanguage(ctx.store.getState().settings.language);
   const details = storyIndices
     .map((idx) => piece.storyDetails[idx])
@@ -319,25 +495,18 @@ export function openStoryDiscoverySheet(
     return;
   }
 
+  const overlay = mountOverlay(stack, {
+    allowStacking: true,
+    dismissOnBackdrop: false,
+    onClose: (force) => {
+      if (!force) onContinue();
+    },
+  });
+  if (!overlay) return;
+  const { backdrop, close } = overlay;
+
   ctx.audio.playStoryDiscover();
   ctx.haptics.success();
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop';
-  let closed = false;
-
-  const close = (force = false) => {
-    if (closed) return true;
-    closed = true;
-    router.removeOverlay(close);
-    backdrop.remove();
-    if (!force) {
-      onContinue();
-    }
-    return true;
-  };
-
-  router.pushOverlay(close);
 
   const itemsHtml = details
     .map(
@@ -351,7 +520,7 @@ export function openStoryDiscoverySheet(
     .join('');
 
   backdrop.innerHTML = `
-    <div class="sheet-panel" role="dialog" aria-modal="true">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'storyDiscoveredHeading'))}">
       <div class="sheet-handle"></div>
       ${ghibliCrestSvg()}
       <p class="ceremony-kicker" style="text-align:center;">${escapeHtml(t(lang, 'storyDiscoveredHeading'))}</p>
@@ -371,39 +540,30 @@ export function openStoryDiscoverySheet(
     renderStoryCropCanvas(cropCanvas, piece, combinedTiles, ctx.palette, 176, revealedSet);
   }
 
-  backdrop.querySelector('#btn-story-continue')?.addEventListener('click', () => {
-    close(false);
-  });
+  backdrop.querySelector('#btn-story-continue')?.addEventListener('click', () => close(false));
   ctx.overlayRoot.appendChild(backdrop);
 }
 
 export function openPieceHangModal(
   ctx: AppContext,
-  router: AppRouter,
+  stack: OverlayStack,
   piece: PieceData,
   onHang: () => void,
 ): void {
-  blurActiveElement();
+  const overlay = mountOverlay(stack, {
+    centered: true,
+    allowStacking: true,
+    dismissOnBackdrop: false,
+    onClose: (force) => {
+      if (!force) onHang();
+    },
+  });
+  if (!overlay) return;
+  const { backdrop, close } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
+
   ctx.audio.playPieceHang();
   ctx.haptics.success();
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop centered';
-  let closed = false;
-
-  const close = (force = false) => {
-    if (closed) return true;
-    closed = true;
-    router.removeOverlay(close);
-    backdrop.remove();
-    if (!force) {
-      onHang();
-    }
-    return true;
-  };
-
-  router.pushOverlay(close);
 
   const kicker =
     piece.kind === 'secret'
@@ -431,7 +591,7 @@ export function openPieceHangModal(
       `;
 
   backdrop.innerHTML = `
-    <div class="ceremony-card" role="dialog" aria-modal="true">
+    <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(piece.title[lang])}">
       ${ghibliCrestSvg()}
       <p class="ceremony-kicker">${escapeHtml(kicker)}</p>
       <h2 class="ceremony-title">${escapeHtml(piece.title[lang])}</h2>
@@ -445,65 +605,43 @@ export function openPieceHangModal(
     </div>
   `;
 
-  const canvas = backdrop.querySelector<HTMLCanvasElement>('#ceremony-canvas');
-  if (canvas) {
-    const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
-    const scale =
-      piece.kind === 'secret'
-        ? Math.max(6, Math.floor(108 / maxDim))
-        : piece.kind === 'memory'
-          ? 12
-          : Math.max(2, Math.floor(170 / maxDim));
-    renderTextileCanvas(canvas, piece, ctx.palette, {
-      scale,
-      solvedTiles: new Set(piece.tiles.map((ti) => ti.index)),
-      forceFullColor: true,
-      seamlessIfComplete: true,
-      transparentCutout: true,
-    });
-    canvas.style.width = `${piece.dimensions.width * scale}px`;
-    canvas.style.height = `${piece.dimensions.height * scale}px`;
-  }
+  renderSecretRevealStage(
+    backdrop.querySelector<HTMLCanvasElement>('#ceremony-canvas'),
+    piece,
+    ctx.palette,
+  );
 
-  backdrop.querySelector('#btn-hang-done')?.addEventListener('click', () => {
-    close(false);
-  });
+  backdrop.querySelector('#btn-hang-done')?.addEventListener('click', () => close(false));
   ctx.overlayRoot.appendChild(backdrop);
 }
 
 export function openOutOfLivesModal(
   ctx: AppContext,
-  router: AppRouter,
+  stack: OverlayStack,
   options: OutOfLivesOptions,
 ): void {
-  if (router.hasActiveOverlay()) return;
-  blurActiveElement();
-  const lang = resolveLanguage(ctx.store.getState().settings.language);
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop centered';
-  let closed = false;
   let busy = false;
+  let pendingAction: 'restart' | 'back' | 'rewarded' | null = null;
 
-  const dismiss = (action: 'restart' | 'back' | 'rewarded' | 'force') => {
-    if (closed) return;
-    closed = true;
-    router.removeOverlay(closeByBack);
-    backdrop.remove();
-    if (action === 'restart') {
-      options.onRestart();
-    } else if (action === 'back') {
-      options.onBack();
-    } else if (action === 'rewarded') {
-      options.onRewarded?.();
-    }
-  };
+  const overlay = mountOverlay(stack, {
+    centered: true,
+    dismissOnBackdrop: false,
+    canClose: () => !busy,
+    onClose: (force) => {
+      const action = pendingAction ?? (force ? 'force' : 'back');
+      if (action === 'restart') options.onRestart();
+      else if (action === 'back') options.onBack();
+      else if (action === 'rewarded') options.onRewarded?.();
+    },
+  });
+  if (!overlay) return;
+  const { backdrop, close, isClosed } = overlay;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
 
-  const closeByBack = (force = false): boolean => {
-    if (busy && !force) return false;
-    dismiss(force ? 'force' : 'back');
-    return true;
+  const dismissWith = (action: 'restart' | 'back' | 'rewarded') => {
+    pendingAction = action;
+    close(true);
   };
-  router.pushOverlay(closeByBack);
 
   const emptyHearts = Array.from({ length: MAX_TILE_MISTAKES }, () => lifeHeartSvg(false)).join('');
   const size = options.gridSize ?? 10;
@@ -524,7 +662,7 @@ export function openOutOfLivesModal(
       <p class="modal-ad-status" id="modal-ad-status"></p>
       <div class="modal-action-stack">
         ${
-          options.onWatchAdContinue
+          options.offerAd
             ? `<button class="primary-btn sage" id="btn-lives-ad">${escapeHtml(t(lang, 'btnWatchAdExtraLife'))}</button>`
             : ''
         }
@@ -539,86 +677,51 @@ export function openOutOfLivesModal(
   const backBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-back');
   const statusEl = backdrop.querySelector<HTMLElement>('#modal-ad-status');
 
-  const setStatus = (msg: string) => {
-    if (statusEl) statusEl.textContent = msg;
-  };
-
   restartBtn?.addEventListener('click', () => {
     if (busy) return;
     ctx.haptics.tapLight();
-    dismiss('restart');
+    dismissWith('restart');
   });
 
   backBtn?.addEventListener('click', () => {
     if (busy) return;
     ctx.haptics.tapLight();
-    dismiss('back');
+    dismissWith('back');
   });
 
-  adBtn?.addEventListener('click', () => {
-    if (busy || !options.onWatchAdContinue) return;
-    busy = true;
-    ctx.haptics.tapLight();
-    adBtn.disabled = true;
-    if (restartBtn) restartBtn.disabled = true;
-    if (backBtn) backBtn.disabled = true;
-    setStatus(t(lang, 'adLoading'));
-
-    void options
-      .onWatchAdContinue(setStatus)
-      .then((outcome) => {
-        if (closed) return;
-        busy = false;
-        if (outcome === 'rewarded') {
-          dismiss('rewarded');
-          return;
-        }
-        adBtn.disabled = false;
-        if (restartBtn) restartBtn.disabled = false;
-        if (backBtn) backBtn.disabled = false;
-        setStatus(
-          outcome === 'dismissed' ? t(lang, 'adNotCompleted') : t(lang, 'adUnavailable'),
-        );
-      })
-      .catch(() => {
-        if (closed) return;
-        busy = false;
-        adBtn.disabled = false;
-        if (restartBtn) restartBtn.disabled = false;
-        if (backBtn) backBtn.disabled = false;
-        setStatus(t(lang, 'adUnavailable'));
-      });
-  });
+  if (options.offerAd) {
+    bindRewardedAdButton({
+      ctx,
+      lang,
+      adBtn,
+      siblingButtons: [restartBtn, backBtn],
+      statusEl,
+      dismissedMessageKey: 'adNotCompleted',
+      isClosed,
+      isBusy: () => busy,
+      setBusy: (next) => {
+        busy = next;
+      },
+      onRewarded: () => dismissWith('rewarded'),
+    });
+  }
 
   ctx.overlayRoot.appendChild(backdrop);
 }
 
 export function openHintAdModal(
   ctx: AppContext,
-  router: AppRouter,
+  stack: OverlayStack,
   options: HintAdOptions,
 ): void {
-  if (router.hasActiveOverlay()) return;
-  blurActiveElement();
-  const lang = resolveLanguage(ctx.store.getState().settings.language);
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop centered';
-  let closed = false;
   let busy = false;
-
-  const close = (force = false): boolean => {
-    if (closed) return true;
-    if (busy && !force) return false;
-    closed = true;
-    router.removeOverlay(close);
-    backdrop.remove();
-    return true;
-  };
-
-  router.pushOverlay(close);
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close(false);
+  const overlay = mountOverlay(stack, {
+    centered: true,
+    canClose: () => !busy,
   });
+  if (!overlay) return;
+  const { backdrop, close, isClosed } = overlay;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'hintAdTitle'))}">
@@ -641,47 +744,28 @@ export function openHintAdModal(
   const cancelBtn = backdrop.querySelector<HTMLButtonElement>('#btn-hint-cancel');
   const statusEl = backdrop.querySelector<HTMLElement>('#modal-hint-ad-status');
 
-  const setStatus = (msg: string) => {
-    if (statusEl) statusEl.textContent = msg;
-  };
-
   cancelBtn?.addEventListener('click', () => {
     if (busy) return;
     ctx.haptics.tapLight();
     close(false);
   });
 
-  adBtn?.addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
-    ctx.haptics.tapLight();
-    adBtn.disabled = true;
-    if (cancelBtn) cancelBtn.disabled = true;
-    setStatus(t(lang, 'adLoading'));
-
-    void options
-      .onWatchAdHint(setStatus)
-      .then((outcome) => {
-        if (closed) return;
-        busy = false;
-        if (outcome === 'rewarded') {
-          close(true);
-          options.onRewarded?.();
-          return;
-        }
-        adBtn.disabled = false;
-        if (cancelBtn) cancelBtn.disabled = false;
-        setStatus(
-          outcome === 'dismissed' ? t(lang, 'hintAdNotCompleted') : t(lang, 'adUnavailable'),
-        );
-      })
-      .catch(() => {
-        if (closed) return;
-        busy = false;
-        adBtn.disabled = false;
-        if (cancelBtn) cancelBtn.disabled = false;
-        setStatus(t(lang, 'adUnavailable'));
-      });
+  bindRewardedAdButton({
+    ctx,
+    lang,
+    adBtn,
+    siblingButtons: [cancelBtn],
+    statusEl,
+    dismissedMessageKey: 'hintAdNotCompleted',
+    isClosed,
+    isBusy: () => busy,
+    setBusy: (next) => {
+      busy = next;
+    },
+    onRewarded: () => {
+      close(true);
+      options.onRewarded?.();
+    },
   });
 
   ctx.overlayRoot.appendChild(backdrop);
@@ -689,32 +773,18 @@ export function openHintAdModal(
 
 export function openSecretUnlockModal(
   ctx: AppContext,
-  router: AppRouter,
+  stack: OverlayStack,
   options: SecretUnlockOptions,
 ): void {
-  if (router.hasActiveOverlay()) return;
-  blurActiveElement();
-  const lang = resolveLanguage(ctx.store.getState().settings.language);
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop centered';
-  let closed = false;
   let busy = false;
-
-  const close = (force = false): boolean => {
-    if (closed) return true;
-    if (busy && !force) return false;
-    closed = true;
-    router.removeOverlay(close);
-    backdrop.remove();
-    return true;
-  };
-
-  router.pushOverlay(close);
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close(false);
+  const overlay = mountOverlay(stack, {
+    centered: true,
+    canClose: () => !busy,
   });
-
-  const canWatchAd = Boolean(options.onWatchAdUnlock);
+  if (!overlay) return;
+  const { backdrop, close, isClosed } = overlay;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const canWatchAd = Boolean(options.offerAd);
   const titleText = t(lang, 'secretSilhouetteTitle', { order: options.orderIndex });
 
   backdrop.innerHTML = `
@@ -742,77 +812,45 @@ export function openSecretUnlockModal(
   const cancelBtn = backdrop.querySelector<HTMLButtonElement>('#btn-secret-cancel');
   const statusEl = backdrop.querySelector<HTMLElement>('#modal-secret-ad-status');
 
-  const setStatus = (msg: string) => {
-    if (statusEl) statusEl.textContent = msg;
-  };
-
   cancelBtn?.addEventListener('click', () => {
     if (busy) return;
     ctx.haptics.tapLight();
     close(false);
   });
 
-  adBtn?.addEventListener('click', () => {
-    if (busy || !options.onWatchAdUnlock) return;
-    busy = true;
-    ctx.haptics.tapLight();
-    adBtn.disabled = true;
-    if (cancelBtn) cancelBtn.disabled = true;
-    setStatus(t(lang, 'adLoading'));
-
-    void options
-      .onWatchAdUnlock(setStatus)
-      .then((outcome) => {
-        if (closed) return;
-        busy = false;
-        if (outcome === 'rewarded') {
-          close(true);
-          options.onRewarded?.();
-          return;
-        }
-        adBtn.disabled = false;
-        if (cancelBtn) cancelBtn.disabled = false;
-        setStatus(
-          outcome === 'dismissed' ? t(lang, 'secretAdNotCompleted') : t(lang, 'adUnavailable'),
-        );
-      })
-      .catch(() => {
-        if (closed) return;
-        busy = false;
-        adBtn.disabled = false;
-        if (cancelBtn) cancelBtn.disabled = false;
-        setStatus(t(lang, 'adUnavailable'));
-      });
-  });
+  if (canWatchAd) {
+    bindRewardedAdButton({
+      ctx,
+      lang,
+      adBtn,
+      siblingButtons: [cancelBtn],
+      statusEl,
+      dismissedMessageKey: 'secretAdNotCompleted',
+      isClosed,
+      isBusy: () => busy,
+      setBusy: (next) => {
+        busy = next;
+      },
+      onRewarded: () => {
+        close(true);
+        options.onRewarded?.();
+      },
+    });
+  }
 
   ctx.overlayRoot.appendChild(backdrop);
 }
 
 export function openSecretInspectModal(
   ctx: AppContext,
-  router: AppRouter,
+  stack: OverlayStack,
   piece: PieceData,
   onReplay: () => void,
 ): void {
-  if (router.hasActiveOverlay()) return;
-  blurActiveElement();
+  const overlay = mountOverlay(stack, { centered: true });
+  if (!overlay) return;
+  const { backdrop, close } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
-  const backdrop = document.createElement('div');
-  backdrop.className = 'overlay-backdrop centered';
-  let closed = false;
-
-  const close = () => {
-    if (closed) return true;
-    closed = true;
-    router.removeOverlay(close);
-    backdrop.remove();
-    return true;
-  };
-
-  router.pushOverlay(close);
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) close();
-  });
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(piece.title[lang])}">
@@ -835,20 +873,11 @@ export function openSecretInspectModal(
     </div>
   `;
 
-  const canvas = backdrop.querySelector<HTMLCanvasElement>('#secret-inspect-canvas');
-  if (canvas) {
-    const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
-    const scale = Math.max(6, Math.floor(108 / maxDim));
-    renderTextileCanvas(canvas, piece, ctx.palette, {
-      scale,
-      solvedTiles: new Set(piece.tiles.map((ti) => ti.index)),
-      forceFullColor: true,
-      seamlessIfComplete: true,
-      transparentCutout: true,
-    });
-    canvas.style.width = `${piece.dimensions.width * scale}px`;
-    canvas.style.height = `${piece.dimensions.height * scale}px`;
-  }
+  renderSecretRevealStage(
+    backdrop.querySelector<HTMLCanvasElement>('#secret-inspect-canvas'),
+    piece,
+    ctx.palette,
+  );
 
   backdrop.querySelector('#btn-secret-replay')?.addEventListener('click', () => {
     ctx.haptics.tapLight();

@@ -27,16 +27,7 @@ import { createPlatformStorageAdapter } from './platform/storage';
 import { GameStore } from './state/gameStore';
 import { loadSaveState } from './state/persistence';
 import { HomeScreen } from './ui/homeScreen';
-import {
-  openHintAdModal,
-  openHowToPlayModal,
-  openOutOfLivesModal,
-  openPieceHangModal,
-  openSecretInspectModal,
-  openSecretUnlockModal,
-  openSettingsSheet,
-  openStoryDiscoverySheet,
-} from './ui/overlays';
+import { createOverlayController } from './ui/overlays';
 import { PieceScreen } from './ui/pieceScreen';
 import { AppRouter, type AppContext } from './ui/router';
 import { SolveScreen } from './ui/solveScreen';
@@ -143,16 +134,9 @@ async function bootstrap(): Promise<void> {
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),
-      openSettings: () => openSettingsSheet(ctx, router),
-      openHowToPlay: () => openHowToPlayModal(ctx, router),
-      openStoryDiscovery: (piece, indices, onContinue) =>
-        openStoryDiscoverySheet(ctx, router, piece, indices, onContinue),
-      openPieceHang: (piece, onHang) => openPieceHangModal(ctx, router, piece, onHang),
-      openOutOfLives: (options) => openOutOfLivesModal(ctx, router, options),
-      openHintAd: (options) => openHintAdModal(ctx, router, options),
-      openSecretUnlock: (options) => openSecretUnlockModal(ctx, router, options),
-      openSecretInspect: (piece, onReplay) => openSecretInspectModal(ctx, router, piece, onReplay),
+      modals: null as unknown as ReturnType<typeof createOverlayController>,
     };
+    ctx.modals = createOverlayController(ctx, router);
 
     router.attachContext(ctx);
 

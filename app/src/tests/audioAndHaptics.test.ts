@@ -272,6 +272,7 @@ describe('procedural audio and haptics', () => {
     const spyBackend: MusicBackend = {
       start: vi.fn(),
       setScene: vi.fn(),
+      setMood: vi.fn(),
       stop: vi.fn(),
       dispose: vi.fn(),
     };
@@ -378,6 +379,11 @@ describe('hybrid thematic music backends', () => {
     const rooftopCutoff = fake.filterTargets[fake.filterTargets.length - 1]!;
     expect(rooftopCutoff).toBeGreaterThan(solveCutoff);
 
+    // Mood shift brightens cutoff smoothly (LSP parity with AudioFileMusicBackend)
+    backend.setMood('lively');
+    const livelyCutoff = fake.filterTargets[fake.filterTargets.length - 1]!;
+    expect(livelyCutoff).toBeGreaterThan(rooftopCutoff);
+
     // stop() halts scheduler immediately -> advancing timers schedules zero further oscillators
     backend.stop(0.1);
     const countAtStop = fake.createdOscillators.length;
@@ -463,6 +469,7 @@ describe('hybrid thematic music backends', () => {
     const fallbackSpy: MusicBackend = {
       start: vi.fn(),
       setScene: vi.fn(),
+      setMood: vi.fn(),
       stop: vi.fn(),
       dispose: vi.fn(),
     };
@@ -631,6 +638,7 @@ describe('hybrid thematic music backends', () => {
     const spyBackend: MusicBackend = {
       start: vi.fn(),
       setScene: vi.fn(),
+      setMood: vi.fn(),
       stop: vi.fn(),
       dispose: vi.fn(),
     };

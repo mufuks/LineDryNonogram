@@ -1,39 +1,26 @@
 import type { AudioEngine } from '../audio/audioEngine';
 import type { PortfolioLoader } from '../data/portfolioLoader';
 import type { HapticsService } from '../platform/haptics';
-import type { RewardedAdOutcome, RewardedAdService } from '../platform/rewardedAds';
+import type { RewardedAdService } from '../platform/rewardedAds';
 import type { GameStore } from '../state/gameStore';
-import type { ManifestData, PaletteData, PieceData, PieceKind } from '../types/portfolio';
+import type { ManifestData, PaletteData } from '../types/portfolio';
+import type { SaveStateV1 } from '../types/save';
+import { resolveAppBackRoute } from './navigation';
+import type { OverlayController } from './overlays';
 
 export type RouteState =
   | { screen: 'home'; focusPieceId?: string; focusSlotX?: number }
   | { screen: 'piece'; pieceId: string }
   | { screen: 'solve'; pieceId: string; tileIndex: number; isReplay: boolean };
 
-export interface OutOfLivesOptions {
-  isSingleTile?: boolean;
-  gridSize?: number;
-  pieceKind?: PieceKind;
-  onRestart: () => void;
-  onBack: () => void;
-  onWatchAdContinue?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
-  onRewarded?: () => void;
-}
-
-export interface HintAdOptions {
-  gridSize?: number;
-  onWatchAdHint: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
-  onRewarded?: () => void;
-}
-
-export interface SecretUnlockOptions {
-  secretId: string;
-  orderIndex: number;
-  onWatchAdUnlock?: (setStatus: (message: string) => void) => Promise<RewardedAdOutcome>;
-  onRewarded?: () => void;
-}
-
 export type OverlayCloseHandler = (force?: boolean) => boolean | void;
+
+export interface OverlayStack {
+  hasActiveOverlay(): boolean;
+  isTopOverlay(closeFn: OverlayCloseHandler): boolean;
+  pushOverlay(closeFn: OverlayCloseHandler): void;
+  removeOverlay(closeFn: OverlayCloseHandler): void;
+}
 
 export interface ScreenView {
   mount(container: HTMLElement): void;
@@ -52,29 +39,33 @@ export interface AppContext {
   navigate(route: RouteState): void;
   goBack(): boolean;
   hasActiveOverlay(): boolean;
-  openSettings(): void;
-  openHowToPlay(): void;
-  openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
-  openPieceHang(piece: PieceData, onHang: () => void): void;
-  openOutOfLives(options: OutOfLivesOptions): void;
-  openHintAd(options: HintAdOptions): void;
-  openSecretUnlock(options: SecretUnlockOptions): void;
-  openSecretInspect(piece: PieceData, onReplay: () => void): void;
+  modals: OverlayController;
 }
 
 export type ScreenFactory = (route: RouteState, ctx: AppContext) => ScreenView;
+export type BackRouteResolver = (
+  route: RouteState,
+  manifest: ManifestData,
+  save: SaveStateV1,
+) => RouteState | null;
 
-export class AppRouter {
+export class AppRouter implements OverlayStack {
   private readonly host: HTMLElement;
   private readonly createScreen: ScreenFactory;
+  private readonly resolveBackRoute: BackRouteResolver;
   private ctx!: AppContext;
   private currentRoute: RouteState = { screen: 'home' };
   private currentView: ScreenView | null = null;
   private readonly overlayStack: OverlayCloseHandler[] = [];
 
-  constructor(host: HTMLElement, createScreen: ScreenFactory) {
+  constructor(
+    host: HTMLElement,
+    createScreen: ScreenFactory,
+    resolveBackRoute: BackRouteResolver = resolveAppBackRoute,
+  ) {
     this.host = host;
     this.createScreen = createScreen;
+    this.resolveBackRoute = resolveBackRoute;
   }
 
   attachContext(ctx: AppContext): void {
@@ -87,6 +78,10 @@ export class AppRouter {
 
   hasActiveOverlay(): boolean {
     return this.overlayStack.length > 0;
+  }
+
+  isTopOverlay(closeFn: OverlayCloseHandler): boolean {
+    return this.overlayStack.length > 0 && this.overlayStack[this.overlayStack.length - 1] === closeFn;
   }
 
   pushOverlay(closeFn: OverlayCloseHandler): void {
@@ -133,25 +128,13 @@ export class AppRouter {
       return true;
     }
 
-    if (this.currentRoute.screen === 'solve') {
-      const { pieceId } = this.currentRoute;
-      const secretEntry = this.ctx.manifest.secrets?.find((s) => s.id === pieceId);
-      if (secretEntry) {
-        this.navigate({ screen: 'home', focusSlotX: secretEntry.slotPosition });
-        return true;
-      }
-      const entry = this.ctx.manifest.pieces.find((p) => p.id === pieceId);
-      const isCompleted = Boolean(this.ctx.store.getState().pieces[pieceId]?.completed);
-      if (entry?.kind === 'memory' && !isCompleted) {
-        this.navigate({ screen: 'home', focusPieceId: pieceId });
-      } else {
-        this.navigate({ screen: 'piece', pieceId });
-      }
-      return true;
-    }
-
-    if (this.currentRoute.screen === 'piece') {
-      this.navigate({ screen: 'home', focusPieceId: this.currentRoute.pieceId });
+    const backTarget = this.resolveBackRoute(
+      this.currentRoute,
+      this.ctx.manifest,
+      this.ctx.store.getState(),
+    );
+    if (backTarget) {
+      this.navigate(backTarget);
       return true;
     }
 

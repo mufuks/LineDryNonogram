@@ -84,7 +84,7 @@ export class HomeScreen implements ScreenView {
     screen.querySelector('#btn-home-settings')?.addEventListener('click', () => {
       this.ctx.audio.unlock();
       this.ctx.haptics.tapLight();
-      this.ctx.openSettings();
+      this.ctx.modals.openSettings();
     });
 
     this.bindGlideButton(screen.querySelector<HTMLButtonElement>('#btn-rooftop-prev'), -1);
@@ -339,7 +339,7 @@ export class HomeScreen implements ScreenView {
         .loadPiece(entry.file)
         .then((piece) => {
           if (!this.mounted) return;
-          this.ctx.openSecretInspect(piece, () => {
+          this.ctx.modals.openSecretInspect(piece, () => {
             this.ctx.navigate({ screen: 'solve', pieceId: secretId, tileIndex: 0, isReplay: true });
           });
         })
@@ -349,23 +349,13 @@ export class HomeScreen implements ScreenView {
       return;
     }
 
-    const lang = resolveLanguage(save.settings.language);
     const canOfferAd = this.ctx.ads.isAvailable();
-    this.ctx.openSecretUnlock({
+    this.ctx.modals.openSecretUnlock({
       secretId: entry.id,
       orderIndex: entry.orderIndex,
+      offerAd: canOfferAd,
       ...(canOfferAd
         ? {
-            onWatchAdUnlock: async (setStatus) => {
-              this.ctx.audio.setPaused(true, 'ad');
-              try {
-                return await this.ctx.ads.showRewardedAd((sec) => {
-                  setStatus(t(lang, 'adTestCountdown', { sec }));
-                });
-              } finally {
-                this.ctx.audio.setPaused(false, 'ad');
-              }
-            },
             onRewarded: () => {
               if (!this.mounted) return;
               this.ctx.store.unlockSecret(entry.id);

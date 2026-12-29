@@ -1,5 +1,11 @@
-import type { MusicMood, UserSettings } from '../types/save';
-import type { AudioEngine } from './audioEngine';
+import type { MusicMood } from '../types/save';
+import type { AudioEngine, AudioSettings } from './audioEngine';
+import {
+  attachCleanup,
+  DelayedTeardown,
+  disconnectSafe,
+  fadeGainDown,
+} from './audioUtils';
 import {
   GenerativeMusicBackend,
   type MusicBackend,
@@ -36,26 +42,13 @@ function defaultCreateContext(): AudioContext | null {
   }
 }
 
-function attachCleanup(node: OscillatorNode | AudioBufferSourceNode, nodes: AudioNode[]): void {
-  const prev = node.onended;
-  node.onended = (ev: Event) => {
-    if (typeof prev === 'function') prev.call(node, ev);
-    for (const n of nodes) {
-      try {
-        n.disconnect();
-      } catch {
-        // Ignore already disconnected nodes
-      }
-    }
-  };
-}
-
 export class ProceduralAudioEngine implements AudioEngine {
   private readonly createContext: () => AudioContext | null;
   private readonly music: MusicBackend;
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private breeze: BreezeNodes | null = null;
+  private readonly breezeTeardown = new DelayedTeardown();
   private soundEnabled: boolean;
   private breezeEnabled: boolean;
   private musicEnabled: boolean;
@@ -72,7 +65,7 @@ export class ProceduralAudioEngine implements AudioEngine {
     this.createContext = options.createContext ?? defaultCreateContext;
     this.music = options.musicBackend ?? new GenerativeMusicBackend();
     if (options.musicMood) {
-      this.music.setMood?.(options.musicMood);
+      this.music.setMood(options.musicMood);
     }
   }
 
@@ -103,23 +96,19 @@ export class ProceduralAudioEngine implements AudioEngine {
     this.updateMusicState();
   }
 
-  syncSettings(
-    settings: Pick<UserSettings, 'soundEnabled' | 'breezeEnabled' | 'musicEnabled'> & {
-      musicMood?: MusicMood;
-    },
-  ): void {
+  syncSettings(settings: AudioSettings): void {
     const hadAnyEnabled = this.anyAudioEnabled();
     this.soundEnabled = settings.soundEnabled;
     this.breezeEnabled = settings.breezeEnabled;
     this.musicEnabled = settings.musicEnabled;
     if (settings.musicMood) {
-      this.music.setMood?.(settings.musicMood);
+      this.music.setMood(settings.musicMood);
     }
 
     if (!this.ctx || this.disposed || this.ctx.state === 'closed') return;
 
     if (!this.anyAudioEnabled()) {
-      this.stopBreeze();
+      this.stopBreeze(0);
       this.music.stop(0);
       if (hadAnyEnabled) {
         void this.ctx.suspend().catch(() => {});
@@ -153,7 +142,7 @@ export class ProceduralAudioEngine implements AudioEngine {
 
     const op = ++this.pauseOpSeq;
     if (nowPaused) {
-      this.stopBreeze();
+      this.stopBreeze(0);
       this.music.stop(0);
       const suspendPromise = this.ctx.suspend().catch(() => {});
       this.pendingSuspend = suspendPromise;
@@ -224,26 +213,36 @@ export class ProceduralAudioEngine implements AudioEngine {
     return buffer;
   }
 
-  private stopBreeze(): void {
+  private stopBreeze(fadeSec = 0.06): void {
+    if (fadeSec <= 0) {
+      this.breezeTeardown.flush();
+    }
     if (!this.breeze) return;
     const nodes = this.breeze;
     this.breeze = null;
-    try {
-      nodes.source.stop();
-    } catch {
-      // Ignore already stopped source
-    }
-    try {
-      nodes.lfo.stop();
-    } catch {
-      // Ignore already stopped LFO
-    }
-    for (const n of [nodes.source, nodes.filter, nodes.lfo, nodes.lfoDepth, nodes.gain]) {
+
+    const cleanup = () => {
       try {
-        n.disconnect();
+        nodes.source.stop();
       } catch {
-        // Ignore already disconnected
+        // Ignore already stopped source
       }
+      try {
+        nodes.lfo.stop();
+      } catch {
+        // Ignore already stopped LFO
+      }
+      for (const n of [nodes.source, nodes.filter, nodes.lfo, nodes.lfoDepth, nodes.gain]) {
+        disconnectSafe(n);
+      }
+    };
+
+    if (this.ctx && this.ctx.state !== 'closed' && fadeSec > 0) {
+      fadeGainDown(nodes.gain.gain, this.ctx.currentTime, fadeSec);
+      this.breezeTeardown.schedule(Math.ceil(fadeSec * 1000) + 20, cleanup);
+    } else {
+      this.breezeTeardown.flush();
+      cleanup();
     }
   }
 
@@ -252,7 +251,7 @@ export class ProceduralAudioEngine implements AudioEngine {
     const wantBreeze = this.soundEnabled && this.breezeEnabled && !this.isPaused();
 
     if (!wantBreeze) {
-      this.stopBreeze();
+      this.stopBreeze(0.06);
       return;
     }
 
@@ -538,7 +537,8 @@ export class ProceduralAudioEngine implements AudioEngine {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.stopBreeze();
+    this.stopBreeze(0);
+    this.breezeTeardown.flush();
     this.music.dispose();
     if (this.ctx) {
       void this.ctx.close().catch(() => {});

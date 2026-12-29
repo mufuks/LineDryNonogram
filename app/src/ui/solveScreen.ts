@@ -10,7 +10,7 @@ import {
   initializeTileGrid,
   MAX_FREE_TILE_HINTS,
   MAX_TILE_MISTAKES,
-  resolveDragAction,
+  type CellState,
   type DragAction,
   type HintResult,
   type PuzzleGrid,
@@ -21,15 +21,25 @@ import { resolveLanguage, t } from '../i18n/strings';
 import { playTileRinseWave, type RinseAnimationController } from '../render/rinseEffect';
 import { renderTileColorCanvas } from '../render/textileCanvas';
 import type { PieceData, TileData } from '../types/portfolio';
+import { BoardPointerController, type CrosshairState } from './boardPointerController';
 import { backArrowSvg, escapeHtml, lifeHeartSvg } from './html';
+import { resolvePostRinseBackRoute } from './navigation';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
+import { computeBoardLayout, isMajorSeparatorIndex } from './solveLayout';
+
+interface SyncHintScope {
+  dirtyRow?: number;
+  dirtyCol?: number;
+  clearedHintKey?: string | null;
+}
 
 export class SolveScreen implements ScreenView {
   private readonly ctx: AppContext;
   private readonly pieceId: string;
   private readonly tileIndex: number;
   private readonly isReplay: boolean;
+  private readonly pointer: BoardPointerController;
 
   private root: HTMLElement | null = null;
   private piece: PieceData | null = null;
@@ -49,20 +59,6 @@ export class SolveScreen implements ScreenView {
   private lastRejectedCellKey: string | null = null;
   private firstRunTipDismissed = false;
 
-  // Axis-locked drag state
-  private activePointerId: number | null = null;
-  private dragAction: DragAction | null = null;
-  private anchorClientX = 0;
-  private anchorClientY = 0;
-  private anchorR = -1;
-  private anchorC = -1;
-  private lastR = -1;
-  private lastC = -1;
-  private lockedAxis: 'row' | 'col' | null = null;
-  private strokeVisited = new Set<string>();
-  private activeCrosshairR = -1;
-  private activeCrosshairC = -1;
-
   private rinseCtrl: RinseAnimationController | null = null;
   private unsubscribe: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -81,12 +77,24 @@ export class SolveScreen implements ScreenView {
   private colClueNumEls: HTMLElement[][] = [];
   private strokePillEl: HTMLElement | null = null;
   private gridWrapEl: HTMLElement | null = null;
+  private colScratch: CellState[] = [];
 
   constructor(ctx: AppContext, pieceId: string, tileIndex: number, isReplay: boolean) {
     this.ctx = ctx;
     this.pieceId = pieceId;
     this.tileIndex = tileIndex;
     this.isReplay = isReplay;
+    this.pointer = new BoardPointerController({
+      canInteract: () =>
+        this.phase === 'playing' && this.tile !== null && !this.ctx.hasActiveOverlay(),
+      getGridSize: () => this.gridSize,
+      getTool: () => this.tool,
+      getCellState: (r, c) => this.grid[r]?.[c] ?? 0,
+      getGridRect: () => this.gridWrapEl?.getBoundingClientRect() ?? null,
+      onUnlockAudio: () => this.ctx.audio.unlock(),
+      onStrokeCell: (r, c, action) => this.applyStrokeCell(r, c, action),
+      onCrosshairChange: (state) => this.syncCrosshairAndPill(state),
+    });
   }
 
   mount(container: HTMLElement): void {
@@ -97,10 +105,10 @@ export class SolveScreen implements ScreenView {
     container.appendChild(screen);
     this.root = screen;
 
-    window.addEventListener('pointermove', this.handlePointerMove);
-    window.addEventListener('pointerup', this.onWindowPointerRelease);
-    window.addEventListener('pointercancel', this.onWindowPointerRelease);
-    window.addEventListener('blur', this.releaseDrag);
+    window.addEventListener('pointermove', this.pointer.handlePointerMove);
+    window.addEventListener('pointerup', this.pointer.handleWindowPointerRelease);
+    window.addEventListener('pointercancel', this.pointer.handleWindowPointerRelease);
+    window.addEventListener('blur', this.pointer.release);
     window.addEventListener('keydown', this.onKeyDown);
 
     const settingsKeyOf = () => {
@@ -118,7 +126,6 @@ export class SolveScreen implements ScreenView {
       const nextKey = settingsKeyOf();
       if (nextKey === this.lastSettingsKey) return;
       this.lastSettingsKey = nextKey;
-      // Retroactively cross [0] and completed lines when autoCross is switched ON mid-puzzle
       if (!lastAutoCross && nextSettings.autoCross && this.phase === 'playing') {
         const retro = applyAutoCrossToCompletedLines(this.grid, this.targetBits, this.tile);
         if (retro.autoCrossedCells.length > 0) {
@@ -140,15 +147,15 @@ export class SolveScreen implements ScreenView {
 
   unmount(): void {
     this.mounted = false;
-    this.releaseDrag();
+    this.pointer.release();
     this.rinseCtrl?.cancel();
     this.rinseCtrl = null;
     if (this.toastTimer !== null) clearTimeout(this.toastTimer);
     if (this.clearArmTimer !== null) clearTimeout(this.clearArmTimer);
-    window.removeEventListener('pointermove', this.handlePointerMove);
-    window.removeEventListener('pointerup', this.onWindowPointerRelease);
-    window.removeEventListener('pointercancel', this.onWindowPointerRelease);
-    window.removeEventListener('blur', this.releaseDrag);
+    window.removeEventListener('pointermove', this.pointer.handlePointerMove);
+    window.removeEventListener('pointerup', this.pointer.handleWindowPointerRelease);
+    window.removeEventListener('pointercancel', this.pointer.handleWindowPointerRelease);
+    window.removeEventListener('blur', this.pointer.release);
     window.removeEventListener('keydown', this.onKeyDown);
     this.unsubscribe?.();
     this.unsubscribe = null;
@@ -171,6 +178,7 @@ export class SolveScreen implements ScreenView {
       this.piece = piece;
       this.tile = tile;
       this.gridSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
+      this.colScratch = new Array<CellState>(this.gridSize).fill(0);
       this.targetBits = extractTargetBits(piece, tile);
 
       const record = this.ctx.store.ensurePieceReconciled(piece);
@@ -201,11 +209,6 @@ export class SolveScreen implements ScreenView {
   private recomputeBoardSizing(renderOnChange = true): void {
     if (!this.root || this.phase === 'rinsing') return;
     const rect = this.root.getBoundingClientRect();
-    const isLarge = this.gridSize >= 15;
-    // Reserve full horizontal wrapper chrome (.solve-body + .board-shell + safety margin)
-    const availW = Math.max(280, (rect.width || 393) - (isLarge ? 20 : 24));
-    const availH = Math.max(300, (rect.height || 851) - (isLarge ? 216 : 224));
-
     const maxRowClues = this.tile
       ? Math.max(1, ...this.tile.rowClues.map((c) => c.length))
       : 3;
@@ -213,45 +216,22 @@ export class SolveScreen implements ScreenView {
       ? Math.max(1, ...this.tile.colClues.map((c) => c.length))
       : 3;
 
-    const rowGutter = isLarge
-      ? maxRowClues >= 5
-        ? availW < 350
-          ? 54
-          : 60
-        : maxRowClues === 4
-          ? availW < 350
-            ? 48
-            : 54
-          : availW < 350
-            ? 42
-            : 48
-      : maxRowClues >= 5
-        ? availW < 340
-          ? 56
-          : 62
-        : maxRowClues === 4
-          ? availW < 340
-            ? 50
-            : 56
-          : availW < 340
-            ? 44
-            : 50;
-    const colHeader = isLarge
-      ? Math.max(54, maxColClues >= 5 ? (availH < 420 ? 64 : 70) : maxColClues === 4 ? 58 : 54)
-      : Math.max(60, maxColClues >= 5 ? (availH < 420 ? 68 : 74) : 62);
-    const maxCellW = Math.floor((availW - rowGutter) / this.gridSize);
-    const maxCellH = Math.floor((availH - colHeader) / this.gridSize);
-    const minCell = isLarge ? 18 : this.gridSize >= 12 ? 20 : 24;
-    const nextCell = Math.max(minCell, Math.min(36, maxCellW, maxCellH));
+    const layout = computeBoardLayout(
+      rect.width,
+      rect.height,
+      this.gridSize,
+      maxRowClues,
+      maxColClues,
+    );
 
     if (
-      nextCell !== this.cellSizePx ||
-      rowGutter !== this.rowGutterPx ||
-      colHeader !== this.colHeaderPx
+      layout.cellSizePx !== this.cellSizePx ||
+      layout.rowGutterPx !== this.rowGutterPx ||
+      layout.colHeaderPx !== this.colHeaderPx
     ) {
-      this.cellSizePx = nextCell;
-      this.rowGutterPx = rowGutter;
-      this.colHeaderPx = colHeader;
+      this.cellSizePx = layout.cellSizePx;
+      this.rowGutterPx = layout.rowGutterPx;
+      this.colHeaderPx = layout.colHeaderPx;
       if (renderOnChange && this.piece && this.tile) {
         this.renderShell();
       }
@@ -314,61 +294,19 @@ export class SolveScreen implements ScreenView {
     }
   };
 
-  private onWindowPointerRelease = (e: PointerEvent) => {
-    if (this.activePointerId !== null && e.pointerId === this.activePointerId) {
-      this.releaseDrag();
-    }
-  };
-
-  private releaseDrag = () => {
-    this.activePointerId = null;
-    this.dragAction = null;
-    this.lockedAxis = null;
-    this.anchorR = -1;
-    this.anchorC = -1;
-    this.lastR = -1;
-    this.lastC = -1;
-    this.strokeVisited.clear();
-    this.activeCrosshairR = -1;
-    this.activeCrosshairC = -1;
-    this.syncCrosshairAndPill();
-  };
-
-  private resolveUnclampedCellFromPoint(
-    clientX: number,
-    clientY: number,
-  ): { r: number; c: number } | null {
-    const gridEl = this.gridWrapEl;
-    if (!gridEl) return null;
-    const rect = gridEl.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    const c = Math.floor(((clientX - rect.left) / rect.width) * this.gridSize);
-    const r = Math.floor(((clientY - rect.top) / rect.height) * this.gridSize);
-    return { r, c };
-  }
-
-  private resolveCellFromPoint(clientX: number, clientY: number): { r: number; c: number } | null {
-    const raw = this.resolveUnclampedCellFromPoint(clientX, clientY);
-    if (!raw || raw.r < 0 || raw.r >= this.gridSize || raw.c < 0 || raw.c >= this.gridSize) {
-      return null;
-    }
-    return raw;
-  }
-
-  private applyStrokeCell(r: number, c: number): boolean {
-    if (!this.tile || !this.dragAction || this.phase !== 'playing') return false;
-    const key = `${r},${c}`;
-    if (this.strokeVisited.has(key)) return true;
+  private applyStrokeCell(r: number, c: number, action: DragAction): boolean {
+    if (!this.tile || this.phase !== 'playing') return false;
+    if (this.pointer.hasVisited(r, c)) return true;
 
     const settings = this.ctx.store.getState().settings;
-    const prevGrid = this.grid;
+    const prevHintKey = this.hintKey;
     const result = applyCellAction(
-      prevGrid,
+      this.grid,
       this.targetBits,
       this.tile,
       r,
       c,
-      this.dragAction,
+      action,
       settings,
     );
 
@@ -376,7 +314,7 @@ export class SolveScreen implements ScreenView {
       this.disarmClear();
       this.dismissFirstRunTip();
       this.grid = result.grid;
-      this.strokeVisited.add(key);
+      this.pointer.markVisited(r, c);
       this.hintKey = null;
       this.lastRejectedCellKey = null;
     }
@@ -385,17 +323,16 @@ export class SolveScreen implements ScreenView {
       this.dismissFirstRunTip();
       this.ctx.audio.playSoftReject();
       this.ctx.haptics.softReject();
-      const isWrongFill = this.dragAction === 'fill';
+      const isWrongFill = action === 'fill';
       this.flashCellNudge(r, c, isWrongFill);
 
-      const rejectKey = `${r},${c}:${this.dragAction}`;
+      const rejectKey = `${r},${c}:${action}`;
       const lang = resolveLanguage(settings.language);
       // Protect confused casual players from draining multiple hearts on the exact same blank cell
-      // until they interact with another cell (regardless of how long they pause to think).
       if (this.lastRejectedCellKey === rejectKey) {
         this.setToast(t(lang, 'mistakeRepeatGuardToast'), 2200);
         if (result.haltDrag) {
-          this.releaseDrag();
+          this.pointer.release();
           return false;
         }
         return true;
@@ -412,7 +349,7 @@ export class SolveScreen implements ScreenView {
 
       if (remaining <= 0) {
         this.phase = 'failed';
-        this.releaseDrag();
+        this.pointer.release();
         this.openOutOfLivesPrompt();
         return false;
       }
@@ -426,17 +363,17 @@ export class SolveScreen implements ScreenView {
           : t(lang, 'mistakeWrongCrossToast', { remaining });
       this.setToast(toastText, 2400);
       if (result.haltDrag) {
-        this.releaseDrag();
+        this.pointer.release();
         return false;
       }
       return true;
     }
 
     if (result.changed) {
-      if (this.dragAction === 'fill') {
+      if (action === 'fill') {
         this.ctx.audio.playFill();
         this.ctx.haptics.tapLight();
-      } else if (this.dragAction === 'cross') {
+      } else if (action === 'cross') {
         this.ctx.audio.playCross();
         this.ctx.haptics.tapLight();
       } else {
@@ -450,7 +387,11 @@ export class SolveScreen implements ScreenView {
         }
       }
 
-      this.syncCellsAndClues(result.autoCrossedCells);
+      this.syncCellsAndClues(result.autoCrossedCells, {
+        dirtyRow: r,
+        dirtyCol: c,
+        clearedHintKey: prevHintKey,
+      });
       this.updateToolbarInPlace();
 
       if (result.solved) {
@@ -462,82 +403,6 @@ export class SolveScreen implements ScreenView {
 
     return true;
   }
-
-  private handlePointerDown = (e: PointerEvent) => {
-    if (this.phase !== 'playing' || !this.tile || this.ctx.hasActiveOverlay()) return;
-    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
-    if (this.activePointerId !== null) return;
-    const hit = this.resolveCellFromPoint(e.clientX, e.clientY);
-    if (!hit) return;
-
-    e.preventDefault();
-    this.ctx.audio.unlock();
-
-    const effectiveTool = e.button === 2 ? 'cross' : this.tool;
-    const currentVal = this.grid[hit.r]![hit.c]!;
-    this.activePointerId = e.pointerId;
-    this.dragAction = resolveDragAction(currentVal, effectiveTool);
-    this.anchorClientX = e.clientX;
-    this.anchorClientY = e.clientY;
-    this.anchorR = hit.r;
-    this.anchorC = hit.c;
-    this.lastR = hit.r;
-    this.lastC = hit.c;
-    this.lockedAxis = null;
-    this.strokeVisited.clear();
-    this.activeCrosshairR = hit.r;
-    this.activeCrosshairC = hit.c;
-
-    this.applyStrokeCell(hit.r, hit.c);
-    this.syncCrosshairAndPill();
-  };
-
-  private handlePointerMove = (e: PointerEvent) => {
-    if (this.phase !== 'playing' || this.activePointerId !== e.pointerId || !this.dragAction) return;
-    if (e.pointerType === 'mouse' && e.buttons === 0) {
-      this.releaseDrag();
-      return;
-    }
-
-    const raw = this.resolveUnclampedCellFromPoint(e.clientX, e.clientY);
-    if (!raw) return;
-
-    // Lock drag axis using pixel displacement from pointerdown (not cell-edge crossings),
-    // preventing edge touches from falsely locking perpendicularly into an adjacent row/col.
-    if (this.lockedAxis === null) {
-      const dxPx = Math.abs(e.clientX - this.anchorClientX);
-      const dyPx = Math.abs(e.clientY - this.anchorClientY);
-      if (Math.max(dxPx, dyPx) < 7) return;
-      this.lockedAxis = dxPx >= dyPx ? 'row' : 'col';
-    }
-
-    // Clamp only the moving axis to [0..gridSize-1] so edge rows/cols and fast off-edge swipes always complete
-    const maxIdx = this.gridSize - 1;
-    const targetR = this.lockedAxis === 'row' ? this.anchorR : Math.max(0, Math.min(maxIdx, raw.r));
-    const targetC = this.lockedAxis === 'col' ? this.anchorC : Math.max(0, Math.min(maxIdx, raw.c));
-    if (targetR === this.lastR && targetC === this.lastC) return;
-
-    // Interpolate along locked axis so fast thumb swipes never skip intermediate cells
-    if (this.lockedAxis === 'row') {
-      const step = targetC > this.lastC ? 1 : -1;
-      for (let c = this.lastC + step; step > 0 ? c <= targetC : c >= targetC; c += step) {
-        this.lastC = c;
-        this.activeCrosshairR = targetR;
-        this.activeCrosshairC = c;
-        if (!this.applyStrokeCell(targetR, c)) return;
-      }
-    } else {
-      const step = targetR > this.lastR ? 1 : -1;
-      for (let r = this.lastR + step; step > 0 ? r <= targetR : r >= targetR; r += step) {
-        this.lastR = r;
-        this.activeCrosshairR = r;
-        this.activeCrosshairC = targetC;
-        if (!this.applyStrokeCell(r, targetC)) return;
-      }
-    }
-
-    this.syncCrosshairAndPill();
-  };
 
   private handleClear(): void {
     if (this.phase !== 'playing' || !this.tile) return;
@@ -607,30 +472,19 @@ export class SolveScreen implements ScreenView {
 
   private openOutOfLivesPrompt(): void {
     const canOfferAd = this.ctx.ads.isAvailable();
-    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
-    this.ctx.openOutOfLives({
+    this.ctx.modals.openOutOfLives({
       isSingleTile: this.piece?.tiles.length === 1,
       gridSize: this.gridSize,
       pieceKind: this.piece?.kind,
+      offerAd: canOfferAd,
       onRestart: () => {
         this.restartTileFresh();
       },
       onBack: () => {
-        // Keep draft, 0/3 mistakes, and hint usage intact when stepping back so progress isn't silently lost
         this.ctx.goBack();
       },
       ...(canOfferAd
         ? {
-            onWatchAdContinue: async (setStatus) => {
-              this.ctx.audio.setPaused(true, 'ad');
-              try {
-                return await this.ctx.ads.showRewardedAd((sec) => {
-                  setStatus(t(lang, 'adTestCountdown', { sec }));
-                });
-              } finally {
-                this.ctx.audio.setPaused(false, 'ad');
-              }
-            },
             onRewarded: () => {
               if (this.mounted) {
                 this.grantExtraLife();
@@ -690,6 +544,7 @@ export class SolveScreen implements ScreenView {
   private applyResolvedHint(hint: HintResult, fromAd: boolean): void {
     if (!this.tile || this.phase !== 'playing') return;
     const settings = this.ctx.store.getState().settings;
+    const prevHintKey = this.hintKey;
     this.disarmClear();
     const res = applyHint(this.grid, this.targetBits, this.tile, hint, settings);
     if (!res.changed) return;
@@ -709,7 +564,11 @@ export class SolveScreen implements ScreenView {
     }
     const lang = resolveLanguage(settings.language);
     this.setToast(t(lang, fromAd ? 'hintAdGranted' : 'hintApplied'), 2400);
-    this.syncCellsAndClues(res.autoCrossedCells);
+    this.syncCellsAndClues(res.autoCrossedCells, {
+      dirtyRow: hint.r,
+      dirtyCol: hint.c,
+      clearedHintKey: prevHintKey,
+    });
     this.updateToolbarInPlace();
     if (res.solved) {
       this.triggerSolvedSequence();
@@ -742,18 +601,8 @@ export class SolveScreen implements ScreenView {
     }
 
     this.ctx.haptics.tapLight();
-    this.ctx.openHintAd({
+    this.ctx.modals.openHintAd({
       gridSize: this.gridSize,
-      onWatchAdHint: async (setStatus) => {
-        this.ctx.audio.setPaused(true, 'ad');
-        try {
-          return await this.ctx.ads.showRewardedAd((sec) => {
-            setStatus(t(lang, 'adTestCountdown', { sec }));
-          });
-        } finally {
-          this.ctx.audio.setPaused(false, 'ad');
-        }
-      },
       onRewarded: () => {
         if (!this.mounted) return;
         const freshHint = computeGentleHint(this.grid, this.targetBits);
@@ -766,7 +615,7 @@ export class SolveScreen implements ScreenView {
 
   private triggerSolvedSequence(): void {
     if (!this.piece || !this.tile || this.phase !== 'playing') return;
-    this.releaseDrag();
+    this.pointer.release();
     this.disarmClear();
     this.phase = 'rinsing';
 
@@ -828,7 +677,7 @@ export class SolveScreen implements ScreenView {
         outcome.pieceJustCompleted ||
         ((piece.kind === 'memory' || piece.kind === 'secret') && !this.isReplay)
       ) {
-        this.ctx.openPieceHang(piece, () => {
+        this.ctx.modals.openPieceHang(piece, () => {
           if (piece.kind === 'secret') {
             this.ctx.navigate({ screen: 'home', focusSlotX: piece.slotPosition });
             return;
@@ -846,7 +695,7 @@ export class SolveScreen implements ScreenView {
       piece.kind !== 'memory' &&
       piece.kind !== 'secret'
     ) {
-      this.ctx.openStoryDiscovery(piece, outcome.newlyDiscoveredStories, proceedAfterStories);
+      this.ctx.modals.openStoryDiscovery(piece, outcome.newlyDiscoveredStories, proceedAfterStories);
     } else {
       proceedAfterStories();
     }
@@ -856,22 +705,103 @@ export class SolveScreen implements ScreenView {
     const cell = this.cellEls[r]?.[c];
     if (!cell) return;
     const cls = showRejectX ? 'soft-reject-x' : 'soft-reject-cross';
-    cell.classList.remove('soft-nudge', 'soft-reject-x', 'soft-reject-cross');
+    cell.classList.remove('soft-reject-x', 'soft-reject-cross');
     void cell.offsetWidth;
     cell.classList.add(cls);
   }
 
-  private syncCellsAndClues(autoCrossed: Array<{ r: number; c: number }>): void {
-    if (!this.root || !this.tile || this.cellEls.length === 0) return;
-    const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
-    const status = evaluateLineStatus(this.grid, this.targetBits, this.tile);
-
+  private evaluateColumnSegments(c: number, clues: readonly number[], colComplete: boolean): boolean[] {
     const n = this.gridSize;
+    if (this.colScratch.length !== n) {
+      this.colScratch = new Array<CellState>(n).fill(0);
+    }
+    for (let rr = 0; rr < n; rr++) {
+      this.colScratch[rr] = this.grid[rr]![c]!;
+    }
+    return evaluateClueSegments(this.colScratch, clues, colComplete);
+  }
+
+  private patchCellDom(r: number, c: number, isAutoCrossed: boolean): void {
+    const cell = this.cellEls[r]?.[c];
+    const val = this.grid[r]?.[c];
+    if (!cell || val === undefined) return;
+    const key = `${r},${c}`;
+    cell.classList.toggle('filled', val === 1);
+    cell.classList.toggle('crossed', val === 2);
+    cell.textContent = '';
+    if (val !== 0) cell.classList.remove('soft-reject-x', 'soft-reject-cross');
+    cell.classList.toggle('hint-pulse', this.hintKey === key);
+    if (isAutoCrossed) {
+      cell.classList.remove('auto-crossed');
+      void cell.offsetWidth;
+      cell.classList.add('auto-crossed');
+    }
+  }
+
+  private syncCellsAndClues(
+    autoCrossed: Array<{ r: number; c: number }>,
+    scope?: SyncHintScope,
+  ): void {
+    if (!this.root || !this.tile || this.cellEls.length === 0) return;
+    const status = evaluateLineStatus(this.grid, this.targetBits, this.tile);
+    const n = this.gridSize;
+    const isIncremental = scope?.dirtyRow !== undefined && scope?.dirtyCol !== undefined;
+
+    if (isIncremental) {
+      const dirtyRows = new Set<number>([scope.dirtyRow!]);
+      const dirtyCols = new Set<number>([scope.dirtyCol!]);
+      for (const p of autoCrossed) {
+        dirtyRows.add(p.r);
+        dirtyCols.add(p.c);
+      }
+
+      for (const r of dirtyRows) {
+        const rowComplete = Boolean(status.rowsComplete[r]);
+        const rowClues = this.tile.rowClues[r] ?? [0];
+        this.rowClueEls[r]?.classList.toggle('clue-done', rowComplete);
+        const segs = evaluateClueSegments(this.grid[r]!, rowClues, rowComplete);
+        const spans = this.rowClueNumEls[r] ?? [];
+        for (let idx = 0; idx < spans.length; idx++) {
+          spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
+        }
+      }
+
+      for (const c of dirtyCols) {
+        const colComplete = Boolean(status.colsComplete[c]);
+        const colClues = this.tile.colClues[c] ?? [0];
+        this.colClueEls[c]?.classList.toggle('clue-done', colComplete);
+        const segs = this.evaluateColumnSegments(c, colClues, colComplete);
+        const spans = this.colClueNumEls[c] ?? [];
+        for (let idx = 0; idx < spans.length; idx++) {
+          spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
+        }
+      }
+
+      const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
+      this.patchCellDom(
+        scope.dirtyRow!,
+        scope.dirtyCol!,
+        autoSet.has(`${scope.dirtyRow!},${scope.dirtyCol!}`),
+      );
+      for (const p of autoCrossed) {
+        if (p.r !== scope.dirtyRow || p.c !== scope.dirtyCol) {
+          this.patchCellDom(p.r, p.c, true);
+        }
+      }
+      if (scope.clearedHintKey && scope.clearedHintKey !== this.hintKey) {
+        const [hr, hc] = scope.clearedHintKey.split(',').map(Number);
+        if (hr !== undefined && hc !== undefined && !Number.isNaN(hr) && !Number.isNaN(hc)) {
+          this.patchCellDom(hr, hc, false);
+        }
+      }
+      return;
+    }
+
+    // Full board sync (initial load / Clear)
     for (let r = 0; r < n; r++) {
       const rowComplete = Boolean(status.rowsComplete[r]);
       const rowClues = this.tile.rowClues[r] ?? [0];
-      const rowEl = this.rowClueEls[r];
-      rowEl?.classList.toggle('clue-done', rowComplete);
+      this.rowClueEls[r]?.classList.toggle('clue-done', rowComplete);
       const segs = evaluateClueSegments(this.grid[r]!, rowClues, rowComplete);
       const spans = this.rowClueNumEls[r] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
@@ -881,41 +811,26 @@ export class SolveScreen implements ScreenView {
     for (let c = 0; c < n; c++) {
       const colComplete = Boolean(status.colsComplete[c]);
       const colClues = this.tile.colClues[c] ?? [0];
-      const colCells = Array.from({ length: n }, (_, rr) => this.grid[rr]![c]!);
-      const colEl = this.colClueEls[c];
-      colEl?.classList.toggle('clue-done', colComplete);
-      const segs = evaluateClueSegments(colCells, colClues, colComplete);
+      this.colClueEls[c]?.classList.toggle('clue-done', colComplete);
+      const segs = this.evaluateColumnSegments(c, colClues, colComplete);
       const spans = this.colClueNumEls[c] ?? [];
       for (let idx = 0; idx < spans.length; idx++) {
         spans[idx]!.classList.toggle('clue-num-done', Boolean(segs[idx]));
       }
     }
 
+    const autoSet = new Set(autoCrossed.map((p) => `${p.r},${p.c}`));
     for (let r = 0; r < n; r++) {
-      const rowEls = this.cellEls[r]!;
-      const rowGrid = this.grid[r]!;
       for (let c = 0; c < n; c++) {
-        const cell = rowEls[c]!;
-        const val = rowGrid[c]!;
-        const key = `${r},${c}`;
-        cell.classList.toggle('filled', val === 1);
-        cell.classList.toggle('crossed', val === 2);
-        cell.textContent = '';
-        if (val !== 0) cell.classList.remove('soft-reject-x', 'soft-reject-cross');
-        cell.classList.toggle('hint-pulse', this.hintKey === key);
-        if (autoSet.has(key)) {
-          cell.classList.remove('auto-crossed');
-          void cell.offsetWidth;
-          cell.classList.add('auto-crossed');
-        }
+        this.patchCellDom(r, c, autoSet.has(`${r},${c}`));
       }
     }
   }
 
-  private syncCrosshairAndPill(): void {
+  private syncCrosshairAndPill(state: CrosshairState): void {
     if (!this.root || this.cellEls.length === 0) return;
-    const activeR = this.activeCrosshairR;
-    const activeC = this.activeCrosshairC;
+    const activeR = state.r;
+    const activeC = state.c;
 
     const n = this.gridSize;
     for (let i = 0; i < n; i++) {
@@ -931,19 +846,13 @@ export class SolveScreen implements ScreenView {
 
     const pill = this.strokePillEl;
     if (pill) {
-      const span =
-        this.lockedAxis === 'row'
-          ? Math.abs(this.lastC - this.anchorC) + 1
-          : this.lockedAxis === 'col'
-            ? Math.abs(this.lastR - this.anchorR) + 1
-            : this.strokeVisited.size;
-      if (this.activePointerId !== null && span >= 2 && activeC >= 0) {
+      if (state.active && state.span >= 2 && activeC >= 0) {
         const rawLeft = Math.round(this.rowGutterPx + 6 + (activeC + 0.5) * this.cellSizePx);
         const maxLeft = this.rowGutterPx + this.cellSizePx * n - 18;
         const clampedLeft = Math.max(44, Math.min(maxLeft, rawLeft));
         pill.style.display = 'inline-flex';
         pill.style.left = `${clampedLeft}px`;
-        pill.textContent = String(span);
+        pill.textContent = String(state.span);
       } else {
         pill.style.display = 'none';
       }
@@ -981,9 +890,10 @@ export class SolveScreen implements ScreenView {
     const lang = resolveLanguage(save.settings.language);
     const rec = save.pieces[this.piece.id];
     const nextTile = this.isReplay ? null : pickNextUnsolvedTile(this.piece, rec);
+    const backRoute = resolvePostRinseBackRoute(this.ctx.manifest, this.piece.id, this.isReplay);
 
     const backLabel =
-      this.piece.kind === 'secret' || (this.piece.kind === 'memory' && !this.isReplay)
+      backRoute.screen === 'home'
         ? t(lang, 'btnBackToRooftop')
         : this.piece.kind === 'memory'
           ? t(lang, 'btnInspect')
@@ -1007,13 +917,7 @@ export class SolveScreen implements ScreenView {
 
     toolbar.querySelector('#btn-post-back')?.addEventListener('click', () => {
       this.ctx.haptics.tapLight();
-      if (this.piece!.kind === 'secret') {
-        this.ctx.navigate({ screen: 'home', focusSlotX: this.piece!.slotPosition });
-      } else if (this.piece!.kind === 'memory' && !this.isReplay) {
-        this.ctx.navigate({ screen: 'home', focusPieceId: this.piece!.id });
-      } else {
-        this.ctx.navigate({ screen: 'piece', pieceId: this.piece!.id });
-      }
+      this.ctx.navigate(backRoute);
     });
 
     toolbar.querySelector('#btn-post-next')?.addEventListener('click', () => {
@@ -1030,7 +934,7 @@ export class SolveScreen implements ScreenView {
 
   private renderShell(): void {
     if (!this.root || !this.piece || !this.tile) return;
-    this.releaseDrag();
+    this.pointer.release();
     const piece = this.piece;
     const tile = this.tile;
     const save = this.ctx.store.getState();
@@ -1062,8 +966,6 @@ export class SolveScreen implements ScreenView {
       rec?.completed ? piece.tiles.map((ti) => ti.index) : (rec?.solvedTiles ?? []),
     );
 
-    // Auto-scaled live textile locator in top-left corner for multi-tile pieces;
-    // omit on 1x1 memories so casual players don't mistake a static red dot for a paint swatch.
     let cornerHtml = '';
     if (piece.tiles.length > 1) {
       const maxDim = Math.max(piece.dimensions.tileCols, piece.dimensions.tileRows);
@@ -1088,10 +990,9 @@ export class SolveScreen implements ScreenView {
     const colCluesHtml = tile.colClues
       .map((clues, c) => {
         const colComplete = Boolean(status.colsComplete[c]);
-        const colCells = Array.from({ length: n }, (_, rr) => this.grid[rr]![c]!);
-        const segs = evaluateClueSegments(colCells, clues, colComplete);
+        const segs = this.evaluateColumnSegments(c, clues, colComplete);
         return `
-        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${n >= 15 ? 'ultra-dense' : clues.length >= 5 || n >= 12 ? 'dense' : ''}" data-clue-col="${c}">
+        <div class="clue-col ${colComplete ? 'clue-done' : ''} ${n >= 15 ? 'ultra-dense' : clues.length >= 5 ? 'dense' : ''}" data-clue-col="${c}">
           ${clues.map((num, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${num}</span>`).join('')}
         </div>
       `;
@@ -1103,15 +1004,12 @@ export class SolveScreen implements ScreenView {
         const rowComplete = Boolean(status.rowsComplete[r]);
         const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
         return `
-        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${n >= 15 ? 'ultra-dense' : clues.length >= 5 || n >= 12 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${n >= 15 ? 'ultra-dense' : clues.length >= 5 ? 'dense' : ''}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
           ${clues.map((num, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${num}</span>`).join('')}
         </div>
       `;
       })
       .join('');
-
-    const isSepIndex = (idx: number): boolean =>
-      n === 12 ? idx === 3 || idx === 7 : (idx + 1) % 5 === 0 && idx < n - 1;
 
     let cellsHtml = '';
     for (let r = 0; r < n; r++) {
@@ -1123,8 +1021,8 @@ export class SolveScreen implements ScreenView {
         if (val === 2) cls.push('crossed');
         if (c === n - 1) cls.push('last-col');
         if (r === n - 1) cls.push('last-row');
-        if (isSepIndex(c)) cls.push('sep-right');
-        if (isSepIndex(r)) cls.push('sep-bottom');
+        if (isMajorSeparatorIndex(c, n)) cls.push('sep-right');
+        if (isMajorSeparatorIndex(r, n)) cls.push('sep-bottom');
         const key = `${r},${c}`;
         if (this.hintKey === key) cls.push('hint-pulse');
         const aria = escapeHtml(t(lang, 'cellAriaLabel', { row: r + 1, col: c + 1 }));
@@ -1144,12 +1042,16 @@ export class SolveScreen implements ScreenView {
       entry?.orderIndex === 1 &&
       !rec?.completed &&
       !canClear;
+    const backAria =
+      resolvePostRinseBackRoute(this.ctx.manifest, piece.id, this.isReplay).screen === 'home'
+        ? t(lang, 'btnBackToRooftop')
+        : t(lang, 'btnBackToTextile');
 
     this.root.innerHTML = `
       <img class="workbench-bg-img" src="./art/backgrounds/workbench-bg.webp" alt="" aria-hidden="true" />
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn bordered" id="btn-solve-back" aria-label="${escapeHtml(piece.kind === 'secret' || (piece.kind === 'memory' && !this.isReplay) ? t(lang, 'btnBackToRooftop') : t(lang, 'btnBackToTextile'))}">${backArrowSvg()}</button>
+          <button class="icon-btn bordered" id="btn-solve-back" aria-label="${escapeHtml(backAria)}">${backArrowSvg()}</button>
         </div>
         <div class="topbar-center">
           <h1 class="screen-title">${escapeHtml(meta.title)}</h1>
@@ -1235,7 +1137,7 @@ export class SolveScreen implements ScreenView {
     this.root.querySelector('#btn-solve-settings')?.addEventListener('click', () => {
       if (this.phase === 'rinsing') return;
       this.ctx.haptics.tapLight();
-      this.ctx.openSettings();
+      this.ctx.modals.openSettings();
     });
 
     const gridEl = this.root.querySelector<HTMLElement>('#nono-grid-cells');
@@ -1268,7 +1170,7 @@ export class SolveScreen implements ScreenView {
 
     if (gridEl) {
       gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
-      gridEl.addEventListener('pointerdown', this.handlePointerDown);
+      gridEl.addEventListener('pointerdown', this.pointer.handlePointerDown);
     }
 
     this.root.querySelector('#btn-tool-fill')?.addEventListener('click', () => {
@@ -1290,7 +1192,7 @@ export class SolveScreen implements ScreenView {
     this.root.querySelector('#btn-first-tip-howto')?.addEventListener('click', () => {
       this.ctx.haptics.tapLight();
       this.dismissFirstRunTip();
-      this.ctx.openHowToPlay();
+      this.ctx.modals.openHowToPlay();
     });
 
     if (this.phase === 'done') {

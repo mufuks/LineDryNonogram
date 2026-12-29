@@ -1,0 +1,403 @@
+import type { PieceAccessState } from '../engine/progression';
+import type { ManifestPieceEntry, PaletteData, PieceData } from '../types/portfolio';
+import type { SaveStateV1 } from '../types/save';
+import { renderTextileCanvas } from './textileCanvas';
+
+export type PoleStyle =
+  | 'antenna-bird'
+  | 'antenna-plain'
+  | 'pole-iron'
+  | 'pole-wood'
+  | 'pole-bougainvillea'
+  | 'pole-lamp-post'
+  | 'pole-scroll-iron'
+  | 'pole-weathervane'
+  | 'pole-timber-pouch';
+
+export type PoleMountKind = 'coping' | 'wall-clamp';
+
+export interface PoleCatalogEntry {
+  readonly url: string;
+  readonly mastXRatio: number;
+  readonly wireYRatio: number;
+  readonly mount: PoleMountKind;
+  readonly needsBaseFlange: boolean;
+  readonly fallbackStyle: PoleStyle;
+}
+
+/** Single declarative source of truth for all rooftop pole sprites and mount geometry (OCP). */
+export const POLE_CATALOG: Record<PoleStyle, PoleCatalogEntry> = {
+  'antenna-bird': {
+    url: './art/poles/antenna-bird.png',
+    mastXRatio: 0.446,
+    wireYRatio: 0.235,
+    mount: 'coping',
+    needsBaseFlange: true,
+    fallbackStyle: 'antenna-plain',
+  },
+  'antenna-plain': {
+    url: './art/poles/antenna-plain.png',
+    mastXRatio: 0.446,
+    wireYRatio: 0.235,
+    mount: 'coping',
+    needsBaseFlange: true,
+    fallbackStyle: 'antenna-bird',
+  },
+  'pole-iron': {
+    url: './art/poles/pole-iron-post.png',
+    mastXRatio: 0.506,
+    wireYRatio: 0.205,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'antenna-plain',
+  },
+  'pole-wood': {
+    url: './art/poles/pole-wood-post.png',
+    mastXRatio: 0.488,
+    wireYRatio: 0.25,
+    mount: 'wall-clamp',
+    needsBaseFlange: false,
+    fallbackStyle: 'antenna-plain',
+  },
+  'pole-bougainvillea': {
+    url: './art/poles/pole-bougainvillea.png',
+    mastXRatio: 0.488,
+    wireYRatio: 0.195,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-iron',
+  },
+  'pole-lamp-post': {
+    url: './art/poles/pole-lamp-post.png',
+    mastXRatio: 0.679,
+    wireYRatio: 0.218,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-iron',
+  },
+  'pole-scroll-iron': {
+    url: './art/poles/pole-scroll-iron.png',
+    mastXRatio: 0.636,
+    wireYRatio: 0.215,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-iron',
+  },
+  'pole-weathervane': {
+    url: './art/poles/pole-weathervane.png',
+    mastXRatio: 0.506,
+    wireYRatio: 0.268,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-iron',
+  },
+  'pole-timber-pouch': {
+    url: './art/poles/pole-timber-pouch.png',
+    mastXRatio: 0.314,
+    wireYRatio: 0.245,
+    mount: 'wall-clamp',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-wood',
+  },
+};
+
+export interface PolePlacement {
+  readonly style: PoleStyle;
+  readonly flipX: boolean;
+}
+
+export interface RooftopThemeConfig {
+  readonly panoramaUrl: string;
+  readonly clothespinUrl: string;
+  readonly lockedBundleUrl: string;
+  readonly secretArtDir: string;
+  readonly endPoleStyle: PoleStyle;
+  readonly intermediatePoles: readonly PolePlacement[];
+  readonly poleStartSlot: number;
+  readonly poleCadenceSlots: number;
+  readonly fallbackSkyStart: readonly [string, string];
+  readonly fallbackSkyEnd: readonly [string, string];
+  readonly duskGlazeRgb: readonly [string, string, string];
+}
+
+export const DEFAULT_ROOFTOP_THEME: RooftopThemeConfig = {
+  panoramaUrl: './art/backgrounds/rooftop-panorama.webp',
+  clothespinUrl: './art/props/clothespin.png',
+  lockedBundleUrl: './art/props/locked-bundle.png',
+  secretArtDir: './art/secrets',
+  endPoleStyle: 'antenna-bird',
+  // 8 unique intermediate Mediterranean poles across Season 1 (zero visual repetition)
+  intermediatePoles: [
+    { style: 'pole-iron', flipX: false },
+    { style: 'pole-wood', flipX: false },
+    { style: 'pole-bougainvillea', flipX: false },
+    { style: 'antenna-plain', flipX: true },
+    { style: 'pole-lamp-post', flipX: false },
+    { style: 'pole-scroll-iron', flipX: false },
+    { style: 'pole-weathervane', flipX: false },
+    { style: 'pole-timber-pouch', flipX: false },
+  ],
+  poleStartSlot: 2.5,
+  poleCadenceSlots: 3,
+  fallbackSkyStart: ['#ece4d4', '#dfc9ad'],
+  fallbackSkyEnd: ['#f5efe3', '#e8d4bc'],
+  duskGlazeRgb: ['110, 68, 92', '212, 134, 78', '40, 61, 79'],
+};
+
+export function buildPoleSlots(pieceCount: number, theme: RooftopThemeConfig): number[] {
+  const lastSlot = Math.max(0, pieceCount - 1);
+  const poles: number[] = [-0.82];
+  for (let s = theme.poleStartSlot; s <= lastSlot - 1.5; s += theme.poleCadenceSlots) {
+    poles.push(s);
+  }
+  poles.push(lastSlot + 0.82);
+  return poles;
+}
+
+export function resolvePolePlacement(
+  poleIndex: number,
+  totalPoles: number,
+  theme: RooftopThemeConfig,
+): PolePlacement {
+  if (poleIndex === 0) return { style: theme.endPoleStyle, flipX: false };
+  if (poleIndex === totalPoles - 1) return { style: theme.endPoleStyle, flipX: true };
+  return theme.intermediatePoles[(poleIndex - 1) % theme.intermediatePoles.length]!;
+}
+
+interface SlotVisualCache {
+  key: string;
+  canvas: HTMLCanvasElement;
+}
+
+/**
+ * Owns rooftop image decoding, offscreen thumbnail/silhouette/atmosphere caches,
+ * and destroyed-lifecycle guarding against late image settles.
+ */
+export class RooftopAssetStore {
+  private readonly theme: RooftopThemeConfig;
+  private readonly palette: PaletteData;
+  private readonly onAssetReady: () => void;
+  private destroyed = false;
+
+  panorama: HTMLImageElement | null = null;
+  clothespin: HTMLImageElement | null = null;
+  lockedBundle: HTMLImageElement | null = null;
+  private readonly poleSprites = new Map<PoleStyle, HTMLImageElement>();
+  private readonly secretSprites = new Map<string, HTMLImageElement>();
+  private readonly secretSilhouettes = new Map<string, HTMLCanvasElement>();
+  private readonly thumbCache = new Map<string, SlotVisualCache>();
+  private unsolvedClothCache: { focused: HTMLCanvasElement; normal: HTMLCanvasElement } | null = null;
+  private cloudPuffSprite: HTMLCanvasElement | null = null;
+  private moteHaloSprite: HTMLCanvasElement | null = null;
+
+  constructor(
+    theme: RooftopThemeConfig,
+    palette: PaletteData,
+    secretEntries: readonly ManifestPieceEntry[],
+    onAssetReady: () => void,
+  ) {
+    this.theme = theme;
+    this.palette = palette;
+    this.onAssetReady = onAssetReady;
+    this.loadAll(secretEntries);
+  }
+
+  private loadImage(src: string, onLoad: (img: HTMLImageElement) => void): void {
+    if (typeof Image === 'undefined') return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (this.destroyed) return;
+      onLoad(img);
+      this.onAssetReady();
+    };
+    img.src = src;
+  }
+
+  private loadAll(secretEntries: readonly ManifestPieceEntry[]): void {
+    this.loadImage(this.theme.panoramaUrl, (img) => {
+      this.panorama = img;
+    });
+    this.loadImage(this.theme.clothespinUrl, (img) => {
+      this.clothespin = img;
+    });
+    this.loadImage(this.theme.lockedBundleUrl, (img) => {
+      this.lockedBundle = img;
+    });
+
+    for (const [style, entry] of Object.entries(POLE_CATALOG) as Array<
+      [PoleStyle, PoleCatalogEntry]
+    >) {
+      this.loadImage(entry.url, (img) => {
+        this.poleSprites.set(style, img);
+      });
+    }
+
+    for (const secret of secretEntries) {
+      this.loadImage(`${this.theme.secretArtDir}/${secret.id}.png`, (img) => {
+        this.secretSprites.set(secret.id, img);
+        this.secretSilhouettes.delete(secret.id);
+      });
+    }
+  }
+
+  getExactPoleSprite(style: PoleStyle): HTMLImageElement | null {
+    const direct = this.poleSprites.get(style);
+    return direct && direct.naturalWidth > 0 ? direct : null;
+  }
+
+  getPoleVisual(style: PoleStyle): { sprite: HTMLImageElement; spec: PoleCatalogEntry } | null {
+    const direct = this.getExactPoleSprite(style);
+    if (direct) return { sprite: direct, spec: POLE_CATALOG[style] };
+    const fallbackStyle = POLE_CATALOG[style].fallbackStyle;
+    const fallback = this.getExactPoleSprite(fallbackStyle);
+    return fallback ? { sprite: fallback, spec: POLE_CATALOG[fallbackStyle] } : null;
+  }
+
+  getSecretSprite(secretId: string): HTMLImageElement | undefined {
+    return this.secretSprites.get(secretId);
+  }
+
+  getSecretSilhouetteCanvas(secretId: string, sprite: HTMLImageElement): HTMLCanvasElement {
+    const cached = this.secretSilhouettes.get(secretId);
+    if (cached) return cached;
+    const off = document.createElement('canvas');
+    off.width = 160;
+    off.height = 160;
+    const g = off.getContext('2d');
+    if (g) {
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(sprite, 0, 0, 160, 160);
+      g.globalCompositeOperation = 'source-in';
+      const grad = g.createLinearGradient(0, 18, 0, 150);
+      grad.addColorStop(0, '#78624f');
+      grad.addColorStop(1, '#503f31');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 160, 160);
+    }
+    this.secretSilhouettes.set(secretId, off);
+    return off;
+  }
+
+  getSlotMiniCanvas(
+    entry: ManifestPieceEntry,
+    access: PieceAccessState,
+    piece: PieceData | undefined,
+    save: SaveStateV1 | null,
+  ): HTMLCanvasElement | null {
+    if (!piece) return null;
+    if (access === 'locked') return null;
+    if (entry.kind === 'memory' && access !== 'completed') return null;
+
+    const rec = save?.pieces[entry.id];
+    const solvedKey = access === 'completed' ? 'full' : (rec?.solvedTiles ?? []).join(',');
+    const cacheKey = `${piece.checksum}:${access}:${solvedKey}`;
+    const cached = this.thumbCache.get(entry.id);
+    if (cached && cached.key === cacheKey) {
+      return cached.canvas;
+    }
+
+    const offscreen = document.createElement('canvas');
+    const solvedSet = new Set(rec?.solvedTiles ?? []);
+    const scale = entry.kind === 'memory' ? 4 : 2;
+    renderTextileCanvas(offscreen, piece, this.palette, {
+      scale,
+      solvedTiles: solvedSet,
+      forceFullColor: access === 'completed',
+      seamlessIfComplete: true,
+      transparentCutout: true,
+    });
+    this.thumbCache.set(entry.id, { key: cacheKey, canvas: offscreen });
+    return offscreen;
+  }
+
+  getUnsolvedMemoryCanvas(isFocused: boolean): HTMLCanvasElement {
+    if (!this.unsolvedClothCache) {
+      const make = (focused: boolean): HTMLCanvasElement => {
+        const size = 96;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const g = c.getContext('2d');
+        if (g) {
+          g.fillStyle = '#f2eadb';
+          g.fillRect(0, 0, size, size);
+          g.strokeStyle = focused ? '#d49e46' : '#b8aa92';
+          g.lineWidth = focused ? 3 : 2;
+          g.strokeRect(1.5, 1.5, size - 3, size - 3);
+          g.strokeStyle = 'rgba(40, 61, 79, 0.34)';
+          g.lineWidth = 1.5;
+          g.setLineDash([4, 4]);
+          g.strokeRect(12, 12, size - 24, size - 24);
+          g.setLineDash([]);
+          g.fillStyle = '#a83c2c';
+          g.beginPath();
+          g.arc(size / 2, size / 2, 5.2, 0, Math.PI * 2);
+          g.fill();
+        }
+        return c;
+      };
+      this.unsolvedClothCache = { focused: make(true), normal: make(false) };
+    }
+    return isFocused ? this.unsolvedClothCache.focused : this.unsolvedClothCache.normal;
+  }
+
+  /** Pre-baked radial cloud puff (eliminates 15 CanvasGradient allocations per frame). */
+  getCloudPuffSprite(): HTMLCanvasElement {
+    if (!this.cloudPuffSprite) {
+      const size = 128;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const g = c.getContext('2d');
+      if (g) {
+        const half = size / 2;
+        const grad = g.createRadialGradient(half, half * 0.88, half * 0.1, half, half, half);
+        grad.addColorStop(0, 'rgba(255, 250, 238, 1)');
+        grad.addColorStop(0.55, 'rgba(252, 242, 224, 0.52)');
+        grad.addColorStop(1, 'rgba(252, 242, 224, 0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+      }
+      this.cloudPuffSprite = c;
+    }
+    return this.cloudPuffSprite;
+  }
+
+  /** Pre-baked radial sunlit mote halo (eliminates 7 CanvasGradient allocations per frame). */
+  getMoteHaloSprite(): HTMLCanvasElement {
+    if (!this.moteHaloSprite) {
+      const size = 32;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const g = c.getContext('2d');
+      if (g) {
+        const half = size / 2;
+        const grad = g.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, 'rgba(255, 251, 234, 0.85)');
+        grad.addColorStop(0.45, 'rgba(255, 236, 178, 0.42)');
+        grad.addColorStop(1, 'rgba(255, 236, 178, 0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+      }
+      this.moteHaloSprite = c;
+    }
+    return this.moteHaloSprite;
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    this.panorama = null;
+    this.clothespin = null;
+    this.lockedBundle = null;
+    this.poleSprites.clear();
+    this.secretSprites.clear();
+    this.secretSilhouettes.clear();
+    this.thumbCache.clear();
+    this.unsolvedClothCache = null;
+    this.cloudPuffSprite = null;
+    this.moteHaloSprite = null;
+  }
+}

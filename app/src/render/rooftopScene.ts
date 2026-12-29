@@ -6,59 +6,40 @@ import {
 } from '../engine/progression';
 import type { ManifestData, ManifestPieceEntry, PaletteData, PieceData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
-import { renderTextileCanvas } from './textileCanvas';
+import {
+  buildPoleSlots,
+  DEFAULT_ROOFTOP_THEME,
+  POLE_CATALOG,
+  resolvePolePlacement,
+  RooftopAssetStore,
+  type PolePlacement,
+  type RooftopThemeConfig,
+} from './rooftopAssets';
+import { RooftopCarouselPhysics, SLOT_SPACING } from './rooftopCarouselPhysics';
 
-interface SlotVisualCache {
-  key: string;
-  canvas: HTMLCanvasElement;
-}
+const CLOUD_LAYERS = [
+  { baseX: 0.22, yRatio: 0.44, scale: 1.05, speed: 3.2, alpha: 0.32 },
+  { baseX: 0.82, yRatio: 0.28, scale: 0.9, speed: 2.3, alpha: 0.28 },
+  { baseX: 0.52, yRatio: 0.72, scale: 0.76, speed: 4.1, alpha: 0.21 },
+] as const;
 
-interface RooftopArtAssets {
-  panorama: HTMLImageElement | null;
-  antennaBird: HTMLImageElement | null;
-  antennaPlain: HTMLImageElement | null;
-  poleIron: HTMLImageElement | null;
-  poleWood: HTMLImageElement | null;
-  poleBougainvillea: HTMLImageElement | null;
-  poleLampPost: HTMLImageElement | null;
-  poleScrollIron: HTMLImageElement | null;
-  poleWeathervane: HTMLImageElement | null;
-  poleTimberPouch: HTMLImageElement | null;
-  clothespin: HTMLImageElement | null;
-  lockedBundle: HTMLImageElement | null;
-}
+const CLOUD_PUFFS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [-58, 8, 52, 18],
+  [-20, -6, 56, 26],
+  [24, -3, 52, 23],
+  [62, 8, 44, 16],
+  [6, 12, 74, 14],
+];
 
-type PoleStyle =
-  | 'antenna-bird'
-  | 'antenna-plain'
-  | 'pole-iron'
-  | 'pole-wood'
-  | 'pole-bougainvillea'
-  | 'pole-lamp-post'
-  | 'pole-scroll-iron'
-  | 'pole-weathervane'
-  | 'pole-timber-pouch';
-
-interface PoleConfig {
-  style: PoleStyle;
-  flipX: boolean;
-}
-
-const SLOT_SPACING = 152;
-const POLE_SPECS: Record<
-  PoleStyle,
-  { mastXRatio: number; wireYRatio: number; needsBaseFlange: boolean }
-> = {
-  'antenna-bird': { mastXRatio: 0.446, wireYRatio: 0.235, needsBaseFlange: true },
-  'antenna-plain': { mastXRatio: 0.446, wireYRatio: 0.235, needsBaseFlange: true },
-  'pole-iron': { mastXRatio: 0.506, wireYRatio: 0.205, needsBaseFlange: false },
-  'pole-wood': { mastXRatio: 0.488, wireYRatio: 0.25, needsBaseFlange: false },
-  'pole-bougainvillea': { mastXRatio: 0.488, wireYRatio: 0.195, needsBaseFlange: false },
-  'pole-lamp-post': { mastXRatio: 0.679, wireYRatio: 0.218, needsBaseFlange: false },
-  'pole-scroll-iron': { mastXRatio: 0.636, wireYRatio: 0.215, needsBaseFlange: false },
-  'pole-weathervane': { mastXRatio: 0.506, wireYRatio: 0.268, needsBaseFlange: false },
-  'pole-timber-pouch': { mastXRatio: 0.314, wireYRatio: 0.245, needsBaseFlange: false },
-};
+const SUNLIT_MOTES = [
+  { fx: 0.16, fy: 0.14, r: 1.5, vx: 5.5, phase: 0.4 },
+  { fx: 0.28, fy: 0.24, r: 1.2, vx: 4.2, phase: 1.9 },
+  { fx: 0.46, fy: 0.12, r: 1.7, vx: 6.1, phase: 3.1 },
+  { fx: 0.61, fy: 0.22, r: 1.15, vx: 3.8, phase: 4.6 },
+  { fx: 0.87, fy: 0.19, r: 1.45, vx: 5.0, phase: 2.3 },
+  { fx: 0.22, fy: 0.58, r: 1.35, vx: 4.6, phase: 5.2 },
+  { fx: 0.81, fy: 0.62, r: 1.25, vx: 3.9, phase: 1.1 },
+] as const;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -67,24 +48,10 @@ function lerp(a: number, b: number, t: number): number {
 function lerpHex(hexA: string, hexB: string, t: number): string {
   const a = Number.parseInt(hexA.slice(1), 16);
   const b = Number.parseInt(hexB.slice(1), 16);
-  const ar = (a >> 16) & 255;
-  const ag = (a >> 8) & 255;
-  const ab = a & 255;
-  const br = (b >> 16) & 255;
-  const bg = (b >> 8) & 255;
-  const bb = b & 255;
-  const r = Math.round(lerp(ar, br, t));
-  const g = Math.round(lerp(ag, bg, t));
-  const bl = Math.round(lerp(ab, bb, t));
+  const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
+  const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+  const bl = Math.round(lerp(a & 255, b & 255, t));
   return `rgb(${r}, ${g}, ${bl})`;
-}
-
-function loadImage(src: string, onLoad: (img: HTMLImageElement) => void): void {
-  if (typeof Image === 'undefined') return;
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => onLoad(img);
-  img.src = src;
 }
 
 export interface SecretHitRect {
@@ -107,18 +74,17 @@ export class RooftopScene {
   private readonly orderedEntries: ManifestPieceEntry[];
   private readonly secretEntries: ManifestPieceEntry[];
   private readonly manifest: ManifestData;
-  private readonly palette: PaletteData;
+  private readonly theme: RooftopThemeConfig;
   private readonly callbacks: RooftopSceneCallbacks;
+  private readonly physics: RooftopCarouselPhysics;
+  private readonly assets: RooftopAssetStore;
+  private readonly poleSlots: number[];
 
   private save: SaveStateV1 | null = null;
   private unlockedIds: ReadonlySet<string> = new Set();
   private getLoadedPiece: (id: string) => PieceData | undefined = () => undefined;
   private focusedPieceId: string;
 
-  private scrollX = 0;
-  private targetScrollX: number | null = null;
-  private velocityX = 0;
-  private holdScrollDir: -1 | 0 | 1 = 0;
   private lastFrameMs = 0;
   private dragging = false;
   private activePointerId: number | null = null;
@@ -137,125 +103,39 @@ export class RooftopScene {
   private rafId: number | null = null;
   private running = false;
   private reducedMotion = false;
-  private readonly thumbCache = new Map<string, SlotVisualCache>();
-  private unsolvedClothCache: { focused: HTMLCanvasElement; normal: HTMLCanvasElement } | null = null;
   private readonly slotRects = new Map<string, { x: number; y: number; w: number; h: number }>();
   private readonly secretRects = new Map<string, SecretHitRect>();
   private lastSecretLayoutKey = '';
-  private readonly secretSprites = new Map<string, HTMLImageElement>();
-  private readonly secretSilhouettes = new Map<string, HTMLCanvasElement>();
-  private readonly poleSlots: number[];
   private resizeObserver: ResizeObserver | null = null;
-
-  private readonly art: RooftopArtAssets = {
-    panorama: null,
-    antennaBird: null,
-    antennaPlain: null,
-    poleIron: null,
-    poleWood: null,
-    poleBougainvillea: null,
-    poleLampPost: null,
-    poleScrollIron: null,
-    poleWeathervane: null,
-    poleTimberPouch: null,
-    clothespin: null,
-    lockedBundle: null,
-  };
 
   constructor(
     canvas: HTMLCanvasElement,
     manifest: ManifestData,
     palette: PaletteData,
     callbacks: RooftopSceneCallbacks = {},
+    theme: RooftopThemeConfig = DEFAULT_ROOFTOP_THEME,
   ) {
     this.canvas = canvas;
     this.interactionHost = canvas.parentElement ?? canvas;
     this.manifest = manifest;
-    this.palette = palette;
+    this.theme = theme;
     this.callbacks = callbacks;
     this.orderedEntries = [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
     this.secretEntries = [...(manifest.secrets ?? [])].sort((a, b) => a.orderIndex - b.orderIndex);
     this.focusedPieceId = this.orderedEntries[0]?.id ?? '';
-
-    const lastSlot = Math.max(0, this.orderedEntries.length - 1);
-    const poles: number[] = [-0.82];
-    for (let s = 2.5; s <= lastSlot - 1.5; s += 3) {
-      poles.push(s);
-    }
-    poles.push(lastSlot + 0.82);
-    this.poleSlots = poles;
+    this.physics = new RooftopCarouselPhysics(this.orderedEntries.length);
+    this.poleSlots = buildPoleSlots(this.orderedEntries.length, theme);
 
     this.reducedMotion =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    this.loadArtAssets();
+    this.assets = new RooftopAssetStore(theme, palette, this.secretEntries, () =>
+      this.requestDraw(),
+    );
     this.bindEvents();
     this.measure();
-  }
-
-  private loadArtAssets(): void {
-    const onAssetLoaded = () => this.requestDraw();
-    loadImage('./art/backgrounds/rooftop-panorama.webp', (img) => {
-      this.art.panorama = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/antenna-bird.png', (img) => {
-      this.art.antennaBird = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/antenna-plain.png', (img) => {
-      this.art.antennaPlain = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-iron-post.png', (img) => {
-      this.art.poleIron = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-wood-post.png', (img) => {
-      this.art.poleWood = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-bougainvillea.png', (img) => {
-      this.art.poleBougainvillea = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-lamp-post.png', (img) => {
-      this.art.poleLampPost = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-scroll-iron.png', (img) => {
-      this.art.poleScrollIron = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-weathervane.png', (img) => {
-      this.art.poleWeathervane = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/poles/pole-timber-pouch.png', (img) => {
-      this.art.poleTimberPouch = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/props/clothespin.png', (img) => {
-      this.art.clothespin = img;
-      onAssetLoaded();
-    });
-    loadImage('./art/props/locked-bundle.png', (img) => {
-      this.art.lockedBundle = img;
-      onAssetLoaded();
-    });
-    for (const secret of this.secretEntries) {
-      loadImage(`./art/secrets/${secret.id}.png`, (img) => {
-        this.secretSprites.set(secret.id, img);
-        this.secretSilhouettes.delete(secret.id);
-        onAssetLoaded();
-      });
-    }
-  }
-
-  private get maxScrollX(): number {
-    return Math.max(0, (this.orderedEntries.length - 1) * SLOT_SPACING);
   }
 
   private measure(): void {
@@ -286,6 +166,14 @@ export class RooftopScene {
     }
   }
 
+  private notifyFocusIndex(idx: number): void {
+    const entry = this.orderedEntries[idx];
+    if (entry && entry.id !== this.focusedPieceId) {
+      this.focusedPieceId = entry.id;
+      this.callbacks.onFocusChange?.(entry.id);
+    }
+  }
+
   private onPointerDown = (e: PointerEvent) => {
     if (this.dragging) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -298,12 +186,10 @@ export class RooftopScene {
     this.activePointerId = e.pointerId;
     this.startedOnSecretButton = isSecretBtn;
     this.pointerCaptured = false;
-    this.holdScrollDir = 0;
     this.dragMoved = false;
-    this.targetScrollX = null;
-    this.velocityX = 0;
+    this.physics.beginDrag();
     this.dragStartX = e.clientX;
-    this.dragStartScrollX = this.scrollX;
+    this.dragStartScrollX = this.physics.getScrollX();
     this.lastPointerX = e.clientX;
     this.lastPointerTime = performance.now();
     if (!isSecretBtn) {
@@ -332,13 +218,12 @@ export class RooftopScene {
     }
     const now = performance.now();
     const dt = Math.max(4, now - this.lastPointerTime);
-    const instantV = Math.max(-65, Math.min(65, ((this.lastPointerX - e.clientX) / dt) * 16));
-    this.velocityX = this.velocityX * 0.35 + instantV * 0.65;
+    const instantV = ((this.lastPointerX - e.clientX) / dt) * 16;
     this.lastPointerX = e.clientX;
     this.lastPointerTime = now;
 
-    this.scrollX = Math.max(-36, Math.min(this.maxScrollX + 36, this.dragStartScrollX - dx));
-    this.syncCenteredFocus();
+    const centeredIdx = this.physics.applyDragPosition(this.dragStartScrollX - dx, instantV);
+    this.notifyFocusIndex(centeredIdx);
     this.requestDraw();
   };
 
@@ -359,11 +244,7 @@ export class RooftopScene {
     }
 
     if (!this.dragMoved) {
-      this.velocityX = 0;
-      if (wasOnSecretBtn) {
-        // Native button click handles activation once (touch tap, mouse click, keyboard & a11y)
-        return;
-      }
+      if (wasOnSecretBtn) return;
       const secretHitId = this.hitTestSecret(e.clientX, e.clientY);
       if (secretHitId) {
         this.callbacks.onSecretTap?.(secretHitId);
@@ -384,18 +265,9 @@ export class RooftopScene {
       this.suppressSecretClickUntil = performance.now() + 250;
     }
 
-    // Zero stale velocity if thumb paused before lifting so carousel never ghost-flings
     const pauseMs = performance.now() - this.lastPointerTime;
-    const effectiveVel = pauseMs > 85 ? 0 : this.velocityX;
-    const projected = Math.max(0, Math.min(this.maxScrollX, this.scrollX + effectiveVel * 11));
-    const nearestIdx = Math.round(projected / SLOT_SPACING);
-    const clampedIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, nearestIdx));
-    this.targetScrollX = clampedIdx * SLOT_SPACING;
-    const nextEntry = this.orderedEntries[clampedIdx];
-    if (nextEntry && nextEntry.id !== this.focusedPieceId) {
-      this.focusedPieceId = nextEntry.id;
-      this.callbacks.onFocusChange?.(nextEntry.id);
-    }
+    const nextIdx = this.physics.endDragAndSnap(pauseMs);
+    this.notifyFocusIndex(nextIdx);
     this.requestDraw();
   };
 
@@ -423,11 +295,7 @@ export class RooftopScene {
         // Ignore
       }
     }
-    const clampedIdx = Math.max(
-      0,
-      Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
-    );
-    this.targetScrollX = clampedIdx * SLOT_SPACING;
+    this.physics.snapToNearest();
     this.requestDraw();
   }
 
@@ -435,20 +303,14 @@ export class RooftopScene {
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (Math.abs(delta) < 1) return;
     e.preventDefault();
-    this.holdScrollDir = 0;
-    this.targetScrollX = null;
-    this.scrollX = Math.max(0, Math.min(this.maxScrollX, this.scrollX + delta * 0.7));
-    this.syncCenteredFocus();
+    const centeredIdx = this.physics.applyWheelDelta(delta * 0.7);
+    this.notifyFocusIndex(centeredIdx);
     this.requestDraw();
     this.clearWheelSnapTimer();
     this.wheelSnapTimer = setTimeout(() => {
       this.wheelSnapTimer = null;
-      if (this.dragging || this.holdScrollDir !== 0) return;
-      const clampedIdx = Math.max(
-        0,
-        Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
-      );
-      this.targetScrollX = clampedIdx * SLOT_SPACING;
+      if (this.dragging || this.physics.getHoldDir() !== 0) return;
+      this.physics.snapToNearest();
       this.requestDraw();
     }, 140);
   };
@@ -468,14 +330,6 @@ export class RooftopScene {
     }
   }
 
-  private syncCenteredFocus(): void {
-    const centered = this.getCenteredPieceId();
-    if (centered && centered !== this.focusedPieceId) {
-      this.focusedPieceId = centered;
-      this.callbacks.onFocusChange?.(centered);
-    }
-  }
-
   updateState(
     save: SaveStateV1,
     getLoadedPiece: (id: string) => PieceData | undefined,
@@ -492,83 +346,38 @@ export class RooftopScene {
     const idx = this.orderedEntries.findIndex((p) => p.id === pieceId);
     if (idx < 0) return;
     this.clearWheelSnapTimer();
-    const x = idx * SLOT_SPACING;
-    if (instant) {
-      this.scrollX = x;
-      this.targetScrollX = null;
-      this.velocityX = 0;
-    } else {
-      this.targetScrollX = x;
-    }
+    this.physics.scrollToIndex(idx, instant);
     this.requestDraw();
   }
 
   scrollToSlotX(slotX: number, instant: boolean = false): void {
     this.clearWheelSnapTimer();
-    const x = Math.max(0, Math.min(this.maxScrollX, slotX * SLOT_SPACING));
-    if (instant) {
-      this.scrollX = x;
-      this.targetScrollX = null;
-      this.velocityX = 0;
-    } else {
-      this.targetScrollX = x;
-    }
-    this.syncCenteredFocus();
+    const centeredIdx = this.physics.scrollToSlotX(slotX, instant);
+    this.notifyFocusIndex(centeredIdx);
     this.requestDraw();
   }
 
   stepPiece(delta: -1 | 1): void {
-    const currentIdx = Math.max(
-      0,
-      Math.min(
-        this.orderedEntries.length - 1,
-        Math.round((this.targetScrollX ?? this.scrollX) / SLOT_SPACING),
-      ),
-    );
-    const nextIdx = Math.max(0, Math.min(this.orderedEntries.length - 1, currentIdx + delta));
-    const nextEntry = this.orderedEntries[nextIdx];
-    if (!nextEntry) return;
     this.clearWheelSnapTimer();
-    this.holdScrollDir = 0;
-    this.targetScrollX = nextIdx * SLOT_SPACING;
-    if (nextEntry.id !== this.focusedPieceId) {
-      this.focusedPieceId = nextEntry.id;
-      this.callbacks.onFocusChange?.(nextEntry.id);
-    }
+    const nextIdx = this.physics.stepIndex(delta);
+    this.notifyFocusIndex(nextIdx);
     this.requestDraw();
   }
 
   setHoldScrollDir(dir: -1 | 0 | 1): void {
-    if (this.holdScrollDir === dir) return;
+    const { changed, snappedIndex } = this.physics.setHoldDir(dir);
+    if (!changed) return;
     this.clearWheelSnapTimer();
-    this.holdScrollDir = dir;
     if (dir !== 0) {
-      this.targetScrollX = null;
-      this.velocityX = 0;
       this.lastFrameMs = 0;
-      this.requestDraw();
-      return;
-    }
-    // Snap cleanly to the nearest centered piece on release
-    const clampedIdx = Math.max(
-      0,
-      Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
-    );
-    this.targetScrollX = clampedIdx * SLOT_SPACING;
-    const nextEntry = this.orderedEntries[clampedIdx];
-    if (nextEntry && nextEntry.id !== this.focusedPieceId) {
-      this.focusedPieceId = nextEntry.id;
-      this.callbacks.onFocusChange?.(nextEntry.id);
+    } else if (snappedIndex !== null) {
+      this.notifyFocusIndex(snappedIndex);
     }
     this.requestDraw();
   }
 
   getCenteredPieceId(): string {
-    const idx = Math.max(
-      0,
-      Math.min(this.orderedEntries.length - 1, Math.round(this.scrollX / SLOT_SPACING)),
-    );
-    return this.orderedEntries[idx]?.id ?? this.focusedPieceId;
+    return this.orderedEntries[this.physics.getCenteredIndex()]?.id ?? this.focusedPieceId;
   }
 
   hitTestSecret(clientX: number, clientY: number): string | null {
@@ -589,7 +398,6 @@ export class RooftopScene {
     const y = clientY - rect.top;
     const contains = (box: { x: number; y: number; w: number; h: number }) =>
       x >= box.x - 14 && x <= box.x + box.w + 14 && y >= box.y - 22 && y <= box.y + box.h + 18;
-    // Prioritize focused center piece when wide textiles overlap adjacent slot padding
     const focusedBox = this.slotRects.get(this.focusedPieceId);
     if (focusedBox && contains(focusedBox)) {
       return this.focusedPieceId;
@@ -600,16 +408,6 @@ export class RooftopScene {
       }
     }
     return null;
-  }
-
-  private isPhysicsActive(): boolean {
-    return (
-      this.dragging ||
-      this.holdScrollDir !== 0 ||
-      this.targetScrollX !== null ||
-      this.scrollX < 0 ||
-      this.scrollX > this.maxScrollX
-    );
   }
 
   private requestDraw(): void {
@@ -623,10 +421,12 @@ export class RooftopScene {
     const dtSec =
       this.lastFrameMs > 0 ? Math.min(0.05, Math.max(0.004, (now - this.lastFrameMs) / 1000)) : 0.016;
     this.lastFrameMs = now;
-    this.stepPhysics(dtSec);
+    const { moved, centeredIndex } = this.physics.step(dtSec, this.dragging);
+    if (moved) {
+      this.notifyFocusIndex(centeredIndex);
+    }
     this.draw(now);
-    // Pause continuous 60fps ticking when reduced-motion is on and scrolling is settled
-    if (!this.reducedMotion || this.isPhysicsActive()) {
+    if (!this.reducedMotion || this.physics.isActive(this.dragging)) {
       this.rafId = requestAnimationFrame(this.frameLoop);
     }
   };
@@ -658,72 +458,7 @@ export class RooftopScene {
     this.interactionHost.removeEventListener('wheel', this.onWheel);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
-    this.thumbCache.clear();
-    this.secretSprites.clear();
-    this.secretSilhouettes.clear();
-    this.unsolvedClothCache = null;
-  }
-
-  private stepPhysics(dtSec: number): void {
-    if (this.dragging) return;
-    if (this.holdScrollDir !== 0) {
-      const glideSpeed = 460; // ~3 pieces/sec smooth continuous glide
-      const nextX = Math.max(0, Math.min(this.maxScrollX, this.scrollX + this.holdScrollDir * glideSpeed * dtSec));
-      this.scrollX = nextX;
-      this.syncCenteredFocus();
-      if ((this.holdScrollDir < 0 && nextX <= 0) || (this.holdScrollDir > 0 && nextX >= this.maxScrollX)) {
-        this.holdScrollDir = 0;
-      }
-      return;
-    }
-    if (this.targetScrollX !== null) {
-      const diff = this.targetScrollX - this.scrollX;
-      if (Math.abs(diff) < 0.6) {
-        this.scrollX = this.targetScrollX;
-        this.targetScrollX = null;
-      } else {
-        // Frame-rate independent exponential snap smoothing (works identically on 60Hz & 120Hz phones)
-        this.scrollX += diff * (1 - Math.exp(-10.5 * dtSec));
-      }
-      this.syncCenteredFocus();
-    } else if (this.scrollX < 0 || this.scrollX > this.maxScrollX) {
-      const clamped = Math.max(0, Math.min(this.maxScrollX, this.scrollX));
-      this.scrollX += (clamped - this.scrollX) * (1 - Math.exp(-14.5 * dtSec));
-    }
-  }
-
-  private getSlotMiniCanvas(
-    entry: ManifestPieceEntry,
-    access: PieceAccessState,
-  ): HTMLCanvasElement | null {
-    const piece = this.getLoadedPiece(entry.id);
-    if (!piece) return null;
-    if (access === 'locked') return null;
-    if (entry.kind === 'memory' && access !== 'completed') return null;
-
-    const rec = this.save?.pieces[entry.id];
-    const solvedKey =
-      access === 'completed'
-        ? 'full'
-        : (rec?.solvedTiles ?? []).join(',');
-    const cacheKey = `${piece.checksum}:${access}:${solvedKey}`;
-    const cached = this.thumbCache.get(entry.id);
-    if (cached && cached.key === cacheKey) {
-      return cached.canvas;
-    }
-
-    const offscreen = document.createElement('canvas');
-    const solvedSet = new Set(rec?.solvedTiles ?? []);
-    const scale = entry.kind === 'memory' ? 4 : 2;
-    renderTextileCanvas(offscreen, piece, this.palette, {
-      scale,
-      solvedTiles: solvedSet,
-      forceFullColor: access === 'completed',
-      seamlessIfComplete: true,
-      transparentCutout: true,
-    });
-    this.thumbCache.set(entry.id, { key: cacheKey, canvas: offscreen });
-    return offscreen;
+    this.assets.destroy();
   }
 
   private draw(nowMs: number): void {
@@ -736,70 +471,93 @@ export class RooftopScene {
 
     const w = this.width;
     const h = this.height;
-    const progressU = this.maxScrollX > 0 ? Math.max(0, Math.min(1, this.scrollX / this.maxScrollX)) : 0;
+    const scrollX = this.physics.getScrollX();
+    const progressU = this.physics.getProgressU();
+    const tSec = nowMs / 1000;
 
-    // 1. Hand-painted Ghibli Gouache Panoramic Rooftop Backdrop (seamless horizontal pan)
-    if (this.art.panorama && this.art.panorama.naturalWidth > 0) {
-      const img = this.art.panorama;
+    this.drawBackdrop(ctx, w, h, progressU);
+    this.drawWatercolorClouds(ctx, w, h, progressU, tSec);
+
+    const parapetTopY = Math.round(h * 0.888);
+    const wallClampY = Math.round(h * 0.936);
+    const lineBaseY = Math.round(h * 0.27);
+    const centerScreenX = w * 0.5;
+
+    for (let pIdx = 0; pIdx < this.poleSlots.length; pIdx++) {
+      const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - scrollX;
+      if (postX < -130 || postX > w + 130) continue;
+      const placement = resolvePolePlacement(pIdx, this.poleSlots.length, this.theme);
+      this.drawRooftopPole(ctx, postX, lineBaseY, parapetTopY, wallClampY, h, placement);
+    }
+
+    this.drawClotheslineWire(ctx, w, centerScreenX, lineBaseY, scrollX, tSec);
+    this.drawHangingPieces(ctx, w, h, centerScreenX, lineBaseY, scrollX, tSec);
+    this.drawBalconySecrets(ctx, w, parapetTopY, centerScreenX, scrollX, tSec);
+    this.drawSunlitMotes(ctx, w, h, tSec);
+
+    ctx.restore();
+  }
+
+  private drawBackdrop(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    progressU: number,
+  ): void {
+    const panorama = this.assets.panorama;
+    if (panorama && panorama.naturalWidth > 0) {
       const drawH = h;
-      const drawW = Math.max(w, Math.round(drawH * (img.naturalWidth / img.naturalHeight)));
+      const drawW = Math.max(w, Math.round(drawH * (panorama.naturalWidth / panorama.naturalHeight)));
       const panTravel = Math.max(0, drawW - w);
       const drawX = -Math.round(progressU * panTravel);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, drawX, 0, drawW, drawH);
+      ctx.drawImage(panorama, drawX, 0, drawW, drawH);
 
-      // Subtle warm golden-hour -> gentle dusk glaze across the 18-piece journey
+      // Subtle warm golden-hour -> gentle dusk glaze across the rooftop journey
       if (progressU > 0.25) {
         const duskAlpha = ((progressU - 0.25) / 0.75) * 0.16;
+        const [topRgb, midRgb, botRgb] = this.theme.duskGlazeRgb;
         const glaze = ctx.createLinearGradient(0, 0, 0, h);
-        glaze.addColorStop(0, `rgba(110, 68, 92, ${(duskAlpha * 0.85).toFixed(3)})`);
-        glaze.addColorStop(0.55, `rgba(212, 134, 78, ${(duskAlpha * 0.55).toFixed(3)})`);
-        glaze.addColorStop(1, `rgba(40, 61, 79, ${(duskAlpha * 0.45).toFixed(3)})`);
+        glaze.addColorStop(0, `rgba(${topRgb}, ${(duskAlpha * 0.85).toFixed(3)})`);
+        glaze.addColorStop(0.55, `rgba(${midRgb}, ${(duskAlpha * 0.55).toFixed(3)})`);
+        glaze.addColorStop(1, `rgba(${botRgb}, ${(duskAlpha * 0.45).toFixed(3)})`);
         ctx.fillStyle = glaze;
         ctx.fillRect(0, 0, w, h);
       }
-    } else {
-      // Smooth warm fallback while panorama decodes
-      const topColor = lerpHex('#ece4d4', '#dfc9ad', progressU);
-      const bottomColor = lerpHex('#f5efe3', '#e8d4bc', progressU);
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-      skyGrad.addColorStop(0, topColor);
-      skyGrad.addColorStop(1, bottomColor);
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, w, h);
+      return;
     }
 
-    // 1b. Slow drifting Ghibli sunlit watercolor cloud wisps in upper sky (behind poles & textiles)
-    const tSec = nowMs / 1000;
-    this.drawWatercolorClouds(ctx, w, h, progressU, tSec);
+    const [s0, s1] = this.theme.fallbackSkyStart;
+    const [e0, e1] = this.theme.fallbackSkyEnd;
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, lerpHex(s0, s1, progressU));
+    skyGrad.addColorStop(1, lerpHex(e0, e1, progressU));
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+  }
 
-    // 2. Varied Mediterranean rooftop poles & TV antennas anchored physically to the stone parapet
-    const parapetTopY = Math.round(h * 0.888); // sunlit flat stone coping surface (geranium-pot plane)
-    const wallClampY = Math.round(h * 0.936); // vertical front stone wall face below coping lip
-    const lineBaseY = Math.round(h * 0.27);
-    const centerScreenX = w * 0.5;
-    for (let pIdx = 0; pIdx < this.poleSlots.length; pIdx++) {
-      const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - this.scrollX;
-      if (postX < -130 || postX > w + 130) continue;
-      const poleConfig = this.getPoleConfig(pIdx, this.poleSlots.length);
-      this.drawRooftopPole(ctx, postX, lineBaseY, parapetTopY, wallClampY, h, poleConfig);
-    }
-
-    // 3. Natural twisted clothesline cord anchored directly between antenna poles
-    const firstWireX = centerScreenX + this.poleSlots[0]! * SLOT_SPACING - this.scrollX;
-    const lastWireX = centerScreenX + this.poleSlots[this.poleSlots.length - 1]! * SLOT_SPACING - this.scrollX;
+  private drawClotheslineWire(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    centerScreenX: number,
+    lineBaseY: number,
+    scrollX: number,
+    tSec: number,
+  ): void {
+    const firstWireX = centerScreenX + this.poleSlots[0]! * SLOT_SPACING - scrollX;
+    const lastWireX =
+      centerScreenX + this.poleSlots[this.poleSlots.length - 1]! * SLOT_SPACING - scrollX;
     const drawStartX = Math.max(-24, firstWireX);
     const drawEndX = Math.min(w + 24, lastWireX);
     const wireSamples = 48;
 
-    // Subtle soft cord shadow + warm charcoal twine stroke
     ctx.strokeStyle = 'rgba(58, 45, 40, 0.22)';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
     for (let i = 0; i <= wireSamples; i++) {
       const wx = lerp(drawStartX, drawEndX, i / wireSamples);
-      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY, tSec) + 1.5;
+      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY, scrollX, tSec) + 1.5;
       if (i === 0) ctx.moveTo(wx, wy);
       else ctx.lineTo(wx, wy);
     }
@@ -810,18 +568,27 @@ export class RooftopScene {
     ctx.beginPath();
     for (let i = 0; i <= wireSamples; i++) {
       const wx = lerp(drawStartX, drawEndX, i / wireSamples);
-      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY, tSec);
+      const wy = this.getWireYAtScreenX(wx, centerScreenX, lineBaseY, scrollX, tSec);
       if (i === 0) ctx.moveTo(wx, wy);
       else ctx.lineTo(wx, wy);
     }
     ctx.stroke();
+  }
 
-    // 4. Hanging textiles, memories & locked linen bundles on the line
+  private drawHangingPieces(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    centerScreenX: number,
+    lineBaseY: number,
+    scrollX: number,
+    tSec: number,
+  ): void {
     this.slotRects.clear();
 
     for (let i = 0; i < this.orderedEntries.length; i++) {
       const entry = this.orderedEntries[i]!;
-      const screenX = centerScreenX + i * SLOT_SPACING - this.scrollX;
+      const screenX = centerScreenX + i * SLOT_SPACING - scrollX;
       if (screenX < -140 || screenX > w + 140) continue;
 
       const access: PieceAccessState = this.save
@@ -830,7 +597,7 @@ export class RooftopScene {
           ? 'active'
           : 'locked';
       const isFocused = entry.id === this.focusedPieceId;
-      const wireY = this.getWireYAtScreenX(screenX, centerScreenX, lineBaseY, tSec);
+      const wireY = this.getWireYAtScreenX(screenX, centerScreenX, lineBaseY, scrollX, tSec);
 
       const isMemory = entry.kind === 'memory';
       const aspect = entry.dimensions.width / entry.dimensions.height;
@@ -852,7 +619,6 @@ export class RooftopScene {
       ctx.translate(screenX, wireY);
 
       if (access === 'locked') {
-        // Twine-tied linen bundles are rigid packets, so they take a soft gust-driven pendulum sway
         const gust = this.reducedMotion ? 0 : 0.55 + 0.45 * Math.sin(tSec * 0.62 - i * 0.68);
         const bundleAngle = this.reducedMotion
           ? 0
@@ -862,10 +628,15 @@ export class RooftopScene {
         this.drawLockedBundle(ctx, drawW, drawH, entry.orderIndex, isMemory, isFocused);
         ctx.restore();
       } else if (isMemory && access !== 'completed') {
-        const clothCanvas = this.getUnsolvedMemoryCanvas(isFocused);
+        const clothCanvas = this.assets.getUnsolvedMemoryCanvas(isFocused);
         this.drawFlutteringCloth(ctx, clothCanvas, drawW, drawH, i, tSec, true, false, false);
       } else {
-        const mini = this.getSlotMiniCanvas(entry, access);
+        const mini = this.assets.getSlotMiniCanvas(
+          entry,
+          access,
+          this.getLoadedPiece(entry.id),
+          this.save,
+        );
         if (mini) {
           this.drawFlutteringCloth(ctx, mini, drawW, drawH, i, tSec, isMemory, isFocused, true);
         } else {
@@ -873,7 +644,6 @@ export class RooftopScene {
         }
       }
 
-      // Hand-painted wooden clothespins remain firmly anchored on the clothesline wire
       if (isMemory) {
         this.drawClothespin(ctx, 0);
       } else {
@@ -884,36 +654,6 @@ export class RooftopScene {
 
       ctx.restore();
     }
-
-    // 4b. Ghibli Balcony Secret Keepsakes resting directly on the sunlit stone parapet between memory pairs
-    this.drawBalconySecrets(ctx, w, parapetTopY, centerScreenX, tSec);
-
-    // 5. Delicate sunlit afternoon pollen / dust motes drifting across the warm rooftop breeze
-    this.drawSunlitMotes(ctx, w, h, tSec);
-
-    ctx.restore();
-  }
-
-  private getSecretSilhouetteCanvas(secretId: string, sprite: HTMLImageElement): HTMLCanvasElement {
-    const cached = this.secretSilhouettes.get(secretId);
-    if (cached) return cached;
-    const off = document.createElement('canvas');
-    off.width = 160;
-    off.height = 160;
-    const g = off.getContext('2d');
-    if (g) {
-      g.imageSmoothingEnabled = true;
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(sprite, 0, 0, 160, 160);
-      g.globalCompositeOperation = 'source-in';
-      const grad = g.createLinearGradient(0, 18, 0, 150);
-      grad.addColorStop(0, '#78624f');
-      grad.addColorStop(1, '#503f31');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 160, 160);
-    }
-    this.secretSilhouettes.set(secretId, off);
-    return off;
   }
 
   private drawBalconySecrets(
@@ -921,18 +661,18 @@ export class RooftopScene {
     w: number,
     parapetTopY: number,
     centerScreenX: number,
+    scrollX: number,
     tSec: number,
   ): void {
     this.secretRects.clear();
     if (this.secretEntries.length === 0) return;
 
     const propSize = Math.round(Math.min(82, Math.max(66, this.height * 0.148)));
-    // Hand-painted 192x192 Ghibli PNGs rest their base cleanly at y=180/192 (93.75%) onto parapetTopY
     const drawY = Math.round(parapetTopY - propSize * 0.9375);
 
     for (const secret of this.secretEntries) {
       const slotPos = secret.slotPosition ?? secret.orderIndex - 0.5;
-      const screenX = centerScreenX + slotPos * SLOT_SPACING - this.scrollX;
+      const screenX = centerScreenX + slotPos * SLOT_SPACING - scrollX;
       if (screenX < -90 || screenX > w + 90) continue;
 
       const drawX = Math.round(screenX - propSize / 2);
@@ -941,13 +681,11 @@ export class RooftopScene {
       const access: PieceAccessState = this.save
         ? getSecretAccessState(this.save, secret.id)
         : 'locked';
-      const sprite = this.secretSprites.get(secret.id);
+      const sprite = this.assets.getSecretSprite(secret.id);
       const dist = Math.abs(screenX - centerScreenX);
       const proximity = Math.max(0, Math.min(1, 1 - dist / 155));
 
       ctx.save();
-
-      // Grounded stone contact shadow on top of sunlit flat coping
       ctx.fillStyle = access === 'completed' ? 'rgba(54, 40, 28, 0.30)' : 'rgba(54, 40, 28, 0.22)';
       ctx.beginPath();
       ctx.ellipse(screenX, parapetTopY - 0.5, Math.round(propSize * 0.32), 4.6, 0, 0, Math.PI * 2);
@@ -963,10 +701,11 @@ export class RooftopScene {
         continue;
       }
 
-      // Locked silhouette or ad-unlocked in-progress keepsake:
-      // Gently awakens with warm sunlit golden halo & tiny floating sparkles when gliding near
-      const pulse = this.reducedMotion ? 0.65 : 0.62 + 0.38 * Math.sin(tSec * 2.4 + secret.orderIndex * 1.1);
-      const glowStrength = access === 'active' ? 0.55 + 0.35 * pulse : proximity * (0.28 + 0.24 * pulse);
+      const pulse = this.reducedMotion
+        ? 0.65
+        : 0.62 + 0.38 * Math.sin(tSec * 2.4 + secret.orderIndex * 1.1);
+      const glowStrength =
+        access === 'active' ? 0.55 + 0.35 * pulse : proximity * (0.28 + 0.24 * pulse);
 
       if (glowStrength > 0.04) {
         const aura = ctx.createRadialGradient(
@@ -987,7 +726,7 @@ export class RooftopScene {
       }
 
       if (sprite && sprite.naturalWidth > 0) {
-        const sil = this.getSecretSilhouetteCanvas(secret.id, sprite);
+        const sil = this.assets.getSecretSilhouetteCanvas(secret.id, sprite);
         ctx.save();
         ctx.globalAlpha = access === 'active' ? 0.96 : 0.76 + proximity * 0.22;
         if (glowStrength > 0.08) {
@@ -999,14 +738,12 @@ export class RooftopScene {
         ctx.drawImage(sil, drawX, drawY, propSize, propSize);
         ctx.restore();
       } else {
-        // Minimal muted silhouette fallback while SVG decodes
         ctx.fillStyle = 'rgba(104, 84, 66, 0.58)';
         ctx.beginPath();
         ctx.arc(screenX, parapetTopY - 18, 14, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Delicate Ghibli golden sparkles drifting upward when awakened by proximity (or active)
       if ((proximity > 0.2 || access === 'active') && !this.reducedMotion) {
         const sparkleAlpha = access === 'active' ? 0.85 : Math.min(0.9, (proximity - 0.2) * 1.15);
         for (let k = 0; k < 3; k++) {
@@ -1025,7 +762,7 @@ export class RooftopScene {
       ctx.restore();
     }
 
-    const layoutKey = `${Math.round(this.scrollX)}:${this.width}:${this.height}`;
+    const layoutKey = `${Math.round(scrollX)}:${this.width}:${this.height}`;
     if (layoutKey !== this.lastSecretLayoutKey) {
       this.lastSecretLayoutKey = layoutKey;
       this.callbacks.onSecretLayout?.(this.secretRects);
@@ -1039,51 +776,25 @@ export class RooftopScene {
     progressU: number,
     tSec: number,
   ): void {
+    const puffSprite = this.assets.getCloudPuffSprite();
     const drift = this.reducedMotion ? 0 : tSec;
     const skyLimitY = h * 0.34;
     const parallax = progressU * 48;
-    const clouds: Array<{
-      baseX: number;
-      y: number;
-      scale: number;
-      speed: number;
-      alpha: number;
-    }> = [
-      { baseX: 0.22, y: skyLimitY * 0.44, scale: 1.05, speed: 3.2, alpha: 0.32 },
-      { baseX: 0.82, y: skyLimitY * 0.28, scale: 0.9, speed: 2.3, alpha: 0.28 },
-      { baseX: 0.52, y: skyLimitY * 0.72, scale: 0.76, speed: 4.1, alpha: 0.21 },
-    ];
-    const puffs: ReadonlyArray<readonly [number, number, number, number]> = [
-      [-58, 8, 52, 18],
-      [-20, -6, 56, 26],
-      [24, -3, 52, 23],
-      [62, 8, 44, 16],
-      [6, 12, 74, 14],
-    ];
+    const span = w + 260;
 
     ctx.save();
-    for (const c of clouds) {
-      const span = w + 260;
+    for (const c of CLOUD_LAYERS) {
       const rawX = c.baseX * span + drift * c.speed - parallax;
       const cx = (((rawX % span) + span) % span) - 130;
-      const cy = c.y;
+      const cy = skyLimitY * c.yRatio;
+      ctx.globalAlpha = c.alpha;
 
-      for (const [dx, dy, rx, ry] of puffs) {
+      for (const [dx, dy, rx, ry] of CLOUD_PUFFS) {
         const px = cx + dx * c.scale;
         const py = cy + dy * c.scale;
-        const rad = rx * c.scale;
-        const grad = ctx.createRadialGradient(px, py - ry * 0.2 * c.scale, rad * 0.1, px, py, rad);
-        grad.addColorStop(0, `rgba(255, 250, 238, ${c.alpha.toFixed(3)})`);
-        grad.addColorStop(0.55, `rgba(252, 242, 224, ${(c.alpha * 0.52).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(252, 242, 224, 0)');
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.scale(1, ry / rx);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        const rw = rx * c.scale;
+        const rh = ry * c.scale;
+        ctx.drawImage(puffSprite, px - rw, py - rh, rw * 2, rh * 2);
       }
     }
     ctx.restore();
@@ -1095,38 +806,18 @@ export class RooftopScene {
     h: number,
     tSec: number,
   ): void {
+    const haloSprite = this.assets.getMoteHaloSprite();
     const t = this.reducedMotion ? 0 : tSec;
-    const motes: ReadonlyArray<{
-      fx: number;
-      fy: number;
-      r: number;
-      vx: number;
-      phase: number;
-    }> = [
-      { fx: 0.16, fy: 0.14, r: 1.5, vx: 5.5, phase: 0.4 },
-      { fx: 0.28, fy: 0.24, r: 1.2, vx: 4.2, phase: 1.9 },
-      { fx: 0.46, fy: 0.12, r: 1.7, vx: 6.1, phase: 3.1 },
-      { fx: 0.61, fy: 0.22, r: 1.15, vx: 3.8, phase: 4.6 },
-      { fx: 0.87, fy: 0.19, r: 1.45, vx: 5.0, phase: 2.3 },
-      { fx: 0.22, fy: 0.58, r: 1.35, vx: 4.6, phase: 5.2 },
-      { fx: 0.81, fy: 0.62, r: 1.25, vx: 3.9, phase: 1.1 },
-    ];
+    const span = w + 32;
 
     ctx.save();
-    for (const m of motes) {
-      const span = w + 32;
+    for (const m of SUNLIT_MOTES) {
       const mx = ((((m.fx * span + t * m.vx) % span) + span) % span) - 16;
       const my = m.fy * h + Math.sin(t * 0.9 + m.phase) * (this.reducedMotion ? 0 : 7);
       const twinkle = this.reducedMotion ? 0.62 : 0.42 + 0.34 * Math.sin(t * 1.45 + m.phase * 1.7);
-
-      const halo = ctx.createRadialGradient(mx, my, 0, mx, my, m.r * 3.2);
-      halo.addColorStop(0, `rgba(255, 251, 234, ${(twinkle * 0.85).toFixed(3)})`);
-      halo.addColorStop(0.45, `rgba(255, 236, 178, ${(twinkle * 0.42).toFixed(3)})`);
-      halo.addColorStop(1, 'rgba(255, 236, 178, 0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(mx, my, m.r * 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      const rad = m.r * 3.2;
+      ctx.globalAlpha = twinkle;
+      ctx.drawImage(haloSprite, mx - rad, my - rad, rad * 2, rad * 2);
     }
     ctx.restore();
   }
@@ -1140,9 +831,7 @@ export class RooftopScene {
     if (this.reducedMotion || v <= 0.001) {
       return { dx: 0, scaleX: 1, shade: 0 };
     }
-    // Traveling rooftop breeze drifting left-to-right across neighboring textiles
     const gust = 0.56 + 0.44 * Math.sin(tSec * 0.62 - slotIndex * 0.68);
-    // Top hem (v=0) stays taut under clothespins; lower skirt billows organically (v^1.55)
     const flex = Math.pow(v, 1.55);
     const freq1 = isMemory ? 2.25 : 1.65;
     const freq2 = isMemory ? 4.05 : 3.0;
@@ -1174,7 +863,6 @@ export class RooftopScene {
     const srcW = source.width;
     const srcH = source.height;
 
-    // 1. Strip-sliced organic wind-wave rendering (hanging freely in open air — no impossible sky shadow)
     ctx.save();
     ctx.imageSmoothingEnabled = !pixelated;
     const leftPts: Array<{ x: number; y: number }> = [];
@@ -1195,7 +883,6 @@ export class RooftopScene {
 
       ctx.drawImage(source, 0, sy, srcW, sh, dx, dy, stripW, dh);
 
-      // Delicate sunlit / shaded cloth-fold glaze traveling down the billowing fabric
       if (Math.abs(wind.shade) > 0.006) {
         ctx.fillStyle =
           wind.shade > 0
@@ -1218,7 +905,6 @@ export class RooftopScene {
       }
     }
 
-    // 3. Delicate afternoon sunlit top-hem rim & warm softened golden focus outline
     ctx.fillStyle = 'rgba(255, 249, 232, 0.52)';
     ctx.fillRect(-drawW / 2 + 1, topY + 0.5, drawW - 2, 1.8);
 
@@ -1240,44 +926,14 @@ export class RooftopScene {
     ctx.restore();
   }
 
-  private getUnsolvedMemoryCanvas(isFocused: boolean): HTMLCanvasElement {
-    if (!this.unsolvedClothCache) {
-      const make = (focused: boolean): HTMLCanvasElement => {
-        const size = 96;
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const g = c.getContext('2d');
-        if (g) {
-          g.fillStyle = '#f2eadb';
-          g.fillRect(0, 0, size, size);
-          g.strokeStyle = focused ? '#d49e46' : '#b8aa92';
-          g.lineWidth = focused ? 3 : 2;
-          g.strokeRect(1.5, 1.5, size - 3, size - 3);
-          g.strokeStyle = 'rgba(40, 61, 79, 0.34)';
-          g.lineWidth = 1.5;
-          g.setLineDash([4, 4]);
-          g.strokeRect(12, 12, size - 24, size - 24);
-          g.setLineDash([]);
-          g.fillStyle = '#a83c2c';
-          g.beginPath();
-          g.arc(size / 2, size / 2, 5.2, 0, Math.PI * 2);
-          g.fill();
-        }
-        return c;
-      };
-      this.unsolvedClothCache = { focused: make(true), normal: make(false) };
-    }
-    return isFocused ? this.unsolvedClothCache.focused : this.unsolvedClothCache.normal;
-  }
-
   private getWireYAtScreenX(
     screenX: number,
     centerScreenX: number,
     baseY: number,
+    scrollX: number,
     tSec: number = 0,
   ): number {
-    const slotCoord = (screenX - centerScreenX + this.scrollX) / SLOT_SPACING;
+    const slotCoord = (screenX - centerScreenX + scrollX) / SLOT_SPACING;
     for (let i = 0; i < this.poleSlots.length - 1; i++) {
       const a = this.poleSlots[i]!;
       const b = this.poleSlots[i + 1]!;
@@ -1290,47 +946,6 @@ export class RooftopScene {
     return baseY;
   }
 
-  private getPoleConfig(pIdx: number, totalPoles: number): PoleConfig {
-    if (pIdx === 0) return { style: 'antenna-bird', flipX: false };
-    if (pIdx === totalPoles - 1) return { style: 'antenna-bird', flipX: true };
-
-    // 8 unique intermediate Mediterranean poles across Season 1 (zero visual repetition!)
-    const intermediateOrder: PoleConfig[] = [
-      { style: 'pole-iron', flipX: false },
-      { style: 'pole-wood', flipX: false },
-      { style: 'pole-bougainvillea', flipX: false },
-      { style: 'antenna-plain', flipX: true },
-      { style: 'pole-lamp-post', flipX: false },
-      { style: 'pole-scroll-iron', flipX: false },
-      { style: 'pole-weathervane', flipX: false },
-      { style: 'pole-timber-pouch', flipX: false },
-    ];
-    return intermediateOrder[(pIdx - 1) % intermediateOrder.length]!;
-  }
-
-  private getPoleSprite(style: PoleStyle): HTMLImageElement | null {
-    switch (style) {
-      case 'antenna-bird':
-        return this.art.antennaBird ?? this.art.antennaPlain;
-      case 'antenna-plain':
-        return this.art.antennaPlain ?? this.art.antennaBird;
-      case 'pole-iron':
-        return this.art.poleIron ?? this.art.antennaPlain;
-      case 'pole-wood':
-        return this.art.poleWood ?? this.art.antennaPlain;
-      case 'pole-bougainvillea':
-        return this.art.poleBougainvillea ?? this.art.poleIron;
-      case 'pole-lamp-post':
-        return this.art.poleLampPost ?? this.art.poleIron;
-      case 'pole-scroll-iron':
-        return this.art.poleScrollIron ?? this.art.poleIron;
-      case 'pole-weathervane':
-        return this.art.poleWeathervane ?? this.art.poleIron;
-      case 'pole-timber-pouch':
-        return this.art.poleTimberPouch ?? this.art.poleWood;
-    }
-  }
-
   private drawRooftopPole(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -1338,15 +953,13 @@ export class RooftopScene {
     parapetTopY: number,
     wallClampY: number,
     canvasH: number,
-    config: PoleConfig,
+    config: PolePlacement,
   ): void {
-    const sprite = this.getPoleSprite(config.style);
-    const spec = POLE_SPECS[config.style];
-    const isWallClamped = config.style === 'pole-wood' || config.style === 'pole-timber-pouch';
+    const visual = this.assets.getPoleVisual(config.style);
 
-    if (sprite && sprite.naturalWidth > 0) {
-      // Wall-clamped timber posts bolt their iron strap (~91.4% down sprite) against the vertical wall face
-      // and descend cleanly past the bottom edge; top-mounted iron poles & antennas bolt onto the flat stone coping.
+    if (visual) {
+      const { sprite, spec } = visual;
+      const isWallClamped = spec.mount === 'wall-clamp';
       const anchorRatio = isWallClamped ? 0.914 : 1.0;
       const targetAnchorY = isWallClamped ? wallClampY : parapetTopY;
       const idealHeight = Math.round((targetAnchorY - wireY) / (anchorRatio - spec.wireYRatio));
@@ -1357,7 +970,7 @@ export class RooftopScene {
       const drawY = Math.round(wireY - mastHeight * spec.wireYRatio);
       const mastBottomY = drawY + mastHeight;
 
-      const ironFlange = spec.needsBaseFlange ? this.art.poleIron : null;
+      const ironFlange = spec.needsBaseFlange ? this.assets.getExactPoleSprite('pole-iron') : null;
       const hasPaintedFlange = Boolean(ironFlange && ironFlange.naturalWidth > 0);
       const scale = mastHeight / sprite.naturalHeight;
       const flangeSrcY = hasPaintedFlange ? Math.round(ironFlange!.naturalHeight * 0.946) : 0;
@@ -1366,12 +979,10 @@ export class RooftopScene {
       const flangeTopY = hasPaintedFlange ? parapetTopY - flangeDrawH : parapetTopY;
 
       if (isWallClamped) {
-        // Subtle vertical cast shadow against the front stone wall face behind the timber post
         const shadowW = Math.max(7, Math.round(mastWidth * 0.22));
         ctx.fillStyle = 'rgba(54, 40, 28, 0.22)';
         ctx.fillRect(Math.round(x - shadowW * 0.35), parapetTopY + 6, shadowW, canvasH - parapetTopY);
       } else {
-        // Grounded contact shadow directly on top of the sunlit flat stone coping
         ctx.fillStyle = 'rgba(58, 45, 40, 0.28)';
         ctx.beginPath();
         ctx.ellipse(x, parapetTopY - 1, 14, 3.4, 0, 0, Math.PI * 2);
@@ -1384,7 +995,6 @@ export class RooftopScene {
         ctx.scale(-1, 1);
       }
 
-      // Clip feathered bottom tip of TV antenna masts cleanly right inside the painted collar
       if (spec.needsBaseFlange) {
         const clipBottomY = hasPaintedFlange ? flangeTopY + 3 : parapetTopY;
         ctx.beginPath();
@@ -1396,8 +1006,6 @@ export class RooftopScene {
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
 
-      // Extend shaft seamlessly using a painted texture slice from the sprite itself (zero flat rectangles);
-      // preserve pole-iron's own painted base flange intact by ending at parapetTopY when hasPaintedFlange is false.
       const extendTargetY = isWallClamped
         ? canvasH + 4
         : hasPaintedFlange
@@ -1423,10 +1031,9 @@ export class RooftopScene {
       }
       ctx.restore();
 
-      // Splice the genuine hand-painted bolted galvanized steel base flange from pole-iron-post.png
       if (hasPaintedFlange && ironFlange) {
         const flangeDrawW = Math.round(ironFlange.naturalWidth * scale);
-        const flangeDrawX = Math.round(x - flangeDrawW * 0.506);
+        const flangeDrawX = Math.round(x - flangeDrawW * POLE_CATALOG['pole-iron'].mastXRatio);
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
@@ -1446,7 +1053,6 @@ export class RooftopScene {
       return;
     }
 
-    // Minimal fallback while sprite decodes
     ctx.strokeStyle = '#6c737a';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
@@ -1456,14 +1062,13 @@ export class RooftopScene {
   }
 
   private drawClothespin(ctx: CanvasRenderingContext2D, x: number): void {
-    const pin = this.art.clothespin;
+    const pin = this.assets.clothespin;
     if (pin && pin.naturalWidth > 0) {
       const pinH = 34;
       const pinW = Math.round(pinH * (pin.naturalWidth / pin.naturalHeight));
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      // Place clothespin cleanly straddling y = 0 (wire) and y = 5 (rug top hem)
       ctx.drawImage(pin, Math.round(x - pinW / 2), -17, pinW, pinH);
       ctx.restore();
     } else {
@@ -1480,9 +1085,8 @@ export class RooftopScene {
     isMemory: boolean,
     isFocused: boolean,
   ): void {
-    const bundle = this.art.lockedBundle;
+    const bundle = this.assets.lockedBundle;
     if (bundle && bundle.naturalWidth > 0) {
-      // Scale locked linen bundle naturally (compact square-ish for memories, taller for giant textiles)
       const targetH = isMemory ? Math.round(h * 1.08) : Math.round(h * 0.86);
       const targetW = Math.round(targetH * (bundle.naturalWidth / bundle.naturalHeight));
       const bx = Math.round(-targetW / 2);
@@ -1494,7 +1098,6 @@ export class RooftopScene {
       ctx.drawImage(bundle, bx, by, targetW, targetH);
       ctx.restore();
 
-      // Render dynamic order number directly onto the tilted blank cream paper tag
       const tagCenterX = bx + targetW * 0.625;
       const tagCenterY = by + targetH * 0.645;
       ctx.save();
@@ -1510,7 +1113,6 @@ export class RooftopScene {
       return;
     }
 
-    // Minimal fallback while bundle decodes
     ctx.fillStyle = '#dcd3c1';
     ctx.fillRect(-w / 2, 4, w, h);
     ctx.fillStyle = '#5b636b';
