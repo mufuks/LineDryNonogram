@@ -35,40 +35,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-10.json",
-      "checksum": "sha256:31c777da2f0fca0601f9b172ab3845433948a9931264c32adc34d9d2c7637c60"
-    },
-    {
-      "id": "mem-01",
-      "orderIndex": 2,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Open-Air Cinema Ticket",
-        "tr": "Yazlık Sinema Bileti",
-        "de": "Freiluftkino-Ticket"
-      },
-      "subtitle": {
-        "en": "Unripped pocket stub",
-        "tr": "Cebinden çıkan bilet",
-        "de": "Unabgerissener Abschnitt"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-01.json",
-      "checksum": "sha256:88e2a8b0c26b1045b7a554454ff781f4c52368b9de80a4375dc905e79fd159cf"
+      "checksum": "sha256:31c777da2f0fca0601f9b172ab3845433948a9931264c32adc34d9d2c7637c60",
+      "completedArt": "art/pieces/mem-10.webp"
     },
     {
       "id": "runner-01",
-      "orderIndex": 3,
+      "orderIndex": 2,
       "kind": "giant_textile",
       "category": "runner",
       "title": {
@@ -93,7 +65,38 @@
       "tileCount": 24,
       "storyTileCount": 3,
       "file": "season-01/runner-01.json",
-      "checksum": "sha256:e77ff2af29f8942782216bbe26a9b7ad3888c174a09b5c6697146d6ccaaceb83"
+      "checksum": "sha256:e77ff2af29f8942782216bbe26a9b7ad3888c174a09b5c6697146d6ccaaceb83",
+      "completedArt": "art/pieces/runner-01.webp"
+    },
+    {
+      "id": "mem-01",
+      "orderIndex": 3,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Open-Air Cinema Ticket",
+        "tr": "Yazlık Sinema Bileti",
+        "de": "Freiluftkino-Ticket"
+      },
+      "subtitle": {
+        "en": "Unripped pocket stub",
+        "tr": "Cebinden çıkan bilet",
+        "de": "Unabgerissener Abschnitt"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-01.json",
+      "checksum": "sha256:88e2a8b0c26b1045b7a554454ff781f4c52368b9de80a4375dc905e79fd159cf",
+      "completedArt": "art/pieces/mem-01.webp"
     },
     {
       "id": "mem-11",
@@ -122,40 +125,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-11.json",
-      "checksum": "sha256:945512c6aa9f0421f79dd09136a82e25356ca0950aabec245409d9c4efa9a2fa"
-    },
-    {
-      "id": "mem-12",
-      "orderIndex": 5,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Ball of Ginger Yarn",
-        "tr": "Yün Yumak",
-        "de": "Zimtfarbenes Wollknäuel"
-      },
-      "subtitle": {
-        "en": "Rolled under the sofa",
-        "tr": "Koltuk altına yuvarlanan",
-        "de": "Unter das Sofa gerollt"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-12.json",
-      "checksum": "sha256:7e331431da5dc670241529d34c46108efbce2bddd4bd3c4005ae6337db2ab6b1"
+      "checksum": "sha256:945512c6aa9f0421f79dd09136a82e25356ca0950aabec245409d9c4efa9a2fa",
+      "completedArt": "art/pieces/mem-11.webp"
     },
     {
       "id": "cat-rug-02",
-      "orderIndex": 6,
+      "orderIndex": 5,
       "kind": "giant_textile",
       "category": "carpet",
       "title": {
@@ -180,7 +155,38 @@
       "tileCount": 35,
       "storyTileCount": 9,
       "file": "season-01/cat-rug-02.json",
-      "checksum": "sha256:5e366e929ff4f6bb21d6a8f53e00acfeebb7fe59a67d88580a67599657bbb553"
+      "checksum": "sha256:5e366e929ff4f6bb21d6a8f53e00acfeebb7fe59a67d88580a67599657bbb553",
+      "completedArt": "art/pieces/cat-rug-02.webp"
+    },
+    {
+      "id": "mem-12",
+      "orderIndex": 6,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Ball of Ginger Yarn",
+        "tr": "Yün Yumak",
+        "de": "Zimtfarbenes Wollknäuel"
+      },
+      "subtitle": {
+        "en": "Rolled under the sofa",
+        "tr": "Koltuk altına yuvarlanan",
+        "de": "Unter das Sofa gerollt"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-12.json",
+      "checksum": "sha256:7e331431da5dc670241529d34c46108efbce2bddd4bd3c4005ae6337db2ab6b1",
+      "completedArt": "art/pieces/mem-12.webp"
     },
     {
       "id": "mem-03",
@@ -209,40 +215,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-03.json",
-      "checksum": "sha256:3f9f15a37329d947613133f751b924e6aa2d9175a9e5788afd6a6cd87ff71760"
-    },
-    {
-      "id": "mem-13",
-      "orderIndex": 8,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Crochet Hook & Spool",
-        "tr": "Tığ ve İplik Makarası",
-        "de": "Häkelnadel & Garnrolle"
-      },
-      "subtitle": {
-        "en": "Last row of rose thread",
-        "tr": "Son sıranın gül rengi ipi",
-        "de": "Letzte Reihe Altrosa"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-13.json",
-      "checksum": "sha256:7a0bd0792e95b3a1be09077e3aa64bc24d3ab99a494ccadffcf6d4981cffc18e"
+      "checksum": "sha256:3f9f15a37329d947613133f751b924e6aa2d9175a9e5788afd6a6cd87ff71760",
+      "completedArt": "art/pieces/mem-03.webp"
     },
     {
       "id": "lace-03",
-      "orderIndex": 9,
+      "orderIndex": 8,
       "kind": "giant_textile",
       "category": "lace",
       "title": {
@@ -267,7 +245,38 @@
       "tileCount": 25,
       "storyTileCount": 11,
       "file": "season-01/lace-03.json",
-      "checksum": "sha256:cd76a8c12f5cf484ccf76b07ff68db7be9a01fd44b1ce28a2e833ebdc13bef37"
+      "checksum": "sha256:cd76a8c12f5cf484ccf76b07ff68db7be9a01fd44b1ce28a2e833ebdc13bef37",
+      "completedArt": "art/pieces/lace-03.webp"
+    },
+    {
+      "id": "mem-13",
+      "orderIndex": 9,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Crochet Hook & Spool",
+        "tr": "Tığ ve İplik Makarası",
+        "de": "Häkelnadel & Garnrolle"
+      },
+      "subtitle": {
+        "en": "Last row of rose thread",
+        "tr": "Son sıranın gül rengi ipi",
+        "de": "Letzte Reihe Altrosa"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-13.json",
+      "checksum": "sha256:7a0bd0792e95b3a1be09077e3aa64bc24d3ab99a494ccadffcf6d4981cffc18e",
+      "completedArt": "art/pieces/mem-13.webp"
     },
     {
       "id": "mem-04",
@@ -296,40 +305,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-04.json",
-      "checksum": "sha256:9c2e040fac5f8544ef533e06d0f7d15d669dd97d01af934797c57324c309740f"
-    },
-    {
-      "id": "mem-14",
-      "orderIndex": 11,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Brass House Key",
-        "tr": "Pirinç Kapı Anahtarı",
-        "de": "Messing-Hausschlüssel"
-      },
-      "subtitle": {
-        "en": "Hidden under the kilim",
-        "tr": "Kilimin altında saklı",
-        "de": "Unter dem Kelim versteckt"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-14.json",
-      "checksum": "sha256:e4d11f12a230412d203d2bd7f17f5e78d36c7df5097afe21bcf3fbe515a7923f"
+      "checksum": "sha256:9c2e040fac5f8544ef533e06d0f7d15d669dd97d01af934797c57324c309740f",
+      "completedArt": "art/pieces/mem-04.webp"
     },
     {
       "id": "folded-rug-04",
-      "orderIndex": 12,
+      "orderIndex": 11,
       "kind": "giant_textile",
       "category": "kilim",
       "title": {
@@ -354,7 +335,38 @@
       "tileCount": 24,
       "storyTileCount": 4,
       "file": "season-01/folded-rug-04.json",
-      "checksum": "sha256:4bc3d2b135a3c1f33783c196d2316283a4c0af84f45dbe26df79fce6799e22a9"
+      "checksum": "sha256:4bc3d2b135a3c1f33783c196d2316283a4c0af84f45dbe26df79fce6799e22a9",
+      "completedArt": "art/pieces/folded-rug-04.webp"
+    },
+    {
+      "id": "mem-14",
+      "orderIndex": 12,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Brass House Key",
+        "tr": "Pirinç Kapı Anahtarı",
+        "de": "Messing-Hausschlüssel"
+      },
+      "subtitle": {
+        "en": "Hidden under the kilim",
+        "tr": "Kilimin altında saklı",
+        "de": "Unter dem Kelim versteckt"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-14.json",
+      "checksum": "sha256:e4d11f12a230412d203d2bd7f17f5e78d36c7df5097afe21bcf3fbe515a7923f",
+      "completedArt": "art/pieces/mem-14.webp"
     },
     {
       "id": "mem-07",
@@ -383,40 +395,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-07.json",
-      "checksum": "sha256:fb82e1230441df7c21ece1ec302d63d9279dc25e53f2f6e13e55bc4bddd90054"
-    },
-    {
-      "id": "mem-15",
-      "orderIndex": 14,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Copper Coffee Pot",
-        "tr": "Bakır Cezve",
-        "de": "Kupfer-Mokkakanne"
-      },
-      "subtitle": {
-        "en": "Afternoon sunbeam brew",
-        "tr": "İkindi güneşinde kahve",
-        "de": "Kaffee in der Nachmittagssonne"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-15.json",
-      "checksum": "sha256:9999da81edc8f95f36ec6d4822907783a5f6ebdbe38d0adfd000b4d57aec3d60"
+      "checksum": "sha256:fb82e1230441df7c21ece1ec302d63d9279dc25e53f2f6e13e55bc4bddd90054",
+      "completedArt": "art/pieces/mem-07.webp"
     },
     {
       "id": "usak-rug-07",
-      "orderIndex": 15,
+      "orderIndex": 14,
       "kind": "giant_textile",
       "category": "carpet",
       "title": {
@@ -441,7 +425,38 @@
       "tileCount": 30,
       "storyTileCount": 16,
       "file": "season-01/usak-rug-07.json",
-      "checksum": "sha256:e4b965c365f11cf592e6dceefe2158f97bfcb4d34cb60fbc81aa6e9f97eef465"
+      "checksum": "sha256:e4b965c365f11cf592e6dceefe2158f97bfcb4d34cb60fbc81aa6e9f97eef465",
+      "completedArt": "art/pieces/usak-rug-07.webp"
+    },
+    {
+      "id": "mem-15",
+      "orderIndex": 15,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Copper Coffee Pot",
+        "tr": "Bakır Cezve",
+        "de": "Kupfer-Mokkakanne"
+      },
+      "subtitle": {
+        "en": "Afternoon sunbeam brew",
+        "tr": "İkindi güneşinde kahve",
+        "de": "Kaffee in der Nachmittagssonne"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-15.json",
+      "checksum": "sha256:9999da81edc8f95f36ec6d4822907783a5f6ebdbe38d0adfd000b4d57aec3d60",
+      "completedArt": "art/pieces/mem-15.webp"
     },
     {
       "id": "mem-08",
@@ -470,40 +485,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-08.json",
-      "checksum": "sha256:a3c0b2e7685ad4f115e96745aa8ccf8014094c54dd918e46814c41a97fe41a20"
-    },
-    {
-      "id": "mem-16",
-      "orderIndex": 17,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Tailor Scissors",
-        "tr": "Terzi Makası",
-        "de": "Schneiderschere"
-      },
-      "subtitle": {
-        "en": "Left by the linen hem",
-        "tr": "Keten örtü kenarında",
-        "de": "Am Leinensaum liegen gelassen"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-16.json",
-      "checksum": "sha256:cad5a6c4783d63ad15bb7fb66ca334b846e34456362823cb3dbb7cad304013b1"
+      "checksum": "sha256:a3c0b2e7685ad4f115e96745aa8ccf8014094c54dd918e46814c41a97fe41a20",
+      "completedArt": "art/pieces/mem-08.webp"
     },
     {
       "id": "kanavice-08",
-      "orderIndex": 18,
+      "orderIndex": 17,
       "kind": "giant_textile",
       "category": "embroidery",
       "title": {
@@ -528,7 +515,38 @@
       "tileCount": 20,
       "storyTileCount": 4,
       "file": "season-01/kanavice-08.json",
-      "checksum": "sha256:4a4dac5e912615275c9c76ed335e76a1991eb2b16b0ce049949a0396b645bd5e"
+      "checksum": "sha256:4a4dac5e912615275c9c76ed335e76a1991eb2b16b0ce049949a0396b645bd5e",
+      "completedArt": "art/pieces/kanavice-08.webp"
+    },
+    {
+      "id": "mem-16",
+      "orderIndex": 18,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Tailor Scissors",
+        "tr": "Terzi Makası",
+        "de": "Schneiderschere"
+      },
+      "subtitle": {
+        "en": "Left by the linen hem",
+        "tr": "Keten örtü kenarında",
+        "de": "Am Leinensaum liegen gelassen"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-16.json",
+      "checksum": "sha256:cad5a6c4783d63ad15bb7fb66ca334b846e34456362823cb3dbb7cad304013b1",
+      "completedArt": "art/pieces/mem-16.webp"
     },
     {
       "id": "mem-05",
@@ -557,40 +575,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-05.json",
-      "checksum": "sha256:2b400748e6527701bc9545135fdb0c3d9142a10520369dc5cda4b42f9bbc53ea"
-    },
-    {
-      "id": "mem-17",
-      "orderIndex": 20,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Mother-of-Pearl Button",
-        "tr": "Sedef Gömlek Düğmesi",
-        "de": "Perlmuttknopf"
-      },
-      "subtitle": {
-        "en": "Saved in the tin box",
-        "tr": "Teneke kutuda saklanan",
-        "de": "In der Blechdose verwahrt"
-      },
-      "dimensions": {
-        "width": 10,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 10,
-        "tileWidth": 10,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-17.json",
-      "checksum": "sha256:f69c96a23055542b674e045f341cf69e8c936b864de5cfa6e32795ca7adc8cf9"
+      "checksum": "sha256:2b400748e6527701bc9545135fdb0c3d9142a10520369dc5cda4b42f9bbc53ea",
+      "completedArt": "art/pieces/mem-05.webp"
     },
     {
       "id": "quilt-05",
-      "orderIndex": 21,
+      "orderIndex": 20,
       "kind": "giant_textile",
       "category": "quilt",
       "title": {
@@ -615,7 +605,38 @@
       "tileCount": 36,
       "storyTileCount": 2,
       "file": "season-01/quilt-05.json",
-      "checksum": "sha256:547de0ac9b0ea62471218b9f8f7ad207c6ca462669d851e51a4a32549945c1db"
+      "checksum": "sha256:547de0ac9b0ea62471218b9f8f7ad207c6ca462669d851e51a4a32549945c1db",
+      "completedArt": "art/pieces/quilt-05.webp"
+    },
+    {
+      "id": "mem-17",
+      "orderIndex": 21,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Mother-of-Pearl Button",
+        "tr": "Sedef Gömlek Düğmesi",
+        "de": "Perlmuttknopf"
+      },
+      "subtitle": {
+        "en": "Saved in the tin box",
+        "tr": "Teneke kutuda saklanan",
+        "de": "In der Blechdose verwahrt"
+      },
+      "dimensions": {
+        "width": 10,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 10,
+        "tileWidth": 10,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-17.json",
+      "checksum": "sha256:f69c96a23055542b674e045f341cf69e8c936b864de5cfa6e32795ca7adc8cf9",
+      "completedArt": "art/pieces/mem-17.webp"
     },
     {
       "id": "mem-09",
@@ -644,40 +665,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-09.json",
-      "checksum": "sha256:f857a06cb80ab84b723f9bcc9dee3ff3a1158009ba4f50d985d52b116b267b33"
-    },
-    {
-      "id": "mem-18",
-      "orderIndex": 23,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Enamel Watering Can",
-        "tr": "Emaye Sulama Kabı",
-        "de": "Emaille-Gießkanne"
-      },
-      "subtitle": {
-        "en": "Evening balcony rounds",
-        "tr": "Akşamüstü balkon sulaması",
-        "de": "Abendrunde auf dem Balkon"
-      },
-      "dimensions": {
-        "width": 15,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 15,
-        "tileWidth": 15,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-18.json",
-      "checksum": "sha256:2a93af28a17de8122e96f2b9ab4e1a447399bb1d3cbe9cd2dc2330cf5472d92e"
+      "checksum": "sha256:f857a06cb80ab84b723f9bcc9dee3ff3a1158009ba4f50d985d52b116b267b33",
+      "completedArt": "art/pieces/mem-09.webp"
     },
     {
       "id": "caput-kilim-09",
-      "orderIndex": 24,
+      "orderIndex": 23,
       "kind": "giant_textile",
       "category": "kilim",
       "title": {
@@ -702,7 +695,38 @@
       "tileCount": 28,
       "storyTileCount": 7,
       "file": "season-01/caput-kilim-09.json",
-      "checksum": "sha256:56478a87caef2e286280b13986695d7f650539a623067bff508d261ba2b2d26b"
+      "checksum": "sha256:56478a87caef2e286280b13986695d7f650539a623067bff508d261ba2b2d26b",
+      "completedArt": "art/pieces/caput-kilim-09.webp"
+    },
+    {
+      "id": "mem-18",
+      "orderIndex": 24,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Enamel Watering Can",
+        "tr": "Emaye Sulama Kabı",
+        "de": "Emaille-Gießkanne"
+      },
+      "subtitle": {
+        "en": "Evening balcony rounds",
+        "tr": "Akşamüstü balkon sulaması",
+        "de": "Abendrunde auf dem Balkon"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-18.json",
+      "checksum": "sha256:2a93af28a17de8122e96f2b9ab4e1a447399bb1d3cbe9cd2dc2330cf5472d92e",
+      "completedArt": "art/pieces/mem-18.webp"
     },
     {
       "id": "mem-02",
@@ -731,40 +755,12 @@
       "tileCount": 1,
       "storyTileCount": 1,
       "file": "season-01/mem-02.json",
-      "checksum": "sha256:8a6059eefa941598985fa62e5f215737d4565c04d8297812bd81cc21ec922ebe"
-    },
-    {
-      "id": "mem-19",
-      "orderIndex": 26,
-      "kind": "memory",
-      "category": "memory",
-      "title": {
-        "en": "Knitted House Slipper",
-        "tr": "Örgü Ev Terliği",
-        "de": "Gestrickter Pantoffel"
-      },
-      "subtitle": {
-        "en": "Waiting by the upstairs door",
-        "tr": "Üst kat kapısında bekleyen",
-        "de": "Wartet an der Wohnungstür"
-      },
-      "dimensions": {
-        "width": 15,
-        "height": 10,
-        "tileCols": 1,
-        "tileRows": 1,
-        "tileSize": 15,
-        "tileWidth": 15,
-        "tileHeight": 10
-      },
-      "tileCount": 1,
-      "storyTileCount": 1,
-      "file": "season-01/mem-19.json",
-      "checksum": "sha256:b28df08ab192c87655a72e1746288dfdc2c060e1f17f26ed81b3c75b893366b2"
+      "checksum": "sha256:8a6059eefa941598985fa62e5f215737d4565c04d8297812bd81cc21ec922ebe",
+      "completedArt": "art/pieces/mem-02.webp"
     },
     {
       "id": "family-carpet-06",
-      "orderIndex": 27,
+      "orderIndex": 26,
       "kind": "giant_textile",
       "category": "carpet",
       "title": {
@@ -789,7 +785,38 @@
       "tileCount": 35,
       "storyTileCount": 3,
       "file": "season-01/family-carpet-06.json",
-      "checksum": "sha256:9401a016645e9e1a02a057a690245fbc60b36696b854b5e48d65ff8e95f787ab"
+      "checksum": "sha256:9401a016645e9e1a02a057a690245fbc60b36696b854b5e48d65ff8e95f787ab",
+      "completedArt": "art/pieces/family-carpet-06.webp"
+    },
+    {
+      "id": "mem-19",
+      "orderIndex": 27,
+      "kind": "memory",
+      "category": "memory",
+      "title": {
+        "en": "Knitted House Slipper",
+        "tr": "Örgü Ev Terliği",
+        "de": "Gestrickter Pantoffel"
+      },
+      "subtitle": {
+        "en": "Waiting by the upstairs door",
+        "tr": "Üst kat kapısında bekleyen",
+        "de": "Wartet an der Wohnungstür"
+      },
+      "dimensions": {
+        "width": 15,
+        "height": 10,
+        "tileCols": 1,
+        "tileRows": 1,
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 10
+      },
+      "tileCount": 1,
+      "storyTileCount": 1,
+      "file": "season-01/mem-19.json",
+      "checksum": "sha256:b28df08ab192c87655a72e1746288dfdc2c060e1f17f26ed81b3c75b893366b2",
+      "completedArt": "art/pieces/mem-19.webp"
     },
     {
       "id": "deer-tapestry-10",

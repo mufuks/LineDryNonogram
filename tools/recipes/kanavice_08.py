@@ -208,7 +208,7 @@ def build_kanavice_08() -> PieceSpec:
     return PieceSpec(
         id="kanavice-08",
         season=1,
-        order_index=18,
+        order_index=17,
         kind="giant_textile",
         category="embroidery",
         title={
@@ -256,4 +256,5 @@ def build_kanavice_08() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/kanavice-08.webp",
     )

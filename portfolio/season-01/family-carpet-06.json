@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "family-carpet-06",
   "season": 1,
-  "orderIndex": 27,
+  "orderIndex": 26,
   "kind": "giant_textile",
   "category": "carpet",
   "title": {
@@ -3451,5 +3451,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:9401a016645e9e1a02a057a690245fbc60b36696b854b5e48d65ff8e95f787ab"
+  "checksum": "sha256:9401a016645e9e1a02a057a690245fbc60b36696b854b5e48d65ff8e95f787ab",
+  "completedArt": "art/pieces/family-carpet-06.webp"
 }

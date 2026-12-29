@@ -55,13 +55,12 @@ describe('Phase 1 portfolio contract', () => {
     expect(seenOrders.size).toBe(28);
     expect(tileSum).toBe(299);
 
-    // Verify organized art asset folders (backgrounds, poles, props, icons, pieces)
+    // Verify all 28 Season 1 pieces have hand-painted completedArt WebP files in app/public/art/pieces/
     const publicRoot = path.resolve(__dirname, '../../public');
     const artRoot = path.join(publicRoot, 'art');
     for (const entry of manifest.pieces) {
-      if (entry.completedArt) {
-        expect(fs.existsSync(path.join(publicRoot, entry.completedArt))).toBe(true);
-      }
+      expect(entry.completedArt, `missing completedArt on ${entry.id}`).toBeTruthy();
+      expect(fs.existsSync(path.join(publicRoot, entry.completedArt!))).toBe(true);
     }
     const finaleEntry = manifest.pieces.find((p) => p.id === 'deer-tapestry-10');
     expect(finaleEntry?.completedArt).toBe('art/pieces/deer-tapestry-10.webp');

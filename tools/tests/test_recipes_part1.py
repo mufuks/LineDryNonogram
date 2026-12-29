@@ -27,7 +27,7 @@ class TestRecipesPart1(unittest.TestCase):
         )
         self.assertEqual(
             [s.order_index for s in specs],
-            [1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 22, 23, 25, 26],
+            [1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 22, 24, 25, 27],
         )
         expected_dims = {
             "mem-09": (10, 15),
@@ -71,7 +71,7 @@ class TestRecipesPart1(unittest.TestCase):
     def test_runner_01_40x60_passes_all_gates_with_patch_and_slipper(self):
         spec = build_runner_01()
         self.assertEqual(spec.id, "runner-01")
-        self.assertEqual(spec.order_index, 3)
+        self.assertEqual(spec.order_index, 2)
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"runner-01 failed: {errors}")
         self.assertIsNotNone(compiled)
@@ -98,7 +98,7 @@ class TestRecipesPart1(unittest.TestCase):
     def test_cat_rug_02_50x70_passes_all_gates_with_sleeping_cat_floor_glasses_and_toy(self):
         spec = build_cat_rug_02()
         self.assertEqual(spec.id, "cat-rug-02")
-        self.assertEqual(spec.order_index, 6)
+        self.assertEqual(spec.order_index, 5)
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"cat-rug-02 failed: {errors}")
         self.assertIsNotNone(compiled)

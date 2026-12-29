@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "caput-kilim-09",
   "season": 1,
-  "orderIndex": 24,
+  "orderIndex": 23,
   "kind": "giant_textile",
   "category": "kilim",
   "title": {
@@ -2975,5 +2975,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:56478a87caef2e286280b13986695d7f650539a623067bff508d261ba2b2d26b"
+  "checksum": "sha256:56478a87caef2e286280b13986695d7f650539a623067bff508d261ba2b2d26b",
+  "completedArt": "art/pieces/caput-kilim-09.webp"
 }

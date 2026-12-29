@@ -42,6 +42,7 @@ def _memory_spec(
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art=f"art/pieces/{piece_id}.webp",
         tile_width=tile_width,
         tile_height=tile_height,
     )
@@ -97,7 +98,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_01 = _memory_spec(
         piece_id="mem-01",
-        order_index=2,
+        order_index=3,
         title={"en": "Open-Air Cinema Ticket", "tr": "Yazlık Sinema Bileti", "de": "Freiluftkino-Ticket"},
         subtitle={"en": "Unripped pocket stub", "tr": "Cebinden çıkan bilet", "de": "Unabgerissener Abschnitt"},
         hem_ticket={
@@ -163,7 +164,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_12 = _memory_spec(
         piece_id="mem-12",
-        order_index=5,
+        order_index=6,
         title={"en": "Ball of Ginger Yarn", "tr": "Yün Yumak", "de": "Zimtfarbenes Wollknäuel"},
         subtitle={"en": "Rolled under the sofa", "tr": "Koltuk altına yuvarlanan", "de": "Unter das Sofa gerollt"},
         hem_ticket={
@@ -230,7 +231,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_13 = _memory_spec(
         piece_id="mem-13",
-        order_index=8,
+        order_index=9,
         title={"en": "Crochet Hook & Spool", "tr": "Tığ ve İplik Makarası", "de": "Häkelnadel & Garnrolle"},
         subtitle={"en": "Last row of rose thread", "tr": "Son sıranın gül rengi ipi", "de": "Letzte Reihe Altrosa"},
         hem_ticket={
@@ -296,7 +297,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_14 = _memory_spec(
         piece_id="mem-14",
-        order_index=11,
+        order_index=12,
         title={"en": "Brass House Key", "tr": "Pirinç Kapı Anahtarı", "de": "Messing-Hausschlüssel"},
         subtitle={"en": "Hidden under the kilim", "tr": "Kilimin altında saklı", "de": "Unter dem Kelim versteckt"},
         hem_ticket={
@@ -362,7 +363,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_15 = _memory_spec(
         piece_id="mem-15",
-        order_index=14,
+        order_index=15,
         title={"en": "Copper Coffee Pot", "tr": "Bakır Cezve", "de": "Kupfer-Mokkakanne"},
         subtitle={"en": "Afternoon sunbeam brew", "tr": "İkindi güneşinde kahve", "de": "Kaffee in der Nachmittagssonne"},
         hem_ticket={
@@ -428,7 +429,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_16 = _memory_spec(
         piece_id="mem-16",
-        order_index=17,
+        order_index=18,
         title={"en": "Tailor Scissors", "tr": "Terzi Makası", "de": "Schneiderschere"},
         subtitle={"en": "Left by the linen hem", "tr": "Keten örtü kenarında", "de": "Am Leinensaum liegen gelassen"},
         hem_ticket={
@@ -494,7 +495,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_17 = _memory_spec(
         piece_id="mem-17",
-        order_index=20,
+        order_index=21,
         title={"en": "Mother-of-Pearl Button", "tr": "Sedef Gömlek Düğmesi", "de": "Perlmuttknopf"},
         subtitle={"en": "Saved in the tin box", "tr": "Teneke kutuda saklanan", "de": "In der Blechdose verwahrt"},
         hem_ticket={
@@ -578,7 +579,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_18 = _memory_spec(
         piece_id="mem-18",
-        order_index=23,
+        order_index=24,
         title={"en": "Enamel Watering Can", "tr": "Emaye Sulama Kabı", "de": "Emaille-Gießkanne"},
         subtitle={"en": "Evening balcony rounds", "tr": "Akşamüstü balkon sulaması", "de": "Abendrunde auf dem Balkon"},
         hem_ticket={
@@ -653,7 +654,7 @@ def build_memories() -> list[PieceSpec]:
     ]
     mem_19 = _memory_spec(
         piece_id="mem-19",
-        order_index=26,
+        order_index=27,
         title={"en": "Knitted House Slipper", "tr": "Örgü Ev Terliği", "de": "Gestrickter Pantoffel"},
         subtitle={"en": "Waiting by the upstairs door", "tr": "Üst kat kapısında bekleyen", "de": "Wartet an der Wohnungstür"},
         hem_ticket={

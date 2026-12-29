@@ -262,7 +262,7 @@ def build_lace_03() -> PieceSpec:
     return PieceSpec(
         id="lace-03",
         season=1,
-        order_index=9,
+        order_index=8,
         kind="giant_textile",
         category="lace",
         title={
@@ -310,4 +310,5 @@ def build_lace_03() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/lace-03.webp",
     )

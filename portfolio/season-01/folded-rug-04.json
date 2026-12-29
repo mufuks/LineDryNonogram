@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "folded-rug-04",
   "season": 1,
-  "orderIndex": 12,
+  "orderIndex": 11,
   "kind": "giant_textile",
   "category": "kilim",
   "title": {
@@ -2564,5 +2564,6 @@
       "isStoryTile": false
     }
   ],
-  "checksum": "sha256:4bc3d2b135a3c1f33783c196d2316283a4c0af84f45dbe26df79fce6799e22a9"
+  "checksum": "sha256:4bc3d2b135a3c1f33783c196d2316283a4c0af84f45dbe26df79fce6799e22a9",
+  "completedArt": "art/pieces/folded-rug-04.webp"
 }

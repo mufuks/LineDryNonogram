@@ -481,7 +481,7 @@ def build_quilt_05() -> PieceSpec:
     return PieceSpec(
         id="quilt-05",
         season=1,
-        order_index=21,
+        order_index=20,
         kind="giant_textile",
         category="quilt",
         title={
@@ -529,4 +529,5 @@ def build_quilt_05() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/quilt-05.webp",
     )

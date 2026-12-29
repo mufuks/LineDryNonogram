@@ -280,7 +280,7 @@ def build_family_carpet_06() -> PieceSpec:
     return PieceSpec(
         id="family-carpet-06",
         season=1,
-        order_index=27,
+        order_index=26,
         kind="giant_textile",
         category="carpet",
         title={
@@ -328,4 +328,5 @@ def build_family_carpet_06() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/family-carpet-06.webp",
     )

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "mem-15",
   "season": 1,
-  "orderIndex": 14,
+  "orderIndex": 15,
   "kind": "memory",
   "category": "memory",
   "title": {
@@ -155,5 +155,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:9999da81edc8f95f36ec6d4822907783a5f6ebdbe38d0adfd000b4d57aec3d60"
+  "checksum": "sha256:9999da81edc8f95f36ec6d4822907783a5f6ebdbe38d0adfd000b4d57aec3d60",
+  "completedArt": "art/pieces/mem-15.webp"
 }

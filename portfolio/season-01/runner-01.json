@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "runner-01",
   "season": 1,
-  "orderIndex": 3,
+  "orderIndex": 2,
   "kind": "giant_textile",
   "category": "runner",
   "title": {
@@ -2501,5 +2501,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:e77ff2af29f8942782216bbe26a9b7ad3888c174a09b5c6697146d6ccaaceb83"
+  "checksum": "sha256:e77ff2af29f8942782216bbe26a9b7ad3888c174a09b5c6697146d6ccaaceb83",
+  "completedArt": "art/pieces/runner-01.webp"
 }

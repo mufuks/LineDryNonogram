@@ -303,7 +303,7 @@ def build_cat_rug_02() -> PieceSpec:
     return PieceSpec(
         id="cat-rug-02",
         season=1,
-        order_index=6,
+        order_index=5,
         kind="giant_textile",
         category="carpet",
         title={
@@ -364,4 +364,5 @@ def build_cat_rug_02() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/cat-rug-02.webp",
     )

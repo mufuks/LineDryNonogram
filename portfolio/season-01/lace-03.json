@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "lace-03",
   "season": 1,
-  "orderIndex": 9,
+  "orderIndex": 8,
   "kind": "giant_textile",
   "category": "lace",
   "title": {
@@ -2503,5 +2503,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:cd76a8c12f5cf484ccf76b07ff68db7be9a01fd44b1ce28a2e833ebdc13bef37"
+  "checksum": "sha256:cd76a8c12f5cf484ccf76b07ff68db7be9a01fd44b1ce28a2e833ebdc13bef37",
+  "completedArt": "art/pieces/lace-03.webp"
 }

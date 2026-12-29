@@ -185,7 +185,7 @@ def build_folded_rug_04() -> PieceSpec:
     return PieceSpec(
         id="folded-rug-04",
         season=1,
-        order_index=12,
+        order_index=11,
         kind="giant_textile",
         category="kilim",
         title={
@@ -220,4 +220,5 @@ def build_folded_rug_04() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/folded-rug-04.webp",
     )

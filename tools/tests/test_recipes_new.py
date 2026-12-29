@@ -10,7 +10,7 @@ class TestNewSeason01Recipes(unittest.TestCase):
     def test_usak_rug_07_50x60_sunlit_crimson_rug_with_sunbeam_tea_stain_and_frayed_fringe(self):
         spec = build_usak_rug_07()
         self.assertEqual(spec.id, "usak-rug-07")
-        self.assertEqual(spec.order_index, 15)
+        self.assertEqual(spec.order_index, 14)
         self.assertEqual(spec.category, "carpet")
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"usak-rug-07 failed: {errors}")
@@ -43,7 +43,7 @@ class TestNewSeason01Recipes(unittest.TestCase):
     def test_kanavice_08_40x50_ivory_linen_embroidery_with_scissors_and_unfinished_rose(self):
         spec = build_kanavice_08()
         self.assertEqual(spec.id, "kanavice-08")
-        self.assertEqual(spec.order_index, 18)
+        self.assertEqual(spec.order_index, 17)
         self.assertEqual(spec.category, "embroidery")
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"kanavice-08 failed: {errors}")
@@ -63,7 +63,7 @@ class TestNewSeason01Recipes(unittest.TestCase):
     def test_caput_kilim_09_40x70_sage_balcony_rag_rug_with_clothespins_floor_geranium_and_can(self):
         spec = build_caput_kilim_09()
         self.assertEqual(spec.id, "caput-kilim-09")
-        self.assertEqual(spec.order_index, 24)
+        self.assertEqual(spec.order_index, 23)
         self.assertEqual(spec.category, "kilim")
         compiled, errors = validate_and_compile_piece(spec)
         self.assertEqual(errors, [], f"caput-kilim-09 failed: {errors}")

@@ -267,7 +267,7 @@ def build_usak_rug_07() -> PieceSpec:
     return PieceSpec(
         id="usak-rug-07",
         season=1,
-        order_index=15,
+        order_index=14,
         kind="giant_textile",
         category="carpet",
         title={
@@ -328,4 +328,5 @@ def build_usak_rug_07() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/usak-rug-07.webp",
     )

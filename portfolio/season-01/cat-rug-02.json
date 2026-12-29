@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "cat-rug-02",
   "season": 1,
-  "orderIndex": 6,
+  "orderIndex": 5,
   "kind": "giant_textile",
   "category": "carpet",
   "title": {
@@ -3486,5 +3486,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:5e366e929ff4f6bb21d6a8f53e00acfeebb7fe59a67d88580a67599657bbb553"
+  "checksum": "sha256:5e366e929ff4f6bb21d6a8f53e00acfeebb7fe59a67d88580a67599657bbb553",
+  "completedArt": "art/pieces/cat-rug-02.webp"
 }

@@ -237,7 +237,7 @@ def build_caput_kilim_09() -> PieceSpec:
     return PieceSpec(
         id="caput-kilim-09",
         season=1,
-        order_index=24,
+        order_index=23,
         kind="giant_textile",
         category="kilim",
         title={
@@ -298,4 +298,5 @@ def build_caput_kilim_09() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/caput-kilim-09.webp",
     )

@@ -239,7 +239,7 @@ def build_runner_01() -> PieceSpec:
     return PieceSpec(
         id="runner-01",
         season=1,
-        order_index=3,
+        order_index=2,
         kind="giant_textile",
         category="runner",
         title={"en": "Hallway Runner", "tr": "Koridor Yolluğu", "de": "Flurläufer"},
@@ -283,4 +283,5 @@ def build_runner_01() -> PieceSpec:
         ],
         color_grid=color_grid,
         solve_mask=solve_mask,
+        completed_art="art/pieces/runner-01.webp",
     )

@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "kanavice-08",
   "season": 1,
-  "orderIndex": 18,
+  "orderIndex": 17,
   "kind": "giant_textile",
   "category": "embroidery",
   "title": {
@@ -2072,5 +2072,6 @@
       "isStoryTile": false
     }
   ],
-  "checksum": "sha256:4a4dac5e912615275c9c76ed335e76a1991eb2b16b0ce049949a0396b645bd5e"
+  "checksum": "sha256:4a4dac5e912615275c9c76ed335e76a1991eb2b16b0ce049949a0396b645bd5e",
+  "completedArt": "art/pieces/kanavice-08.webp"
 }

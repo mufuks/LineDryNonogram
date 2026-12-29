@@ -166,5 +166,6 @@
       "isStoryTile": true
     }
   ],
-  "checksum": "sha256:fb82e1230441df7c21ece1ec302d63d9279dc25e53f2f6e13e55bc4bddd90054"
+  "checksum": "sha256:fb82e1230441df7c21ece1ec302d63d9279dc25e53f2f6e13e55bc4bddd90054",
+  "completedArt": "art/pieces/mem-07.webp"
 }

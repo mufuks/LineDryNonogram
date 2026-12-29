@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "usak-rug-07",
   "season": 1,
-  "orderIndex": 15,
+  "orderIndex": 14,
   "kind": "giant_textile",
   "category": "carpet",
   "title": {
@@ -3124,5 +3124,6 @@
       "isStoryTile": false
     }
   ],
-  "checksum": "sha256:e4b965c365f11cf592e6dceefe2158f97bfcb4d34cb60fbc81aa6e9f97eef465"
+  "checksum": "sha256:e4b965c365f11cf592e6dceefe2158f97bfcb4d34cb60fbc81aa6e9f97eef465",
+  "completedArt": "art/pieces/usak-rug-07.webp"
 }

@@ -12,11 +12,12 @@ class TestPortfolioBuild(unittest.TestCase):
         specs = load_season_01_specs()
         self.assertEqual(len(specs), 28)
         self.assertEqual([s.order_index for s in specs], list(range(1, 29)))
-        expected_kinds = ["memory", "memory", "giant_textile"] * 9 + ["giant_textile"]
+        expected_kinds = ["memory", "giant_textile", "memory"] * 9 + ["giant_textile"]
         self.assertEqual([s.kind for s in specs], expected_kinds)
-        # Warm opening memory at #1, emotional Season 1 finale pinned at #27 & #28 (90x60 Stag Wall Tapestry)
+        # Warm opening memory at #1, centered giants per bay, emotional Season 1 finale at #26 & #28
         self.assertEqual(specs[0].id, "mem-10")
-        self.assertEqual(specs[26].id, "family-carpet-06")
+        self.assertEqual(specs[1].id, "runner-01")
+        self.assertEqual(specs[25].id, "family-carpet-06")
         self.assertEqual(specs[27].id, "deer-tapestry-10")
 
     def test_build_all_exports_299_verified_tiles_json_and_js_bundle(self):

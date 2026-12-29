@@ -2,7 +2,7 @@
   "schemaVersion": "1.0.0",
   "id": "quilt-05",
   "season": 1,
-  "orderIndex": 21,
+  "orderIndex": 20,
   "kind": "giant_textile",
   "category": "quilt",
   "title": {
@@ -3336,5 +3336,6 @@
       "isStoryTile": false
     }
   ],
-  "checksum": "sha256:547de0ac9b0ea62471218b9f8f7ad207c6ca462669d851e51a4a32549945c1db"
+  "checksum": "sha256:547de0ac9b0ea62471218b9f8f7ad207c6ca462669d851e51a4a32549945c1db",
+  "completedArt": "art/pieces/quilt-05.webp"
 }
