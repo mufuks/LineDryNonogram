@@ -89,7 +89,13 @@ export class ProceduralAudioEngine implements AudioEngine {
     }
     if (!this.ctx || this.ctx.state === 'closed') return;
 
-    if (this.isResumable(this.ctx) && !this.isPaused()) {
+    const needsResume = this.isResumable(this.ctx) && !this.isPaused();
+    const wantBreeze = this.soundEnabled && this.breezeEnabled && !this.isPaused();
+    if (!needsResume && Boolean(this.breeze) === wantBreeze && !this.musicEnabled) {
+      return;
+    }
+
+    if (needsResume) {
       void this.ctx.resume().catch(() => {});
     }
     this.updateBreezeState();

@@ -3,6 +3,7 @@ import {
   computeSecretSummary,
   computeUnlockedPieceIds,
   getActivePieceId,
+  getOrderedPieces,
   getPieceAccessState,
   getSecretAccessState,
 } from '../engine/progression';
@@ -13,18 +14,20 @@ import { escapeHtml, leafArrowSvg } from './html';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 
-let seasonBannerDismissed = false;
-
 export class HomeScreen implements ScreenView {
   private readonly ctx: AppContext;
+  private readonly orderedPieces: ManifestPieceEntry[];
   private readonly initialFocusId?: string;
   private readonly initialFocusSlotX?: number;
   private root: HTMLElement | null = null;
   private scene: RooftopScene | null = null;
   private unsubscribe: (() => void) | null = null;
   private focusedPieceId = '';
+  private unlockedIds: ReadonlySet<string> = new Set();
+  private preloading = false;
   private mounted = false;
   private readonly secretHitButtons = new Map<string, HTMLButtonElement>();
+  private dotButtons: HTMLButtonElement[] = [];
   private holdTimer: ReturnType<typeof setTimeout> | null = null;
   private activeHoldDir: -1 | 0 | 1 = 0;
   private activeHoldPointerId: number | null = null;
@@ -33,8 +36,17 @@ export class HomeScreen implements ScreenView {
   private holdStartX = 0;
   private holdStartY = 0;
 
+  // Cached focus-card DOM refs for zero-teardown in-place swipe updates
+  private cardTitleEl: HTMLElement | null = null;
+  private cardOrderEl: HTMLElement | null = null;
+  private cardSubEl: HTMLElement | null = null;
+  private cardProgressTrackEl: HTMLElement | null = null;
+  private cardProgressFillEl: HTMLElement | null = null;
+  private cardCtaBtn: HTMLButtonElement | null = null;
+
   constructor(ctx: AppContext, focusPieceId?: string, focusSlotX?: number) {
     this.ctx = ctx;
+    this.orderedPieces = getOrderedPieces(ctx.manifest);
     this.initialFocusId = focusPieceId;
     this.initialFocusSlotX = focusSlotX;
   }
@@ -44,6 +56,7 @@ export class HomeScreen implements ScreenView {
     const save = this.ctx.store.getState();
     this.focusedPieceId =
       this.initialFocusId ?? getActivePieceId(this.ctx.manifest, save);
+    this.unlockedIds = computeUnlockedPieceIds(this.ctx.manifest, save);
 
     const screen = document.createElement('section');
     screen.className = 'screen';
@@ -76,10 +89,33 @@ export class HomeScreen implements ScreenView {
         </div>
       </div>
 
-      <footer class="home-card" id="home-card"></footer>
+      <footer class="home-card" id="home-card">
+        <img class="home-card-pin" src="./art/props/clothespin.png" alt="" aria-hidden="true" />
+        <div class="home-card-head">
+          <h2 class="home-card-title" id="home-card-title"></h2>
+          <span class="home-order" id="home-card-order"></span>
+        </div>
+        <p class="home-card-subtitle" id="home-card-subtitle"></p>
+        <div class="progress-track" id="home-card-progress-track">
+          <div class="progress-fill" id="home-card-progress-fill"></div>
+        </div>
+        <button class="primary-btn" id="btn-home-cta"></button>
+      </footer>
     `;
     container.appendChild(screen);
     this.root = screen;
+
+    this.cardTitleEl = screen.querySelector('#home-card-title');
+    this.cardOrderEl = screen.querySelector('#home-card-order');
+    this.cardSubEl = screen.querySelector('#home-card-subtitle');
+    this.cardProgressTrackEl = screen.querySelector('#home-card-progress-track');
+    this.cardProgressFillEl = screen.querySelector('#home-card-progress-fill');
+    this.cardCtaBtn = screen.querySelector<HTMLButtonElement>('#btn-home-cta');
+
+    this.cardCtaBtn?.addEventListener('click', () => {
+      this.ctx.audio.unlock();
+      this.openFocusedPiece(this.focusedPieceId);
+    });
 
     screen.querySelector('#btn-home-settings')?.addEventListener('click', () => {
       this.ctx.audio.unlock();
@@ -92,13 +128,14 @@ export class HomeScreen implements ScreenView {
     window.addEventListener('blur', this.cancelHoldGlide);
 
     this.buildSecretHitButtons(screen.querySelector<HTMLElement>('#home-secret-hits'));
+    this.buildProgressDots(screen.querySelector<HTMLElement>('#home-dots'));
 
     const canvas = screen.querySelector<HTMLCanvasElement>('#rooftop-canvas');
     if (canvas) {
       this.scene = new RooftopScene(canvas, this.ctx.manifest, this.ctx.palette, {
         onFocusChange: (pieceId) => {
           this.focusedPieceId = pieceId;
-          this.renderChrome();
+          this.syncFocusCard();
         },
         onPieceTap: (pieceId) => {
           this.ctx.audio.unlock();
@@ -121,17 +158,21 @@ export class HomeScreen implements ScreenView {
       this.scene.start();
     }
 
-    this.renderChrome();
+    this.syncProgressChrome();
+    this.syncFocusCard();
     void this.preloadUnlockedPieces();
 
     this.unsubscribe = this.ctx.store.subscribe(() => {
       if (!this.mounted) return;
+      const nextSave = this.ctx.store.getState();
+      this.unlockedIds = computeUnlockedPieceIds(this.ctx.manifest, nextSave);
       this.scene?.updateState(
-        this.ctx.store.getState(),
+        nextSave,
         (id) => this.ctx.loader.getCachedPiece(id),
         this.focusedPieceId,
       );
-      this.renderChrome();
+      this.syncProgressChrome();
+      this.syncFocusCard();
       void this.preloadUnlockedPieces();
     });
   }
@@ -145,7 +186,31 @@ export class HomeScreen implements ScreenView {
     this.scene?.destroy();
     this.scene = null;
     this.secretHitButtons.clear();
+    this.dotButtons = [];
     this.root = null;
+  }
+
+  private buildProgressDots(dotsEl: HTMLElement | null): void {
+    this.dotButtons = [];
+    if (!dotsEl) return;
+    dotsEl.innerHTML = '';
+    for (const dotEntry of this.orderedPieces) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = dotEntry.kind === 'giant_textile' ? 'home-dot giant' : 'home-dot';
+      btn.dataset.dotPiece = dotEntry.id;
+      btn.setAttribute('aria-label', `#${dotEntry.orderIndex}`);
+      btn.addEventListener('click', () => {
+        if (dotEntry.id === this.focusedPieceId) return;
+        this.ctx.audio.unlock();
+        this.ctx.haptics.tapLight();
+        this.focusedPieceId = dotEntry.id;
+        this.scene?.scrollToPiece(dotEntry.id, false);
+        this.syncFocusCard();
+      });
+      dotsEl.appendChild(btn);
+      this.dotButtons.push(btn);
+    }
   }
 
   private buildSecretHitButtons(host: HTMLElement | null): void {
@@ -246,7 +311,6 @@ export class HomeScreen implements ScreenView {
           this.scene?.stepPiece(dir);
         }
       } else if (this.scene?.getCenteredPieceId() === startId) {
-        // Eliminate the 190-350ms dead-zone: if hold engaged briefly before crossing half a slot, still advance 1 piece
         this.scene?.stepPiece(dir);
       }
     };
@@ -273,43 +337,44 @@ export class HomeScreen implements ScreenView {
   }
 
   private async preloadUnlockedPieces(): Promise<void> {
-    const save = this.ctx.store.getState();
-    const unlocked = computeUnlockedPieceIds(this.ctx.manifest, save);
-    const ordered = [...this.ctx.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
-
-    for (const entry of ordered) {
-      if (!unlocked.has(entry.id) || this.ctx.loader.getCachedPiece(entry.id)) continue;
-      try {
-        const piece = await this.ctx.loader.loadPiece(entry.file);
-        if (!this.mounted) return;
-        this.ctx.store.ensurePieceReconciled(piece);
-        this.scene?.updateState(
-          this.ctx.store.getState(),
-          (id) => this.ctx.loader.getCachedPiece(id),
-          this.focusedPieceId,
-        );
-        if (piece.id === this.focusedPieceId) {
-          this.renderChrome();
+    if (this.preloading) return;
+    this.preloading = true;
+    try {
+      for (const entry of this.orderedPieces) {
+        if (!this.unlockedIds.has(entry.id) || this.ctx.loader.getCachedPiece(entry.id)) continue;
+        try {
+          const piece = await this.ctx.loader.loadPiece(entry.file);
+          if (!this.mounted) return;
+          this.ctx.store.ensurePieceReconciled(piece);
+          this.scene?.updateState(
+            this.ctx.store.getState(),
+            (id) => this.ctx.loader.getCachedPiece(id),
+            this.focusedPieceId,
+          );
+          if (piece.id === this.focusedPieceId) {
+            this.syncFocusCard();
+          }
+        } catch {
+          // Non-fatal: placeholder cloth remains rendered if load fails
         }
-      } catch {
-        // Non-fatal: placeholder cloth remains rendered if load fails
       }
+    } finally {
+      this.preloading = false;
     }
   }
 
   private openFocusedPiece(pieceId: string): void {
     const save = this.ctx.store.getState();
-    const entry = this.ctx.manifest.pieces.find((p) => p.id === pieceId);
+    const entry = this.orderedPieces.find((p) => p.id === pieceId);
     if (!entry) return;
 
-    const access = getPieceAccessState(this.ctx.manifest, save, entry.id);
+    const access = getPieceAccessState(this.ctx.manifest, save, entry.id, this.unlockedIds);
     if (access === 'locked') {
       this.ctx.haptics.softReject();
       return;
     }
 
     this.ctx.haptics.tapLight();
-    // Unsolved 10x10 memories launch straight into the 10x10 solver (zero redundant 1-tile map)
     if (entry.kind === 'memory' && access !== 'completed') {
       this.ctx.navigate({ screen: 'solve', pieceId: entry.id, tileIndex: 0, isReplay: false });
       return;
@@ -373,12 +438,12 @@ export class HomeScreen implements ScreenView {
     });
   }
 
-  private renderChrome(): void {
+  /** Updates topbar counters, season banner, secret aria-labels, and dot completion state (store changes). */
+  private syncProgressChrome(): void {
     if (!this.root) return;
     const save = this.ctx.store.getState();
     const lang = resolveLanguage(save.settings.language);
     const summary = computeSeasonSummary(this.ctx.manifest, save);
-    const ordered = [...this.ctx.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
 
     const brandEl = this.root.querySelector('#home-brand');
     if (brandEl) brandEl.textContent = t(lang, 'appName');
@@ -417,20 +482,20 @@ export class HomeScreen implements ScreenView {
     const bannerSlot = this.root.querySelector('#season-banner-slot');
     if (bannerSlot) {
       if (!summary.isSeasonComplete) {
-        seasonBannerDismissed = false;
+        this.ctx.session.seasonBannerDismissed = false;
       }
-      if (summary.isSeasonComplete && !seasonBannerDismissed) {
+      if (summary.isSeasonComplete && !this.ctx.session.seasonBannerDismissed) {
         bannerSlot.innerHTML = `
           <div class="season-banner">
             <button type="button" class="season-banner-close" id="btn-season-banner-close" aria-label="${escapeHtml(t(lang, 'btnClose'))}">✕</button>
-            <h3>${escapeHtml(t(lang, 'seasonCompleteTitle'))}</h3>
+            <h3>${escapeHtml(t(lang, 'seasonCompleteTitle', { season: this.ctx.manifest.season }))}</h3>
             <p>${escapeHtml(t(lang, 'seasonCompleteBody'))}</p>
           </div>
         `;
         bannerSlot.querySelector('#btn-season-banner-close')?.addEventListener('click', () => {
           this.ctx.haptics.tapLight();
-          seasonBannerDismissed = true;
-          this.renderChrome();
+          this.ctx.session.seasonBannerDismissed = true;
+          this.syncProgressChrome();
         });
       } else {
         bannerSlot.innerHTML = '';
@@ -449,51 +514,28 @@ export class HomeScreen implements ScreenView {
       btn.setAttribute('aria-label', label);
     }
 
-    const unlocked = computeUnlockedPieceIds(this.ctx.manifest, save);
-
-    const dotsEl = this.root.querySelector('#home-dots');
-    if (dotsEl) {
-      const existingDots = dotsEl.querySelectorAll<HTMLButtonElement>('[data-dot-piece]');
-      if (existingDots.length === ordered.length) {
-        // Update dot classes in place during glide without tearing down 28 DOM buttons
-        existingDots.forEach((btn, idx) => {
-          const dotEntry = ordered[idx]!;
-          const acc = getPieceAccessState(this.ctx.manifest, save, dotEntry.id, unlocked);
-          btn.classList.toggle('giant', dotEntry.kind === 'giant_textile');
-          btn.classList.toggle('done', acc === 'completed');
-          btn.classList.toggle('active', dotEntry.id === this.focusedPieceId);
-        });
-      } else {
-        dotsEl.innerHTML = ordered
-          .map((dotEntry) => {
-            const acc = getPieceAccessState(this.ctx.manifest, save, dotEntry.id, unlocked);
-            const cls = ['home-dot'];
-            if (dotEntry.kind === 'giant_textile') cls.push('giant');
-            if (acc === 'completed') cls.push('done');
-            if (dotEntry.id === this.focusedPieceId) cls.push('active');
-            return `<button type="button" class="${cls.join(' ')}" data-dot-piece="${escapeHtml(dotEntry.id)}" aria-label="#${dotEntry.orderIndex}"></button>`;
-          })
-          .join('');
-
-        dotsEl.querySelectorAll<HTMLButtonElement>('[data-dot-piece]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const pieceId = btn.dataset.dotPiece;
-            if (!pieceId || pieceId === this.focusedPieceId) return;
-            this.ctx.audio.unlock();
-            this.ctx.haptics.tapLight();
-            this.focusedPieceId = pieceId;
-            this.scene?.scrollToPiece(pieceId, false);
-            this.renderChrome();
-          });
-        });
-      }
+    for (let i = 0; i < this.dotButtons.length; i++) {
+      const dotEntry = this.orderedPieces[i]!;
+      const acc = getPieceAccessState(this.ctx.manifest, save, dotEntry.id, this.unlockedIds);
+      this.dotButtons[i]!.classList.toggle('done', acc === 'completed');
     }
+  }
 
-    const entry: ManifestPieceEntry | undefined =
-      ordered.find((p) => p.id === this.focusedPieceId) ?? ordered[0];
+  /** Lightweight in-place update invoked on every carousel focus change during swipe or hold-glide. */
+  private syncFocusCard(): void {
+    if (!this.root) return;
+    const save = this.ctx.store.getState();
+    const lang = resolveLanguage(save.settings.language);
+    const entry =
+      this.orderedPieces.find((p) => p.id === this.focusedPieceId) ?? this.orderedPieces[0];
     if (!entry) return;
 
-    const focusIdx = ordered.findIndex((p) => p.id === entry.id);
+    const focusIdx = this.orderedPieces.findIndex((p) => p.id === entry.id);
+
+    for (let i = 0; i < this.dotButtons.length; i++) {
+      this.dotButtons[i]!.classList.toggle('active', i === focusIdx);
+    }
+
     const prevBtn = this.root.querySelector<HTMLButtonElement>('#btn-rooftop-prev');
     const nextBtn = this.root.querySelector<HTMLButtonElement>('#btn-rooftop-next');
     if (prevBtn) {
@@ -504,14 +546,14 @@ export class HomeScreen implements ScreenView {
       if (atStart && this.activeHoldDir === -1) this.cancelHoldGlide();
     }
     if (nextBtn) {
-      const atEnd = focusIdx >= ordered.length - 1;
+      const atEnd = focusIdx >= this.orderedPieces.length - 1;
       nextBtn.disabled = atEnd;
       nextBtn.classList.toggle('edge-hidden', atEnd);
       nextBtn.setAttribute('aria-label', t(lang, 'rooftopNextAria'));
       if (atEnd && this.activeHoldDir === 1) this.cancelHoldGlide();
     }
 
-    const access = getPieceAccessState(this.ctx.manifest, save, entry.id, unlocked);
+    const access = getPieceAccessState(this.ctx.manifest, save, entry.id, this.unlockedIds);
     const loadedPiece = this.ctx.loader.getCachedPiece(entry.id);
     const meta = getDisplayMetadata(
       this.ctx.manifest,
@@ -543,29 +585,21 @@ export class HomeScreen implements ScreenView {
           ? 'primary-btn accent'
           : 'primary-btn';
 
-    const card = this.root.querySelector('#home-card');
-    if (card) {
-      card.innerHTML = `
-        <img class="home-card-pin" src="./art/props/clothespin.png" alt="" aria-hidden="true" />
-        <div class="home-card-head">
-          <h2 class="home-card-title">${escapeHtml(meta.title)}</h2>
-          <span class="home-order">#${entry.orderIndex} / ${this.ctx.manifest.totalPieces}</span>
-        </div>
-        <p class="home-card-subtitle">${escapeHtml(meta.subtitle)}</p>
-        ${
-          access !== 'locked'
-            ? `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`
-            : ''
-        }
-        <button class="${ctaClass}" id="btn-home-cta" ${access === 'locked' ? 'disabled' : ''}>
-          ${escapeHtml(ctaLabel)}
-        </button>
-      `;
-
-      card.querySelector('#btn-home-cta')?.addEventListener('click', () => {
-        this.ctx.audio.unlock();
-        this.openFocusedPiece(entry.id);
-      });
+    if (this.cardTitleEl) this.cardTitleEl.textContent = meta.title;
+    if (this.cardOrderEl) {
+      this.cardOrderEl.textContent = `#${entry.orderIndex} / ${this.ctx.manifest.totalPieces}`;
+    }
+    if (this.cardSubEl) this.cardSubEl.textContent = meta.subtitle;
+    if (this.cardProgressTrackEl) {
+      this.cardProgressTrackEl.hidden = access === 'locked';
+    }
+    if (this.cardProgressFillEl) {
+      this.cardProgressFillEl.style.width = `${pct}%`;
+    }
+    if (this.cardCtaBtn) {
+      this.cardCtaBtn.className = ctaClass;
+      this.cardCtaBtn.disabled = access === 'locked';
+      this.cardCtaBtn.textContent = ctaLabel;
     }
   }
 }

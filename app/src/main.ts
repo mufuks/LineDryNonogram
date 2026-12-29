@@ -27,10 +27,17 @@ import { createPlatformStorageAdapter } from './platform/storage';
 import { GameStore } from './state/gameStore';
 import { loadSaveState } from './state/persistence';
 import { HomeScreen } from './ui/homeScreen';
+import { escapeHtml } from './ui/html';
 import { createOverlayController } from './ui/overlays';
 import { PieceScreen } from './ui/pieceScreen';
 import { AppRouter, type AppContext } from './ui/router';
 import { SolveScreen } from './ui/solveScreen';
+
+const DEFAULT_ROOFTOP_TRACK_URL = './audio/Terrace_at_Noon.mp3';
+const AUDIO_TRACKS = {
+  calm: { rooftopUrl: './audio/Terrace_at_Noon.mp3' },
+  lively: { rooftopUrl: './audio/Paper_Planes_at_Dawn.mp3' },
+} as const;
 
 function registerWebOnlyServiceWorker(): void {
   if (!import.meta.env.PROD) return;
@@ -58,7 +65,7 @@ async function bootstrap(): Promise<void> {
   frame.className = 'app-frame';
 
   const screenHost = document.createElement('div');
-  screenHost.style.cssText = 'flex:1 1 auto;min-height:0;display:flex;flex-direction:column;';
+  screenHost.className = 'screen-host';
 
   const overlayRoot = document.createElement('div');
   frame.appendChild(screenHost);
@@ -67,7 +74,7 @@ async function bootstrap(): Promise<void> {
   mountRoot.appendChild(frame);
 
   const initialLang = detectDeviceLanguage();
-  screenHost.innerHTML = `<div class="loading-state">${t(initialLang, 'appName')}…</div>`;
+  screenHost.innerHTML = `<div class="loading-state">${escapeHtml(t(initialLang, 'appName'))}…</div>`;
 
   try {
     const loader = new PortfolioLoader(window.fetch.bind(window), './portfolio');
@@ -85,12 +92,9 @@ async function bootstrap(): Promise<void> {
       musicEnabled: initialSave.settings.musicEnabled,
       musicMood: initialSave.settings.musicMood,
       musicBackend: new AudioFileMusicBackend({
-        rooftopUrl: './audio/Terrace_at_Noon.mp3',
+        rooftopUrl: DEFAULT_ROOFTOP_TRACK_URL,
         initialMood: initialSave.settings.musicMood,
-        tracks: {
-          calm: { rooftopUrl: './audio/Terrace_at_Noon.mp3' },
-          lively: { rooftopUrl: './audio/Paper_Planes_at_Dawn.mp3' },
-        },
+        tracks: AUDIO_TRACKS,
         fallbackBackend: new GenerativeMusicBackend(),
       }),
     });
@@ -104,12 +108,19 @@ async function bootstrap(): Promise<void> {
     const haptics = createHapticsService(initialSave.settings.hapticsEnabled);
     const ads = createRewardedAdService();
 
-    // Sync HTML lang attribute with active resolved language setting
+    // Reactively sync HTML lang, audio settings, and haptics from the store
     let activeResolvedLang = resolveLanguage(initialSave.settings.language);
     document.documentElement.lang = activeResolvedLang;
     store.subscribe((state) => {
       activeResolvedLang = resolveLanguage(state.settings.language);
       document.documentElement.lang = activeResolvedLang;
+      audio.syncSettings({
+        soundEnabled: state.settings.soundEnabled,
+        breezeEnabled: state.settings.breezeEnabled,
+        musicEnabled: state.settings.musicEnabled,
+        musicMood: state.settings.musicMood,
+      });
+      haptics.setEnabled(state.settings.hapticsEnabled);
     });
 
     const router = new AppRouter(screenHost, (route, ctx) => {
@@ -131,6 +142,7 @@ async function bootstrap(): Promise<void> {
       haptics,
       ads,
       overlayRoot,
+      session: { seasonBannerDismissed: false },
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),
@@ -168,7 +180,7 @@ async function bootstrap(): Promise<void> {
     });
   } catch (err) {
     console.error('Line Dry bootstrap failed:', err);
-    screenHost.innerHTML = `<div class="loading-state">${t(initialLang, 'loadingError')}</div>`;
+    screenHost.innerHTML = `<div class="loading-state">${escapeHtml(t(initialLang, 'loadingError'))}</div>`;
   } finally {
     void hideNativeSplash();
   }

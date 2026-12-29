@@ -1,5 +1,5 @@
 import { deserializeGrid, MAX_FREE_TILE_HINTS, MAX_TILE_MISTAKES } from '../engine/nonogram';
-import type { PieceData } from '../types/portfolio';
+import { isSupportedLanguage, type PieceData } from '../types/portfolio';
 import type {
   LanguagePreference,
   MusicMood,
@@ -166,10 +166,7 @@ function sanitizeSettings(raw: unknown, fallbackLang?: LanguagePreference): User
   if (!isPlainObject(raw)) return defaults;
   const obj = raw;
   const language: LanguagePreference =
-    obj.language === 'auto' ||
-    obj.language === 'tr' ||
-    obj.language === 'en' ||
-    obj.language === 'de'
+    obj.language === 'auto' || isSupportedLanguage(obj.language)
       ? obj.language
       : defaults.language;
 

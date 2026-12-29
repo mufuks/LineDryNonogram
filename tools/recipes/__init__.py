@@ -34,5 +34,5 @@ def load_season_01_specs() -> list[PieceSpec]:
 
 
 def load_balcony_secret_specs() -> list[PieceSpec]:
-    """Return all 9 standalone 12x12 Balcony Secret keepsake specs sorted by order_index (1..9)."""
+    """Return all 9 standalone 15x15 Balcony Secret keepsake specs sorted by order_index (1..9)."""
     return sorted(build_balcony_secrets(), key=lambda s: s.order_index)

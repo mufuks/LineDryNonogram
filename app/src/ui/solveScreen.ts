@@ -533,7 +533,6 @@ export class SolveScreen implements ScreenView {
     const btn = this.root?.querySelector<HTMLButtonElement>('#btn-solve-hint');
     if (!btn) return;
     const freeLeft = Math.max(0, MAX_FREE_TILE_HINTS - this.freeHintsUsed);
-    btn.classList.toggle('hint-needs-ad', freeLeft === 0 && this.ctx.ads.isAvailable());
     btn.classList.toggle('hint-exhausted', freeLeft === 0 && !this.ctx.ads.isAvailable());
     const badge = btn.querySelector('#solve-hint-badge');
     if (badge) {
@@ -1058,7 +1057,7 @@ export class SolveScreen implements ScreenView {
           <p class="screen-sub">${escapeHtml(tileSub)}</p>
         </div>
         <div class="topbar-right">
-          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''} ${this.freeHintsUsed >= MAX_FREE_TILE_HINTS ? (this.ctx.ads.isAvailable() ? 'hint-needs-ad' : 'hint-exhausted') : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
+          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''} ${this.freeHintsUsed >= MAX_FREE_TILE_HINTS && !this.ctx.ads.isAvailable() ? 'hint-exhausted' : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
             <img class="ui-icon" src="./art/icons/icon-hint.png" alt="" aria-hidden="true" />
             <span>${escapeHtml(t(lang, 'btnHint'))}</span>
             ${this.buildHintBadgeHtml()}
@@ -1110,7 +1109,7 @@ export class SolveScreen implements ScreenView {
               <img class="ui-icon-lg" src="./art/icons/icon-fill.png" alt="" aria-hidden="true" />
               <span>${escapeHtml(t(lang, 'btnFill'))}</span>
             </button>
-            <button class="tool-switch-btn ${this.tool === 'cross' ? 'active' : ''}" id="btn-tool-cross">
+            <button class="tool-switch-btn cross-tool ${this.tool === 'cross' ? 'active' : ''}" id="btn-tool-cross">
               <img class="ui-icon-lg" src="./art/icons/icon-cross.png" alt="" aria-hidden="true" />
               <span>${escapeHtml(t(lang, 'btnCross'))}</span>
             </button>

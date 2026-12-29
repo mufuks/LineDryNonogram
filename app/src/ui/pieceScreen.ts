@@ -84,8 +84,17 @@ export class PieceScreen implements ScreenView {
     this.stopTimelapse();
     this.activeStoryIdx = null;
     this.selectedSolvedTile = null;
-    this.timelapseCount = 0;
 
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      this.syncView();
+      return;
+    }
+
+    this.timelapseCount = 0;
     const total = this.piece.tiles.length;
     this.timelapseTimer = setInterval(() => {
       if (!this.mounted || !this.piece || this.timelapseCount === null) {
@@ -231,13 +240,11 @@ export class PieceScreen implements ScreenView {
         ? pickNextUnsolvedTile(this.piece, rec)
         : null;
 
+    const wellEl = this.root.querySelector<HTMLElement>('.textile-well');
+    const wellInnerW = wellEl ? Math.max(240, wellEl.clientWidth - 28) : 340;
     const fitScale = isMemory
       ? 20
-      : this.piece.dimensions.width >= 60
-        ? 5
-        : this.piece.dimensions.width >= 50
-          ? 6
-          : 7;
+      : Math.max(4, Math.min(7, Math.floor(wellInnerW / Math.max(1, this.piece.dimensions.width))));
     const baseScale = isMemory ? fitScale : this.zoomed ? Math.round(fitScale * 1.65) : fitScale;
 
     renderTextileCanvas(canvas, this.piece, this.ctx.palette, {
@@ -293,7 +300,7 @@ export class PieceScreen implements ScreenView {
 
     const zoomBtn = this.root.querySelector<HTMLButtonElement>('#btn-piece-zoom');
     if (zoomBtn) {
-      zoomBtn.textContent = this.zoomed ? '1×' : lang === 'de' ? '1,6×' : '1.6×';
+      zoomBtn.textContent = this.zoomed ? '1×' : t(lang, 'zoomInBadge');
       zoomBtn.setAttribute('aria-label', this.zoomed ? t(lang, 'btnZoomOut') : t(lang, 'btnZoomIn'));
     }
 

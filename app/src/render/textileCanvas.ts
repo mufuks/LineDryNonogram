@@ -25,6 +25,43 @@ function getColorHex(palette: PaletteData, code: string, transparentCutout: bool
   return palette.colors[code]?.hex ?? palette.monochromeSurface.filled;
 }
 
+function drawColorTilePixels(
+  ctx: CanvasRenderingContext2D,
+  colorGrid: readonly string[],
+  palette: PaletteData,
+  srcX0: number,
+  srcY0: number,
+  dstPxX: number,
+  dstPxY: number,
+  tileSize: number,
+  scale: number,
+  opts: { transparentCutout: boolean; woolGrain?: boolean },
+): void {
+  const grainBand = opts.woolGrain && scale >= 6 ? Math.max(1, Math.floor(scale * 0.2)) : 0;
+  for (let r = 0; r < tileSize; r++) {
+    const rowStr = colorGrid[srcY0 + r] ?? '';
+    for (let c = 0; c < tileSize; c++) {
+      const ch = rowStr[srcX0 + c] ?? 'X';
+      const hex = getColorHex(palette, ch, opts.transparentCutout);
+      if (hex === null) continue;
+      const cellX = dstPxX + c * scale;
+      const cellY = dstPxY + r * scale;
+      ctx.fillStyle = hex;
+      ctx.fillRect(cellX, cellY, scale, scale);
+
+      if (grainBand > 0) {
+        const warp = (r + c) % 2 === 0;
+        ctx.fillStyle = warp ? 'rgba(255, 250, 240, 0.13)' : 'rgba(255, 250, 240, 0.06)';
+        ctx.fillRect(cellX, cellY, scale, grainBand);
+        ctx.fillStyle = warp ? 'rgba(36, 26, 20, 0.09)' : 'rgba(36, 26, 20, 0.15)';
+        ctx.fillRect(cellX, cellY + scale - grainBand, scale, grainBand);
+        ctx.fillStyle = 'rgba(36, 26, 20, 0.08)';
+        ctx.fillRect(cellX + scale - 1, cellY, 1, scale);
+      }
+    }
+  }
+}
+
 function drawRawClothTile(
   ctx: CanvasRenderingContext2D,
   px: number,
@@ -83,16 +120,9 @@ export function renderTextileCanvas(
     const tilePx = tileSize * scale;
 
     if (isSolved) {
-      for (let r = 0; r < tileSize; r++) {
-        const rowStr = piece.colorGrid[y0 + r] ?? '';
-        for (let c = 0; c < tileSize; c++) {
-          const ch = rowStr[x0 + c] ?? 'X';
-          const hex = getColorHex(palette, ch, Boolean(options.transparentCutout));
-          if (hex === null) continue;
-          ctx.fillStyle = hex;
-          ctx.fillRect((x0 + c) * scale, (y0 + r) * scale, scale, scale);
-        }
-      }
+      drawColorTilePixels(ctx, piece.colorGrid, palette, x0, y0, px, py, tileSize, scale, {
+        transparentCutout: Boolean(options.transparentCutout),
+      });
     } else {
       // Unsolved tile: warm raw unbleached cloth with subtle woven weave grain
       drawRawClothTile(ctx, px, py, tilePx, scale);
@@ -218,17 +248,18 @@ export function renderTileColorCanvas(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, size, size);
 
-  const x0 = tile.tx * tileSize;
-  const y0 = tile.ty * tileSize;
-  for (let r = 0; r < tileSize; r++) {
-    const rowStr = piece.colorGrid[y0 + r] ?? '';
-    for (let c = 0; c < tileSize; c++) {
-      const ch = rowStr[x0 + c] ?? 'X';
-      const hex = getColorHex(palette, ch, false) ?? palette.monochromeSurface.cutout;
-      ctx.fillStyle = hex;
-      ctx.fillRect(c * s, r * s, s, s);
-    }
-  }
+  drawColorTilePixels(
+    ctx,
+    piece.colorGrid,
+    palette,
+    tile.tx * tileSize,
+    tile.ty * tileSize,
+    0,
+    0,
+    tileSize,
+    s,
+    { transparentCutout: false },
+  );
 }
 
 export function renderStoryCropCanvas(
@@ -282,35 +313,18 @@ export function renderStoryCropCanvas(
       const tilePx = tileSize * scale;
 
       if (allowedSet.has(tileIdx)) {
-        const x0 = tx * tileSize;
-        const y0 = ty * tileSize;
-        for (let r = 0; r < tileSize; r++) {
-          const rowStr = piece.colorGrid[y0 + r] ?? '';
-          for (let c = 0; c < tileSize; c++) {
-            const ch = rowStr[x0 + c] ?? 'X';
-            const hex = getColorHex(palette, ch, false) ?? palette.monochromeSurface.cutout;
-            const cellX = localPxX + c * scale;
-            const cellY = localPxY + r * scale;
-            ctx.fillStyle = hex;
-            ctx.fillRect(cellX, cellY, scale, scale);
-
-            // Tactile woven wool yarn grain on zoomed story discovery previews
-            if (scale >= 6) {
-              const warp = (r + c) % 2 === 0;
-              ctx.fillStyle = warp ? 'rgba(255, 250, 240, 0.13)' : 'rgba(255, 250, 240, 0.06)';
-              ctx.fillRect(cellX, cellY, scale, Math.max(1, Math.floor(scale * 0.2)));
-              ctx.fillStyle = warp ? 'rgba(36, 26, 20, 0.09)' : 'rgba(36, 26, 20, 0.15)';
-              ctx.fillRect(
-                cellX,
-                cellY + scale - Math.max(1, Math.floor(scale * 0.2)),
-                scale,
-                Math.max(1, Math.floor(scale * 0.2)),
-              );
-              ctx.fillStyle = 'rgba(36, 26, 20, 0.08)';
-              ctx.fillRect(cellX + scale - 1, cellY, 1, scale);
-            }
-          }
-        }
+        drawColorTilePixels(
+          ctx,
+          piece.colorGrid,
+          palette,
+          tx * tileSize,
+          ty * tileSize,
+          localPxX,
+          localPxY,
+          tileSize,
+          scale,
+          { transparentCutout: false, woolGrain: true },
+        );
       } else {
         drawRawClothTile(ctx, localPxX, localPxY, tilePx, scale);
       }

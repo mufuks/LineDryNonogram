@@ -1,10 +1,11 @@
-export type Language = 'en' | 'tr' | 'de';
+export const SUPPORTED_LANGUAGES = ['en', 'tr', 'de'] as const;
+export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-export interface BilingualText {
-  en: string;
-  tr: string;
-  de: string;
+export function isSupportedLanguage(value: unknown): value is Language {
+  return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
 }
+
+export type LocalizedText = Record<Language, string>;
 
 export interface PaletteColor {
   name: string;
@@ -22,7 +23,7 @@ export interface MonochromeSurface {
 export interface PaletteData {
   schemaVersion: string;
   id: string;
-  name: BilingualText;
+  name: LocalizedText;
   colors: Record<string, PaletteColor>;
   monochromeSurface: MonochromeSurface;
 }
@@ -53,8 +54,8 @@ export interface ManifestPieceEntry {
   slotPosition?: number;
   kind: PieceKind;
   category: PieceCategory;
-  title: BilingualText;
-  subtitle: BilingualText;
+  title: LocalizedText;
+  subtitle: LocalizedText;
   dimensions: Dimensions;
   tileCount: number;
   storyTileCount: number;
@@ -76,8 +77,8 @@ export interface ManifestData {
 }
 
 export interface StoryDetail {
-  label: BilingualText;
-  description: BilingualText;
+  label: LocalizedText;
+  description: LocalizedText;
   tiles: number[];
 }
 
@@ -100,9 +101,9 @@ export interface PieceData {
   slotPosition?: number;
   kind: PieceKind;
   category: PieceCategory;
-  title: BilingualText;
-  subtitle: BilingualText;
-  hemTicket: BilingualText;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  hemTicket: LocalizedText;
   storyDetails: StoryDetail[];
   dimensions: Dimensions;
   colorGrid: string[];

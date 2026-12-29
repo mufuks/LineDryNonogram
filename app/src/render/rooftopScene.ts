@@ -6,6 +6,7 @@ import {
 } from '../engine/progression';
 import type { ManifestData, ManifestPieceEntry, PaletteData, PieceData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
+import { lerpHex } from './colorUtils';
 import {
   buildPoleSlots,
   DEFAULT_ROOFTOP_THEME,
@@ -43,15 +44,6 @@ const SUNLIT_MOTES = [
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
-}
-
-function lerpHex(hexA: string, hexB: string, t: number): string {
-  const a = Number.parseInt(hexA.slice(1), 16);
-  const b = Number.parseInt(hexB.slice(1), 16);
-  const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
-  const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
-  const bl = Math.round(lerp(a & 255, b & 255, t));
-  return `rgb(${r}, ${g}, ${bl})`;
 }
 
 export interface SecretHitRect {

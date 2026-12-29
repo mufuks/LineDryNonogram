@@ -27,6 +27,10 @@ export interface ScreenView {
   unmount(): void;
 }
 
+export interface AppSessionState {
+  seasonBannerDismissed: boolean;
+}
+
 export interface AppContext {
   loader: PortfolioLoader;
   palette: PaletteData;
@@ -36,6 +40,7 @@ export interface AppContext {
   haptics: HapticsService;
   ads: RewardedAdService;
   overlayRoot: HTMLElement;
+  session: AppSessionState;
   navigate(route: RouteState): void;
   goBack(): boolean;
   hasActiveOverlay(): boolean;

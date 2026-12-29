@@ -19,6 +19,9 @@ C:\MUFUKS\Code\LineDryNonogram\
 ├── docs/
 │   ├── walkthrough_master.md                                             # This master reference
 │   ├── mobile_packaging.md                                               # Android (.aab) & iOS (.ipa) Capacitor packaging guide
+│   ├── reviews/
+│   │   ├── phase02_cleancode_overcode_review.md
+│   │   └── v040_clean_code_solid_review.md                               # 34/34 Clean Code & SOLID audit register (all Resolved)
 │   └── superpowers/
 │       ├── specs/
 │       │   ├── 2026-12-28-line-dry-portfolio-design.md
@@ -29,12 +32,14 @@ C:\MUFUKS\Code\LineDryNonogram\
 │           ├── 2026-12-28-season-01-pixel-art-overhaul-and-expansion.md
 │           └── 2026-12-28-line-dry-phase-02-mobile-game.md
 ├── tools/
-│   ├── palette.py                                                        # Canonical 20-code Classic Wool palette
-│   ├── grid_utils.py                                                     # Drawing, shadow, 8-fold symmetry, sunbeam, empty-line tightener, clues, SHA-256
-│   ├── solver.py                                                         # Exact 10x10 bitmask line-logic solver & 6-gate validator
-│   ├── build_portfolio.py                                                # Verification CLI (--verify) & dual exporter
+│   ├── palette.py                                                        # Canonical 20-code Classic Wool palette + TEXTURE_TONE_CODES
+│   ├── models.py                                                         # PieceSpec, SUPPORTED_LANGUAGES & stdlib TypedDicts (0 # type: ignore)
+│   ├── grid_utils.py                                                     # Drawing, shadow, 8-fold symmetry, sunbeam, (x, y) masks, clues, SHA-256
+│   ├── solver.py                                                         # Exact N×N bitmask line-logic solver & 6-gate validator
+│   ├── tile_tightener.py                                                 # Acyclic giant empty-line tightener
+│   ├── build_portfolio.py                                                # Parameterized CompilationPolicy verifier (--verify) & dual exporter
 │   ├── recipes/
-│   │   ├── __init__.py                                                   # Ordered Season 1 loader (orderIndex 1..28, 2 memories -> 1 giant)
+│   │   ├── __init__.py                                                   # Ordered Season 1 + 9 Balcony Secrets loader (orderIndex 1..28 + secret-01..09)
 │   │   ├── runner_01.py                                                  # 40x60 Crimson-Wine Hallway Runner (24 tiles)
 │   │   ├── cat_rug_02.py                                                 # 50x70 Afternoon Cat Carpet + Wooden Parlor Floor (35 tiles)
 │   │   ├── lace_03.py                                                    # 50x50 8-Fold Parlor Lace Cover (25 tiles)
@@ -44,7 +49,8 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   │   ├── quilt_05.py                                                   # 60x60 Grand Patchwork Quilt (36 tiles)
 │   │   ├── caput_kilim_09.py                                             # 40x70 Balcony Rag Kilim + Karo Cini Mosaic Floor (28 tiles)
 │   │   ├── family_carpet_06.py                                           # 50x70 Upstairs Parlor Carpet — Finale (35 tiles)
-│   │   └── memories.py                                                   # Nineteen 10x10 standalone figured memories (mem-01..19)
+│   │   ├── memories.py                                                   # Nineteen 10x10 standalone figured memories (mem-01..19)
+│   │   └── secrets.py                                                    # Nine 15x15 balcony parapet secrets (secret-01..09)
 │   └── tests/
 │       ├── test_palette_and_grid.py
 │       ├── test_solver.py
@@ -65,17 +71,18 @@ C:\MUFUKS\Code\LineDryNonogram\
     ├── android/                                                          # Capacitor 7 Android project (com.mufuks.linedry, portrait lock, signing)
     ├── index.html / public/manifest.webmanifest / public/icons/* / public/art/*  # Ghibli gouache rooftop, workbench & 6 UI icons (~513 KB)
     └── src/
-        ├── main.ts                                                       # Bootstrap, offline Fraunces+Nunito fonts, lifecycle & web-only SW
-        ├── types/ (portfolio.ts, save.ts)                                # Strict TS contracts mirroring Phase 1 JSON & SaveStateV1
-        ├── data/portfolioLoader.ts                                       # Cached offline JSON loader
-        ├── engine/ (nonogram.ts, progression.ts)                         # Pure 10x10 rules, Soft-Touch/Pure, spoiler-free progression
-        ├── state/ (persistence.ts, gameStore.ts)                         # Preferences/localStorage adapter & checksum reconciliation
-        ├── i18n/strings.ts                                               # Complete EN + TR localization & locale detection
-        ├── audio/ (audioEngine.ts, proceduralAudio.ts)                   # Zero-asset Web Audio foley & toggleable rooftop breeze
-        ├── platform/ (haptics.ts, lifecycle.ts)                          # Capacitor Haptics, StatusBar, SplashScreen, Android Back
-        ├── render/ (textileCanvas.ts, rinseEffect.ts, rooftopScene.ts)   # Pixel textile, diagonal rinse wave, swaying rooftop line
-        ├── ui/ (router.ts, overlays.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/*)
-        └── tests/                                                        # 6 Vitest suites (31 tests, incl. 276-tile Phase 1 contract & R8 config check)
+        ├── main.ts                                                       # Bootstrap, offline Fraunces+Nunito fonts, reactive store sync, lifecycle & web-only SW
+        ├── vite-env.d.ts                                                 # Ambient Vite env, __APP_VERSION__ & LineDryNative declarations
+        ├── types/ (portfolio.ts, save.ts)                                # Strict TS contracts (SUPPORTED_LANGUAGES, LocalizedText, PieceCategory, SaveStateV1)
+        ├── data/portfolioLoader.ts                                       # Normalized, cached offline JSON loader
+        ├── engine/ (nonogram.ts, progression.ts, drafts.ts)              # Pure N×N rules (PuzzleGrid/TargetBits), spoiler-free progression (zero state/i18n/platform imports)
+        ├── state/ (persistence.ts, gameStore.ts)                         # Pure sanitization, GameStore & checksum reconciliation (zero @capacitor/* imports)
+        ├── i18n/strings.ts                                               # Trilingual EN + TR + DE (satisfies-checked) & native locale detection
+        ├── audio/ (audioEngine.ts, proceduralAudio.ts, musicEngine.ts, audioUtils.ts, generativeMusicBackend.ts, audioFileMusicBackend.ts)
+        ├── platform/ (storage.ts, haptics.ts, lifecycle.ts, rewardedAds.ts) # Capacitor Preferences/Haptics/StatusBar/Splash/AdMob behind injectable seams
+        ├── render/ (colorUtils.ts, textileCanvas.ts, rinseEffect.ts, rooftopAssets.ts, rooftopCarouselPhysics.ts, rooftopScene.ts)
+        ├── ui/ (router.ts, navigation.ts, overlays.ts, pieceDisplay.ts, solveLayout.ts, boardPointerController.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/{tokens,app,base,home,piece-solve,overlays}.css)
+        └── tests/                                                        # 9 Vitest suites (61 tests, incl. 276-tile + 9-secret contract, platform services, Wave 2/3 modules & R8 config)
 ```
 
 ---
@@ -114,7 +121,7 @@ python tools/build_portfolio.py --verify
 # Build and export portfolio/*.json + viewer/portfolio-bundle.js
 python tools/build_portfolio.py
 
-# Run complete unit & end-to-end test suite (33 tests)
+# Run complete unit & end-to-end test suite (34 tests)
 python -m unittest discover -s tools/tests -v
 ```
 
@@ -155,7 +162,7 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
 ```powershell
 Set-Location C:\MUFUKS\Code\LineDryNonogram\app
 
-# Run all 6 Vitest unit & 276-tile + 9-secret contract test suites (49 tests)
+# Run all 9 Vitest unit & 276-tile + 9-secret contract test suites (61 tests)
 npm test
 
 # Strict TypeScript check + production build (dist/portfolio + dist/sw.js)

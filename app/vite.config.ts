@@ -9,6 +9,20 @@ const APP_PKG = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json
   version: string;
 };
 
+const CONTENT_TYPE_BY_EXT: Record<string, string> = {
+  '.json': 'application/json; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+};
+
+interface BuildManifestShape {
+  totalPieces: number;
+  paletteFile: string;
+  pieces: Array<{ id: string; file: string; checksum: string }>;
+  secrets?: Array<{ id: string; file: string; checksum: string }>;
+}
+
 function listFilesRecursive(dir: string, baseDir: string = dir): string[] {
   const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -23,17 +37,37 @@ function listFilesRecursive(dir: string, baseDir: string = dir): string[] {
   return results.sort();
 }
 
-function portfolioAndOfflineSwPlugin(): Plugin {
+function loadRequiredPortfolioFiles(): string[] {
+  const manifestPath = path.join(PORTFOLIO_SRC_DIR, 'manifest.json');
+  const palettePath = path.join(PORTFOLIO_SRC_DIR, 'palette.json');
+  if (!fs.existsSync(manifestPath) || !fs.existsSync(palettePath)) {
+    throw new Error(`Missing Phase 1 portfolio files in ${PORTFOLIO_SRC_DIR}`);
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as BuildManifestShape;
+  if (!Array.isArray(manifest.pieces) || manifest.pieces.length !== manifest.totalPieces) {
+    throw new Error(
+      `Portfolio manifest mismatch: expected ${manifest.totalPieces} pieces, found ${manifest.pieces?.length ?? 0}`,
+    );
+  }
+
+  return [
+    'manifest.json',
+    manifest.paletteFile,
+    ...manifest.pieces.map((p) => p.file),
+    ...(manifest.secrets ?? []).map((s) => s.file),
+  ];
+}
+
+function portfolioAssetsPlugin(): Plugin {
   let outDir = path.resolve(__dirname, 'dist');
   let isProdBuild = false;
-  let isCapacitorMode = false;
 
   return {
-    name: 'line-dry-portfolio-and-sw',
+    name: 'line-dry-portfolio-assets',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
       isProdBuild = config.command === 'build' && !process.env.VITEST;
-      isCapacitorMode = config.mode === 'capacitor';
     },
     configureServer(server) {
       server.middlewares.use('/portfolio', (req, res, next) => {
@@ -63,7 +97,9 @@ function portfolioAndOfflineSwPlugin(): Plugin {
           next();
           return;
         }
-        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        const ext = path.extname(target).toLowerCase();
+        const contentType = CONTENT_TYPE_BY_EXT[ext] ?? 'application/octet-stream';
+        res.setHeader('Content-Type', contentType);
         res.setHeader('Cache-Control', 'no-cache');
         fs.createReadStream(target).pipe(res);
       });
@@ -71,34 +107,11 @@ function portfolioAndOfflineSwPlugin(): Plugin {
     closeBundle() {
       if (!isProdBuild) return;
 
-      const manifestPath = path.join(PORTFOLIO_SRC_DIR, 'manifest.json');
-      const palettePath = path.join(PORTFOLIO_SRC_DIR, 'palette.json');
-      if (!fs.existsSync(manifestPath) || !fs.existsSync(palettePath)) {
-        throw new Error(`Missing Phase 1 portfolio files in ${PORTFOLIO_SRC_DIR}`);
-      }
-
-      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as {
-        totalPieces: number;
-        paletteFile: string;
-        pieces: Array<{ id: string; file: string; checksum: string }>;
-        secrets?: Array<{ id: string; file: string; checksum: string }>;
-      };
-
-      if (!Array.isArray(manifest.pieces) || manifest.pieces.length !== manifest.totalPieces) {
-        throw new Error(
-          `Portfolio manifest mismatch: expected ${manifest.totalPieces} pieces, found ${manifest.pieces?.length ?? 0}`,
-        );
-      }
-
+      const requiredFiles = loadRequiredPortfolioFiles();
       const destPortfolio = path.join(outDir, 'portfolio');
+      fs.rmSync(destPortfolio, { recursive: true, force: true });
       fs.mkdirSync(destPortfolio, { recursive: true });
 
-      const requiredFiles = [
-        'manifest.json',
-        manifest.paletteFile,
-        ...manifest.pieces.map((p) => p.file),
-        ...(manifest.secrets ?? []).map((s) => s.file),
-      ];
       for (const rel of requiredFiles) {
         const srcFile = path.join(PORTFOLIO_SRC_DIR, rel);
         if (!fs.existsSync(srcFile)) {
@@ -108,11 +121,26 @@ function portfolioAndOfflineSwPlugin(): Plugin {
         fs.mkdirSync(path.dirname(destFile), { recursive: true });
         fs.copyFileSync(srcFile, destFile);
       }
+    },
+  };
+}
 
-      // Skip Service Worker generation in Capacitor native builds (--mode capacitor)
-      if (isCapacitorMode) return;
+function offlineSwPlugin(): Plugin {
+  let outDir = path.resolve(__dirname, 'dist');
+  let isProdBuild = false;
+  let isCapacitorMode = false;
 
-      // Emit deterministic precache Service Worker AFTER portfolio copy completes
+  return {
+    name: 'line-dry-offline-sw',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+      isProdBuild = config.command === 'build' && !process.env.VITEST;
+      isCapacitorMode = config.mode === 'capacitor';
+    },
+    closeBundle() {
+      if (!isProdBuild || isCapacitorMode) return;
+
+      const requiredFiles = loadRequiredPortfolioFiles();
       const allFiles = listFilesRecursive(outDir).filter((rel) => rel !== 'sw.js');
       const copiedPortfolioFiles = allFiles.filter((rel) => rel.startsWith('portfolio/'));
       if (copiedPortfolioFiles.length < requiredFiles.length) {
@@ -181,7 +209,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(APP_PKG.version),
   },
-  plugins: [portfolioAndOfflineSwPlugin()],
+  plugins: [portfolioAssetsPlugin(), offlineSwPlugin()],
   server: {
     port: 5173,
     host: true,

@@ -232,10 +232,51 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
   if (!overlay) return;
   const { backdrop, close } = overlay;
   let confirmReset = false;
+  let renderedLang: Language | null = null;
 
-  const render = () => {
+  const syncControlsInPlace = () => {
     const settings = ctx.store.getState().settings;
     const lang = resolveLanguage(settings.language);
+    if (renderedLang !== lang) {
+      renderFull();
+      return;
+    }
+
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.lang === settings.language);
+    });
+    const autoHint = backdrop.querySelector<HTMLElement>('#setting-lang-auto-hint');
+    if (autoHint) {
+      autoHint.hidden = settings.language !== 'auto';
+    }
+
+    const activeMusic = !settings.musicEnabled ? 'off' : settings.musicMood;
+    backdrop.querySelectorAll<HTMLButtonElement>('[data-music-choice]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.musicChoice === activeMusic);
+    });
+
+    const syncToggle = (id: string, on: boolean) => {
+      const btn = backdrop.querySelector<HTMLButtonElement>(id);
+      if (!btn) return;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', String(on));
+    };
+    syncToggle('#toggle-sound', settings.soundEnabled);
+    syncToggle('#toggle-breeze', settings.breezeEnabled);
+    syncToggle('#toggle-haptics', settings.hapticsEnabled);
+    syncToggle('#toggle-autocross', settings.autoCross);
+
+    const resetArmBtn = backdrop.querySelector<HTMLButtonElement>('#btn-reset-arm');
+    const resetConfirmGroup = backdrop.querySelector<HTMLElement>('#reset-confirm-group');
+    if (resetArmBtn) resetArmBtn.hidden = confirmReset;
+    if (resetConfirmGroup) resetConfirmGroup.hidden = !confirmReset;
+  };
+
+  const renderFull = () => {
+    const settings = ctx.store.getState().settings;
+    const lang = resolveLanguage(settings.language);
+    const season = ctx.manifest.season;
+    renderedLang = lang;
 
     backdrop.innerHTML = `
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'settingsTitle'))}">
@@ -249,11 +290,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
         <div class="setting-row">
           <div class="setting-info">
             <p class="setting-label">${escapeHtml(t(lang, 'settingLanguage'))}</p>
-            ${
-              settings.language === 'auto'
-                ? `<p class="setting-hint">${escapeHtml(t(lang, 'settingLanguageAutoHint'))}</p>`
-                : ''
-            }
+            <p class="setting-hint" id="setting-lang-auto-hint" ${settings.language === 'auto' ? '' : 'hidden'}>${escapeHtml(t(lang, 'settingLanguageAutoHint'))}</p>
           </div>
           <div class="seg-pill" role="group">
             <button data-lang="auto" class="${settings.language === 'auto' ? 'active' : ''}">${escapeHtml(t(lang, 'langAuto'))}</button>
@@ -308,14 +345,11 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
 
         <div style="padding-top: 6px; display: flex; flex-direction: column; gap: 8px;">
           <button class="secondary-btn" style="width:100%;" id="btn-settings-howto">${escapeHtml(t(lang, 'btnHowToPlay'))}</button>
-          ${
-            confirmReset
-              ? `
-                <button class="danger-btn" id="btn-reset-confirm">${escapeHtml(t(lang, 'settingResetConfirm'))}</button>
-                <button class="secondary-btn" id="btn-reset-cancel">${escapeHtml(t(lang, 'settingResetCancel'))}</button>
-              `
-              : `<button class="danger-btn" id="btn-reset-arm">${escapeHtml(t(lang, 'settingReset'))}</button>`
-          }
+          <button class="danger-btn" id="btn-reset-arm" ${confirmReset ? 'hidden' : ''}>${escapeHtml(t(lang, 'settingReset', { season }))}</button>
+          <div class="reset-confirm-group" id="reset-confirm-group" ${confirmReset ? '' : 'hidden'}>
+            <button class="danger-btn" id="btn-reset-confirm">${escapeHtml(t(lang, 'settingResetConfirm', { season }))}</button>
+            <button class="secondary-btn" id="btn-reset-cancel">${escapeHtml(t(lang, 'settingResetCancel'))}</button>
+          </div>
           <p class="settings-version">${escapeHtml(t(lang, 'appName'))} · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
         </div>
       </div>
@@ -333,18 +367,12 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
         const nextLang = btn.dataset.lang as LanguagePreference;
         ctx.audio.unlock();
         ctx.haptics.tapLight();
-        void ctx.store.updateSettings({ language: nextLang }).then(() => render());
+        void ctx.store.updateSettings({ language: nextLang }).then(() => syncControlsInPlace());
       });
     });
 
-    const syncAudioSettings = () => {
+    const unlockIfAudible = () => {
       const s = ctx.store.getState().settings;
-      ctx.audio.syncSettings({
-        soundEnabled: s.soundEnabled,
-        breezeEnabled: s.breezeEnabled,
-        musicEnabled: s.musicEnabled,
-        musicMood: s.musicMood,
-      });
       if (s.soundEnabled || s.musicEnabled) ctx.audio.unlock();
     };
 
@@ -363,9 +391,10 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
           return;
         }
         ctx.haptics.tapLight();
+        // updateSettings synchronously emits to main.ts store subscription (audio/haptics) inside click gesture
         const savePromise = ctx.store.updateSettings(patch);
-        syncAudioSettings();
-        render();
+        unlockIfAudible();
+        syncControlsInPlace();
         void savePromise;
       });
     });
@@ -374,8 +403,8 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
       const next = !ctx.store.getState().settings.soundEnabled;
       ctx.haptics.tapLight();
       const savePromise = ctx.store.updateSettings({ soundEnabled: next });
-      syncAudioSettings();
-      render();
+      unlockIfAudible();
+      syncControlsInPlace();
       void savePromise;
     });
 
@@ -383,32 +412,35 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
       const next = !ctx.store.getState().settings.breezeEnabled;
       ctx.haptics.tapLight();
       const savePromise = ctx.store.updateSettings({ breezeEnabled: next });
-      syncAudioSettings();
-      render();
+      unlockIfAudible();
+      syncControlsInPlace();
       void savePromise;
     });
 
     backdrop.querySelector('#toggle-haptics')?.addEventListener('click', () => {
       const next = !ctx.store.getState().settings.hapticsEnabled;
-      ctx.haptics.setEnabled(next);
+      const savePromise = ctx.store.updateSettings({ hapticsEnabled: next });
       if (next) ctx.haptics.tapLight();
-      void ctx.store.updateSettings({ hapticsEnabled: next }).then(() => render());
+      syncControlsInPlace();
+      void savePromise;
     });
 
     backdrop.querySelector('#toggle-autocross')?.addEventListener('click', () => {
       const next = !ctx.store.getState().settings.autoCross;
       ctx.haptics.tapLight();
-      void ctx.store.updateSettings({ autoCross: next }).then(() => render());
+      const savePromise = ctx.store.updateSettings({ autoCross: next });
+      syncControlsInPlace();
+      void savePromise;
     });
 
     backdrop.querySelector('#btn-reset-arm')?.addEventListener('click', () => {
       confirmReset = true;
-      render();
+      syncControlsInPlace();
     });
 
     backdrop.querySelector('#btn-reset-cancel')?.addEventListener('click', () => {
       confirmReset = false;
-      render();
+      syncControlsInPlace();
     });
 
     backdrop.querySelector('#btn-reset-confirm')?.addEventListener('click', () => {
@@ -419,7 +451,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     });
   };
 
-  render();
+  renderFull();
   ctx.overlayRoot.appendChild(backdrop);
 }
 

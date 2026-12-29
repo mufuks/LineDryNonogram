@@ -1,4 +1,5 @@
 import type { PaletteData, PieceData, TileData } from '../types/portfolio';
+import { lerpRgb, parseHex, type Rgb } from './colorUtils';
 
 export interface RinseAnimationController {
   skip(): void;
@@ -11,29 +12,13 @@ export interface RinseWaveOptions {
   onComplete: () => void;
 }
 
-interface Rgb {
-  r: number;
-  g: number;
-  b: number;
-}
-
-function parseHex(hex: string): Rgb {
-  const clean = hex.replace('#', '');
-  const n = Number.parseInt(clean, 16);
-  return {
-    r: (n >> 16) & 255,
-    g: (n >> 8) & 255,
-    b: n & 255,
-  };
-}
-
-function lerpRgb(a: Rgb, b: Rgb, t: number): string {
-  const clamped = Math.max(0, Math.min(1, t));
-  const r = Math.round(a.r + (b.r - a.r) * clamped);
-  const g = Math.round(a.g + (b.g - a.g) * clamped);
-  const bl = Math.round(a.b + (b.b - a.b) * clamped);
-  return `rgb(${r}, ${g}, ${bl})`;
-}
+const DEFAULT_RINSE_DURATION_MS = 950;
+const REDUCED_RINSE_DURATION_MS = 280;
+const MIN_SKIP_ELAPSED_MS = 350;
+const WAVE_START_OFFSET = -0.25;
+const WAVE_TRAVEL_SPAN = 1.65;
+const WAVE_BAND_WIDTH = 0.34;
+const SHEEN_PEAK_ALPHA = 0.42;
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -54,7 +39,9 @@ export function playTileRinseWave(
 
   const tileSize = piece.dimensions.tileSize || tile.rowClues.length || 10;
   const reduced = Boolean(options.reducedMotion);
-  const duration = reduced ? 280 : (options.durationMs ?? 950);
+  const duration = reduced
+    ? REDUCED_RINSE_DURATION_MS
+    : (options.durationMs ?? DEFAULT_RINSE_DURATION_MS);
   const cellW = canvas.width / tileSize;
   const cellH = canvas.height / tileSize;
 
@@ -99,8 +86,8 @@ export function playTileRinseWave(
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const eased = easeInOutCubic(Math.max(0, Math.min(1, progress)));
-    const wavePos = -0.25 + eased * 1.65; // Sweeps cleanly across diagonal [0..1]
-    const bandWidth = 0.34;
+    const wavePos = WAVE_START_OFFSET + eased * WAVE_TRAVEL_SPAN;
+    const bandWidth = WAVE_BAND_WIDTH;
 
     for (let r = 0; r < tileSize; r++) {
       for (let c = 0; c < tileSize; c++) {
@@ -118,7 +105,7 @@ export function playTileRinseWave(
 
         // Luminous diagonal water-sheen ribbon riding the crest
         if (!reduced && blend > 0.04 && blend < 0.96) {
-          const sheenAlpha = Math.sin(blend * Math.PI) * 0.42;
+          const sheenAlpha = Math.sin(blend * Math.PI) * SHEEN_PEAK_ALPHA;
           ctx.fillStyle = `rgba(244, 237, 224, ${sheenAlpha.toFixed(3)})`;
           ctx.fillRect(rx, ry, rw, rh);
         }
@@ -155,7 +142,7 @@ export function playTileRinseWave(
   return {
     skip() {
       if (cancelled || finished) return;
-      if (performance.now() - startTime >= 350 || reduced) {
+      if (performance.now() - startTime >= MIN_SKIP_ELAPSED_MS || reduced) {
         finish();
       }
     },

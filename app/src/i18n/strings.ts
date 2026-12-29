@@ -1,129 +1,131 @@
-import type { Language } from '../types/portfolio';
+import { isSupportedLanguage, type Language } from '../types/portfolio';
 import type { LanguagePreference } from '../types/save';
 
-const STRINGS = {
-  en: {
-    appName: 'Line Dry',
-    seasonProgressPill: '{pieces}/{totalPieces} pcs · {tiles}/{totalTiles} tiles',
-    lockedBundleTitle: 'Unclaimed Bundle #{order}',
-    lockedBundleSubtitle: 'Unlocks after the previous piece',
-    unsolvedMemoryTitle: 'Memory #{ordinal}',
-    unsolvedMemorySubtitle: '10×10 · Waiting to be rinsed',
-    activeGiantSubtitle: '{width}×{height} · {solved}/{total} tiles',
-    activeGiantSubtitleWithStories: '{width}×{height} · {solved}/{total} tiles · {found}/{stories} details found',
-    btnStart: 'Start',
-    btnContinue: 'Continue',
-    btnInspect: 'Inspect',
-    btnLocked: 'Waiting on the rack',
-    btnBackToRooftop: 'Rooftop Line',
-    btnBackToTextile: 'Textile',
-    btnNextTile: 'Next Tile',
-    btnReplayTile: 'Replay Tile',
-    btnReplayMemory: 'Replay 10×10',
-    btnWatchRinse: 'Watch Rinse Replay',
-    btnStopReplay: 'Stop Replay',
-    btnZoomIn: 'Zoom 1.6×',
-    btnZoomOut: 'Fit 1×',
-    btnHint: 'Hint',
-    btnClear: 'Clear',
-    btnClearConfirm: 'Reset?',
-    btnFill: 'Fill',
-    btnCross: 'Mark',
-    btnContinueFlow: 'Continue',
-    btnHangOnLine: 'Hang on the Line',
-    btnClose: 'Close',
-    tileCoord: 'Tile ({col}, {row})',
-    memoryTileLabel: '10×10 Memory',
-    replayBadge: 'Replay',
-    tilesCount: '{solved} / {total} tiles',
-    discoveredStoriesCount: 'Details {found}/{total}',
-    storyDiscoveredHeading: 'Detail Uncovered',
-    hemTicketLabel: 'Hem Ticket',
-    rinseDoneBanner: 'Rinsed into Classic Wool',
-    pieceCompleteKicker: 'Clean & Ready for the Rooftop',
-    memoryCompleteKicker: 'Memory Rinsed Clean',
-    seasonCompleteTitle: 'Season 1 Complete — Shutter Ready to Close',
-    seasonCompleteBody: 'Every unclaimed bundle from the back rack is clean and swaying in the wind. Revisit any textile or replay any square whenever you like.',
-    settingsTitle: 'Settings',
-    settingLanguage: 'Language',
-    langAuto: 'Auto',
-    settingLanguageAutoHint: 'Following phone language (English)',
-    settingMusic: 'Rooftop Music',
-    settingMusicHint: 'Gentle melody drifting across the terrace.',
-    settingMusicMood: 'Music Mood',
-    musicMoodOff: 'Off',
-    musicMoodCalm: 'Calm',
-    musicMoodLively: 'Lively',
-    settingSound: 'Wool & Water Sounds',
-    settingSoundHint: 'Soft wool, fill, and water rinse sound effects.',
-    settingBreeze: 'Gentle Rooftop Breeze',
-    settingBreezeHint: 'Quiet ambient wind sound drifting across the rooftop.',
-    settingHaptics: 'Soft Haptics',
-    settingAutoCross: 'Auto-Cross Finished Lines',
-    settingAutoCrossHint: 'Automatically marks empty cells once a row or column is complete.',
-    settingReset: 'Reset Season 1 Progress',
-    settingResetConfirm: 'Tap again to erase all saved Season 1 progress',
-    settingResetCancel: 'Keep Progress',
-    tilePopoverNoStory: 'Part of the woven field.',
-    hintApplied: 'A gentle clue settled into place.',
-    hintAdKicker: 'Free Hint Used',
-    hintAdTitle: 'Want One More Hint?',
-    hintAdBody: 'Watch a short ad to reveal 1 gentle clue on this {size}×{size} square.',
-    btnWatchAdHint: 'Watch Ad · +1 Hint',
-    btnCancel: 'Cancel',
-    hintAdGranted: 'Rewarded hint settled into place!',
-    hintAdNotCompleted: 'Watch the full ad to receive +1 hint.',
-    hintExhaustedNoAd: 'Your free hint for this square has been used.',
-    livesAriaLabel: 'Remaining lives: {remaining} of {max}',
-    mistakeToast: 'Wrong move! {remaining} lives left',
-    mistakeLastToast: 'Careful — last life left!',
-    mistakeWrongFillToast: 'That cell is empty · {remaining} lives left',
-    mistakeWrongFillLastToast: 'That cell is empty — last life left!',
-    mistakeWrongCrossToast: 'That cell should be filled · {remaining} lives left',
-    mistakeWrongCrossLastToast: 'That cell should be filled — last life left!',
-    mistakeRepeatGuardToast: 'Already checked that cell — try another!',
-    outOfLivesKicker: '3 Mistakes Reached',
-    outOfLivesTitle: 'Start This Square Fresh?',
-    outOfLivesBody: 'Watch an ad for +1 life to continue right where you left off, or restart this {size}×{size} square fresh (other solved squares stay safe).',
-    outOfLivesBodySingle: 'Watch an ad for +1 life to continue right where you left off, or restart this {size}×{size} memory fresh.',
-    outOfLivesBodySecret: 'Watch an ad for +1 life to continue right where you left off, or restart this {size}×{size} balcony secret fresh.',
-    btnRestartTile: 'Restart Square',
-    btnWatchAdExtraLife: 'Watch Ad · +1 Life',
-    adLoading: 'Loading ad…',
-    adTestCountdown: 'Test ad ({sec}s)…',
-    adRewardGranted: '+1 life added — keep going!',
-    adNotCompleted: 'Watch the full ad to earn +1 life.',
-    adUnavailable: 'Ad could not load right now. Check your connection or restart.',
-    btnBack: 'Back',
-    rooftopPrevAria: 'Previous piece',
-    rooftopNextAria: 'Next piece',
-    btnHowToPlay: 'How to Play',
-    howToPlayKicker: 'Quick Guide',
-    howToPlayTitle: 'How to Weave a 10×10 Square',
-    howToPlayRule1Title: 'Numbers show block lengths',
-    howToPlayRule1Body: 'Each number tells you how many filled squares sit together in that row or column (e.g. 2 3 means 2 filled, at least 1 empty, then 3 filled).',
-    howToPlayRule2Title: 'Fill or Mark ×',
-    howToPlayRule2Body: 'Drag in Fill mode to weave dark wool, or switch to Mark to cross out cells you know are empty. Finished numbers dim automatically.',
-    howToPlayRule3Title: '3 Hearts & 1 Free Hint',
-    howToPlayRule3Body: 'Each square gives 3 mistake hearts and 1 free lantern hint. Need a hand? Watch a short optional ad for +1 heart or +1 hint.',
-    btnGotIt: 'Got it',
-    firstRunTip: 'Numbers show consecutive filled squares in each row and column.',
-    secretCounterAria: 'Balcony secrets found: {solved} of {total}',
-    secretSilhouetteTitle: 'Balcony Secret #{order}',
-    secretSilhouetteSubtitle: '15×15 · Waiting on the parapet',
-    secretUnlockKicker: 'Hidden on the Parapet',
-    secretUnlockBody: 'Watch one short ad to permanently unlock this detailed 15×15 balcony keepsake. Solve it to bring its colors back to the rooftop wall!',
-    secretUnlockNoAdBody: 'Rewarded ads are unavailable in this web preview right now.',
-    btnWatchAdSecret: 'Watch Ad · Unlock 15×15',
-    btnLeaveForNow: 'Leave for Now',
-    secretAdNotCompleted: 'Watch the full ad to unlock this balcony secret.',
-    secretCompleteKicker: 'Balcony Secret Awakened',
-    btnPlaceOnWall: 'Place on the Parapet',
-    btnReplaySecret: 'Replay 15×15',
-    secretTileLabel: '15×15 Balcony Secret',
-    cellAriaLabel: 'Row {row}, Column {col}',
-    loadingError: 'Could not load Season 1 portfolio.',
-  },
+const EN_STRINGS = {
+  appName: 'Line Dry',
+  seasonProgressPill: '{pieces}/{totalPieces} pcs · {tiles}/{totalTiles} tiles',
+  lockedBundleTitle: 'Unclaimed Bundle #{order}',
+  lockedBundleSubtitle: 'Unlocks after the previous piece',
+  unsolvedMemoryTitle: 'Memory #{ordinal}',
+  unsolvedMemorySubtitle: '10×10 · Waiting to be rinsed',
+  activeGiantSubtitle: '{width}×{height} · {solved}/{total} tiles',
+  activeGiantSubtitleWithStories: '{width}×{height} · {solved}/{total} tiles · {found}/{stories} details found',
+  btnStart: 'Start',
+  btnContinue: 'Continue',
+  btnInspect: 'Inspect',
+  btnLocked: 'Waiting on the rack',
+  btnBackToRooftop: 'Rooftop Line',
+  btnBackToTextile: 'Textile',
+  btnNextTile: 'Next Tile',
+  btnReplayTile: 'Replay Tile',
+  btnReplayMemory: 'Replay 10×10',
+  btnWatchRinse: 'Watch Rinse Replay',
+  btnStopReplay: 'Stop Replay',
+  btnZoomIn: 'Zoom 1.6×',
+  btnZoomOut: 'Fit 1×',
+  zoomInBadge: '1.6×',
+  btnHint: 'Hint',
+  btnClear: 'Clear',
+  btnClearConfirm: 'Reset?',
+  btnFill: 'Fill',
+  btnCross: 'Mark',
+  btnContinueFlow: 'Continue',
+  btnHangOnLine: 'Hang on the Line',
+  btnClose: 'Close',
+  tileCoord: 'Tile ({col}, {row})',
+  memoryTileLabel: '10×10 Memory',
+  replayBadge: 'Replay',
+  tilesCount: '{solved} / {total} tiles',
+  discoveredStoriesCount: 'Details {found}/{total}',
+  storyDiscoveredHeading: 'Detail Uncovered',
+  hemTicketLabel: 'Hem Ticket',
+  rinseDoneBanner: 'Rinsed into Classic Wool',
+  pieceCompleteKicker: 'Clean & Ready for the Rooftop',
+  memoryCompleteKicker: 'Memory Rinsed Clean',
+  seasonCompleteTitle: 'Season {season} Complete — Shutter Ready to Close',
+  seasonCompleteBody: 'Every unclaimed bundle from the back rack is clean and swaying in the wind. Revisit any textile or replay any square whenever you like.',
+  settingsTitle: 'Settings',
+  settingLanguage: 'Language',
+  langAuto: 'Auto',
+  settingLanguageAutoHint: 'Following phone language (English)',
+  settingMusic: 'Rooftop Music',
+  settingMusicHint: 'Gentle melody drifting across the terrace.',
+  musicMoodOff: 'Off',
+  musicMoodCalm: 'Calm',
+  musicMoodLively: 'Lively',
+  settingSound: 'Wool & Water Sounds',
+  settingSoundHint: 'Soft wool, fill, and water rinse sound effects.',
+  settingBreeze: 'Gentle Rooftop Breeze',
+  settingBreezeHint: 'Quiet ambient wind sound drifting across the rooftop.',
+  settingHaptics: 'Soft Haptics',
+  settingAutoCross: 'Auto-Cross Finished Lines',
+  settingAutoCrossHint: 'Automatically marks empty cells once a row or column is complete.',
+  settingReset: 'Reset Season {season} Progress',
+  settingResetConfirm: 'Tap again to erase saved Season {season} progress',
+  settingResetCancel: 'Keep Progress',
+  tilePopoverNoStory: 'Part of the woven field.',
+  hintApplied: 'A gentle clue settled into place.',
+  hintAdKicker: 'Free Hint Used',
+  hintAdTitle: 'Want One More Hint?',
+  hintAdBody: 'Watch a short ad to reveal 1 gentle clue on this {size}×{size} square.',
+  btnWatchAdHint: 'Watch Ad · +1 Hint',
+  btnCancel: 'Cancel',
+  hintAdGranted: 'Rewarded hint settled into place!',
+  hintAdNotCompleted: 'Watch the full ad to receive +1 hint.',
+  hintExhaustedNoAd: 'Your free hint for this square has been used.',
+  livesAriaLabel: 'Remaining lives: {remaining} of {max}',
+  mistakeWrongFillToast: 'That cell is empty · {remaining} lives left',
+  mistakeWrongFillLastToast: 'That cell is empty — last life left!',
+  mistakeWrongCrossToast: 'That cell should be filled · {remaining} lives left',
+  mistakeWrongCrossLastToast: 'That cell should be filled — last life left!',
+  mistakeRepeatGuardToast: 'Already checked that cell — try another!',
+  outOfLivesKicker: '3 Mistakes Reached',
+  outOfLivesTitle: 'Start This Square Fresh?',
+  outOfLivesBody: 'Watch an ad for +1 life to continue right where you left off, or restart this {size}×{size} square fresh (other solved squares stay safe).',
+  outOfLivesBodySingle: 'Watch an ad for +1 life to continue right where you left off, or restart this {size}×{size} memory fresh.',
+  outOfLivesBodySecret: 'Watch an ad for +1 life to continue right where you left off, or restart this {size}×{size} balcony secret fresh.',
+  btnRestartTile: 'Restart Square',
+  btnWatchAdExtraLife: 'Watch Ad · +1 Life',
+  adLoading: 'Loading ad…',
+  adTestCountdown: 'Test ad ({sec}s)…',
+  adRewardGranted: '+1 life added — keep going!',
+  adNotCompleted: 'Watch the full ad to earn +1 life.',
+  adUnavailable: 'Ad could not load right now. Check your connection or restart.',
+  btnBack: 'Back',
+  rooftopPrevAria: 'Previous piece',
+  rooftopNextAria: 'Next piece',
+  btnHowToPlay: 'How to Play',
+  howToPlayKicker: 'Quick Guide',
+  howToPlayTitle: 'How to Weave a 10×10 Square',
+  howToPlayRule1Title: 'Numbers show block lengths',
+  howToPlayRule1Body: 'Each number tells you how many filled squares sit together in that row or column (e.g. 2 3 means 2 filled, at least 1 empty, then 3 filled).',
+  howToPlayRule2Title: 'Fill or Mark ×',
+  howToPlayRule2Body: 'Drag in Fill mode to weave dark wool, or switch to Mark to cross out cells you know are empty. Finished numbers dim automatically.',
+  howToPlayRule3Title: '3 Hearts & 1 Free Hint',
+  howToPlayRule3Body: 'Each square gives 3 mistake hearts and 1 free lantern hint. Need a hand? Watch a short optional ad for +1 heart or +1 hint.',
+  btnGotIt: 'Got it',
+  firstRunTip: 'Numbers show consecutive filled squares in each row and column.',
+  secretCounterAria: 'Balcony secrets found: {solved} of {total}',
+  secretSilhouetteTitle: 'Balcony Secret #{order}',
+  secretSilhouetteSubtitle: '15×15 · Waiting on the parapet',
+  secretUnlockKicker: 'Hidden on the Parapet',
+  secretUnlockBody: 'Watch one short ad to permanently unlock this detailed 15×15 balcony keepsake. Solve it to bring its colors back to the rooftop wall!',
+  secretUnlockNoAdBody: 'Rewarded ads are unavailable in this web preview right now.',
+  btnWatchAdSecret: 'Watch Ad · Unlock 15×15',
+  btnLeaveForNow: 'Leave for Now',
+  secretAdNotCompleted: 'Watch the full ad to unlock this balcony secret.',
+  secretCompleteKicker: 'Balcony Secret Awakened',
+  btnPlaceOnWall: 'Place on the Parapet',
+  btnReplaySecret: 'Replay 15×15',
+  secretTileLabel: '15×15 Balcony Secret',
+  cellAriaLabel: 'Row {row}, Column {col}',
+  loadingError: 'Could not load puzzle portfolio.',
+} as const;
+
+export type StringKey = keyof typeof EN_STRINGS;
+
+export const STRINGS = {
+  en: EN_STRINGS,
   tr: {
     appName: 'Line Dry',
     seasonProgressPill: '{pieces}/{totalPieces} parça · {tiles}/{totalTiles} kare',
@@ -146,6 +148,7 @@ const STRINGS = {
     btnStopReplay: 'Durdur',
     btnZoomIn: 'Yaklaştır 1.6×',
     btnZoomOut: 'Sığdır 1×',
+    zoomInBadge: '1.6×',
     btnHint: 'İpucu',
     btnClear: 'Temizle',
     btnClearConfirm: 'Sıfırla?',
@@ -164,7 +167,7 @@ const STRINGS = {
     rinseDoneBanner: 'Klasik Yün renklerine durulandı',
     pieceCompleteKicker: 'Tertemiz · İpe Asılmaya Hazır',
     memoryCompleteKicker: 'Hatıra Durulandı',
-    seasonCompleteTitle: 'Sezon 1 Tamamlandı — Kepenk İnmeye Hazır',
+    seasonCompleteTitle: 'Sezon {season} Tamamlandı — Kepenk İnmeye Hazır',
     seasonCompleteBody: 'Arka askıdaki sahipsiz bohçaların hepsi yıkandı ve çatı rüzgârında sallanıyor. Dilediğin tekstili inceleyebilir ya da istediğin kareyi tekrar çözebilirsin.',
     settingsTitle: 'Ayarlar',
     settingLanguage: 'Dil / Language',
@@ -172,7 +175,6 @@ const STRINGS = {
     settingLanguageAutoHint: 'Telefon dili kullanılıyor (Türkçe)',
     settingMusic: 'Çatı Müziği',
     settingMusicHint: 'Çatıdan süzülen sakin veya canlı melodi.',
-    settingMusicMood: 'Müzik Ambiyansı',
     musicMoodOff: 'Kapalı',
     musicMoodCalm: 'Sakin',
     musicMoodLively: 'Canlı',
@@ -183,8 +185,8 @@ const STRINGS = {
     settingHaptics: 'Yumuşak Titreşim',
     settingAutoCross: 'Biten Satırı Otomatik İşaretle',
     settingAutoCrossHint: 'Tamamlanan satır ve sütunlardaki boş hücrelere otomatik × koyar.',
-    settingReset: 'Sezon 1 İlerlemesini Sıfırla',
-    settingResetConfirm: 'Kayıtlı tüm Sezon 1 ilerlemesini silmek için tekrar dokun',
+    settingReset: 'Sezon {season} İlerlemesini Sıfırla',
+    settingResetConfirm: 'Kayıtlı Sezon {season} ilerlemesini silmek için tekrar dokun',
     settingResetCancel: 'İlerlemeyi Koru',
     tilePopoverNoStory: 'Dokumanın bir parçası.',
     hintApplied: 'Küçük bir ipucu yerine yerleşti.',
@@ -197,8 +199,6 @@ const STRINGS = {
     hintAdNotCompleted: '+1 ipucu için reklamı sonuna kadar izlemelisin.',
     hintExhaustedNoAd: 'Bu karedeki ücretsiz ipucu hakkını kullandın.',
     livesAriaLabel: 'Kalan hata hakkı: {remaining} / {max}',
-    mistakeToast: 'Yanlış hamle! {remaining} hata hakkı kaldı',
-    mistakeLastToast: 'Dikkat — son 1 hata hakkın kaldı!',
     mistakeWrongFillToast: 'Bu kare boş olmalı · {remaining} hak kaldı',
     mistakeWrongFillLastToast: 'Bu kare boş olmalı — son 1 hakkın kaldı!',
     mistakeWrongCrossToast: 'Bu kare dolu olmalı · {remaining} hak kaldı',
@@ -244,7 +244,7 @@ const STRINGS = {
     btnReplaySecret: '15×15 Tekrar Çöz',
     secretTileLabel: '15×15 Balkon Sırrı',
     cellAriaLabel: 'Satır {row}, Sütun {col}',
-    loadingError: 'Sezon 1 portföyü yüklenemedi.',
+    loadingError: 'Bulmaca portföyü yüklenemedi.',
   },
   de: {
     appName: 'Line Dry',
@@ -268,6 +268,7 @@ const STRINGS = {
     btnStopReplay: 'Stopp',
     btnZoomIn: 'Zoom 1,6×',
     btnZoomOut: 'Einpassen 1×',
+    zoomInBadge: '1,6×',
     btnHint: 'Tipp',
     btnClear: 'Leeren',
     btnClearConfirm: 'Sicher?',
@@ -286,7 +287,7 @@ const STRINGS = {
     rinseDoneBanner: 'In Klassische Wolle gespült',
     pieceCompleteKicker: 'Sauber · Bereit für die Leine',
     memoryCompleteKicker: 'Erinnerung klar gespült',
-    seasonCompleteTitle: 'Staffel 1 fertig — Rollladen bereit',
+    seasonCompleteTitle: 'Staffel {season} fertig — Rollladen bereit',
     seasonCompleteBody: 'Jedes vergessene Bündel vom hinteren Gestell ist sauber und wiegt sich im Dachwind. Schau dir jedes Textil an oder löse ein Feld noch einmal, wann immer du magst.',
     settingsTitle: 'Einstellungen',
     settingLanguage: 'Sprache',
@@ -294,7 +295,6 @@ const STRINGS = {
     settingLanguageAutoHint: 'Handysprache aktiv (Deutsch)',
     settingMusic: 'Dach-Melodie',
     settingMusicHint: 'Ruhige oder lebhafte Melodie über den Dächern.',
-    settingMusicMood: 'Musik-Stimmung',
     musicMoodOff: 'Aus',
     musicMoodCalm: 'Ruhig',
     musicMoodLively: 'Lebhaft',
@@ -305,8 +305,8 @@ const STRINGS = {
     settingHaptics: 'Sanfte Haptik',
     settingAutoCross: 'Fertige Linien abhaken',
     settingAutoCrossHint: 'Markiert leere Felder automatisch, sobald eine Zeile oder Spalte fertig ist.',
-    settingReset: 'Fortschritt von Staffel 1 löschen',
-    settingResetConfirm: 'Nochmal tippen, um allen Fortschritt zu löschen',
+    settingReset: 'Fortschritt von Staffel {season} löschen',
+    settingResetConfirm: 'Nochmal tippen, um Staffel {season} zu löschen',
     settingResetCancel: 'Fortschritt behalten',
     tilePopoverNoStory: 'Teil des gewebten Musters.',
     hintApplied: 'Ein kleiner Hinweis hat sich gesetzt.',
@@ -319,8 +319,6 @@ const STRINGS = {
     hintAdNotCompleted: 'Sieh dir die Werbung ganz an für +1 Tipp.',
     hintExhaustedNoAd: 'Dein Gratis-Tipp für dieses Feld wurde bereits genutzt.',
     livesAriaLabel: 'Verbleibende Versuche: {remaining} von {max}',
-    mistakeToast: 'Fehler! Noch {remaining} Versuche übrig',
-    mistakeLastToast: 'Achtung — letzter Versuch!',
     mistakeWrongFillToast: 'Dieses Feld ist leer · noch {remaining} Versuche',
     mistakeWrongFillLastToast: 'Dieses Feld ist leer — letzter Versuch!',
     mistakeWrongCrossToast: 'Dieses Feld gehört gefüllt · noch {remaining} Versuche',
@@ -366,17 +364,15 @@ const STRINGS = {
     btnReplaySecret: '15×15 neu lösen',
     secretTileLabel: '15×15 Balkongeheimnis',
     cellAriaLabel: 'Zeile {row}, Spalte {col}',
-    loadingError: 'Portfolio von Staffel 1 konnte nicht geladen werden.',
+    loadingError: 'Puzzle-Portfolio konnte nicht geladen werden.',
   },
-} as const;
-
-export type StringKey = keyof typeof STRINGS.en;
+} satisfies Record<Language, Record<StringKey, string>>;
 
 function mapLocaleTagToLanguage(tag: string | undefined): Language | null {
   const norm = (tag ?? '').trim().toLowerCase();
   if (!norm) return null;
-  if (norm.startsWith('tr')) return 'tr';
-  if (norm.startsWith('de')) return 'de';
+  const primarySubtag = norm.split(/[-_]/)[0] ?? '';
+  if (isSupportedLanguage(primarySubtag)) return primarySubtag;
   return 'en';
 }
 
@@ -387,10 +383,7 @@ export function detectDeviceLanguage(overrideLocale?: string): Language {
 
   // 1. Native Android bridge (authoritative system / per-app locale on Capacitor Android)
   try {
-    const nativeBridge = (
-      globalThis as { LineDryNative?: { getLocale?: () => string } }
-    ).LineDryNative;
-    const mapped = mapLocaleTagToLanguage(nativeBridge?.getLocale?.());
+    const mapped = mapLocaleTagToLanguage(globalThis.LineDryNative?.getLocale?.());
     if (mapped) return mapped;
   } catch {
     // Fall through to Web APIs
@@ -399,13 +392,13 @@ export function detectDeviceLanguage(overrideLocale?: string): Language {
   // 2. Browser / WebView primary language
   if (typeof navigator !== 'undefined') {
     const primary = mapLocaleTagToLanguage(navigator.language || navigator.languages?.[0]);
-    if (primary === 'tr' || primary === 'de') return primary;
+    if (primary && primary !== 'en') return primary;
   }
 
   // 3. Intl locale fallback (catches Android WebViews that report generic en-US for navigator.language)
   try {
     const intlMapped = mapLocaleTagToLanguage(Intl.DateTimeFormat().resolvedOptions().locale);
-    if (intlMapped === 'tr' || intlMapped === 'de') return intlMapped;
+    if (intlMapped && intlMapped !== 'en') return intlMapped;
   } catch {
     // Ignore environments without Intl
   }
@@ -413,15 +406,11 @@ export function detectDeviceLanguage(overrideLocale?: string): Language {
   return 'en';
 }
 
-export function detectInitialLanguage(navLang?: string): Language {
-  return detectDeviceLanguage(navLang);
-}
-
 export function resolveLanguage(
   pref: LanguagePreference,
   overrideLocale?: string,
 ): Language {
-  if (pref === 'tr' || pref === 'en' || pref === 'de') return pref;
+  if (isSupportedLanguage(pref)) return pref;
   return detectDeviceLanguage(overrideLocale);
 }
 
