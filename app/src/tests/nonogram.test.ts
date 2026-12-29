@@ -16,14 +16,14 @@ import {
   MAX_TILE_MISTAKES,
   resolveDragAction,
   serializeGrid,
-  type TargetBits10,
+  type TargetBits,
 } from '../engine/nonogram';
 
-function makeBitsFromRows(rows: string[]): TargetBits10 {
+function makeBitsFromRows(rows: string[]): TargetBits {
   return rows.map((row) => Array.from(row, (ch) => ch === '1'));
 }
 
-function makeTileFromBits(bits: TargetBits10): TileData {
+function makeTileFromBits(bits: TargetBits): TileData {
   const rowClues = bits.map((row) => computeLineClues(row));
   const colClues = Array.from({ length: 10 }, (_, c) =>
     computeLineClues(bits.map((row) => row[c] ?? false)),
@@ -263,48 +263,48 @@ describe('10x10 nonogram engine', () => {
 
   it('marks each correctly filled target clue segment done immediately without waiting for X marks', () => {
     // Ground truth target: 1101110010 -> clues [2, 3, 1]
-    const target = [true, true, false, true, true, true, false, false, true, false];
-
     // Middle run [3,4,5] filled with ZERO crosses anywhere -> middle clue (3) completes immediately!
     expect(
-      evaluateClueSegments([0, 0, 0, 1, 1, 1, 0, 0, 0, 0], target, [2, 3, 1], false),
+      evaluateClueSegments([0, 0, 0, 1, 1, 1, 0, 0, 0, 0], [2, 3, 1], false),
     ).toEqual([false, true, false]);
 
     // Partial left run (only 1 of 2 cells) stays active; single right dot (col 8) completes immediately
     expect(
-      evaluateClueSegments([1, 0, 0, 1, 1, 1, 0, 0, 1, 0], target, [2, 3, 1], false),
+      evaluateClueSegments([1, 0, 0, 1, 1, 1, 0, 0, 1, 0], [2, 3, 1], false),
     ).toEqual([false, true, true]);
 
     // Completing left run marks every segment done even with zero crosses
     expect(
-      evaluateClueSegments([1, 1, 0, 1, 1, 1, 0, 0, 1, 0], target, [2, 3, 1], true),
+      evaluateClueSegments([1, 1, 0, 1, 1, 1, 0, 0, 1, 0], [2, 3, 1], true),
     ).toEqual([true, true, true]);
 
     // [0] clue line follows lineComplete flag cleanly
-    const allZero = Array<boolean>(10).fill(false);
-    expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allZero, [0], false)).toEqual([
+    expect(evaluateClueSegments([0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0], false)).toEqual([
       false,
     ]);
-    expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], allZero, [0], true)).toEqual([
+    expect(evaluateClueSegments([2, 2, 2, 2, 2, 2, 2, 2, 2, 2], [0], true)).toEqual([
       true,
     ]);
 
     // Anti-spoiler (QA-09): ambiguous single cell in [1,1,1,1] or [1,2,1] does NOT leak hidden segment index
-    const fourOnesTarget = [false, false, true, false, true, false, true, false, true, false];
     expect(
-      evaluateClueSegments([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], fourOnesTarget, [1, 1, 1, 1], false),
+      evaluateClueSegments([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1], false),
     ).toEqual([false, false, false, false]);
 
-    const oneTwoOneTarget = [false, false, true, false, true, true, false, true, false, false];
     expect(
-      evaluateClueSegments([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], oneTwoOneTarget, [1, 2, 1], false),
+      evaluateClueSegments([0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [1, 2, 1], false),
     ).toEqual([false, false, false]);
 
     // Edge-anchored run [2, 2] dims left 2 immediately without waiting for X
-    const twoTwoTarget = [true, true, false, false, false, true, true, false, false, false];
     expect(
-      evaluateClueSegments([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], twoTwoTarget, [2, 2], false),
+      evaluateClueSegments([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], [2, 2], false),
     ).toEqual([true, false]);
+
+    // deserializeGrid accepts Season 2 square sizes within 5..20 bounds (SC-13)
+    expect(deserializeGrid('0'.repeat(25))).toHaveLength(5);
+    expect(deserializeGrid('1'.repeat(400))).toHaveLength(20);
+    expect(deserializeGrid('0'.repeat(16))).toBeNull();
+    expect(deserializeGrid('0'.repeat(441))).toBeNull();
   });
 
   it('deprioritizes untouched full [10] lines in computeGentleHint so free hint is not wasted (QA-14)', () => {

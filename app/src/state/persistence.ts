@@ -1,5 +1,3 @@
-import { Capacitor } from '@capacitor/core';
-import { Preferences } from '@capacitor/preferences';
 import { deserializeGrid, MAX_FREE_TILE_HINTS, MAX_TILE_MISTAKES } from '../engine/nonogram';
 import type { PieceData } from '../types/portfolio';
 import type {
@@ -16,68 +14,6 @@ export interface StorageAdapter {
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string): Promise<void>;
   removeItem(key: string): Promise<void>;
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return new Promise<T>((resolve) => {
-    const timer = setTimeout(() => resolve(fallback), ms);
-    promise
-      .then((val) => {
-        clearTimeout(timer);
-        resolve(val);
-      })
-      .catch(() => {
-        clearTimeout(timer);
-        resolve(fallback);
-      });
-  });
-}
-
-export function createPlatformStorageAdapter(): StorageAdapter {
-  if (Capacitor.isNativePlatform()) {
-    return {
-      async getItem(key) {
-        const res = await withTimeout(Preferences.get({ key }), 2500, { value: null });
-        return res.value;
-      },
-      async setItem(key, value) {
-        await withTimeout(Preferences.set({ key, value }), 2500, undefined);
-      },
-      async removeItem(key) {
-        await withTimeout(Preferences.remove({ key }), 2500, undefined);
-      },
-    };
-  }
-
-  return {
-    async getItem(key) {
-      try {
-        return typeof window !== 'undefined' && window.localStorage
-          ? window.localStorage.getItem(key)
-          : null;
-      } catch {
-        return null;
-      }
-    },
-    async setItem(key, value) {
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(key, value);
-        }
-      } catch {
-        // Ignore storage quota or private-mode errors gracefully
-      }
-    },
-    async removeItem(key) {
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.removeItem(key);
-        }
-      } catch {
-        // Ignore storage errors gracefully
-      }
-    },
-  };
 }
 
 export function createDefaultSettings(lang: LanguagePreference = 'auto'): UserSettings {
@@ -117,22 +53,6 @@ const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-export function extractDraftTileIndices(
-  drafts: Readonly<Record<number, string>> | undefined,
-  maxExclusive: number = Number.MAX_SAFE_INTEGER,
-): number[] {
-  if (!drafts) return [];
-  const indices: number[] = [];
-  for (const key of Object.keys(drafts)) {
-    if (!DIGIT_KEY_RE.test(key)) continue;
-    const idx = Number(key);
-    if (Number.isInteger(idx) && idx >= 0 && idx < maxExclusive) {
-      indices.push(idx);
-    }
-  }
-  return indices.sort((a, b) => a - b);
 }
 
 function sanitizeDrafts(

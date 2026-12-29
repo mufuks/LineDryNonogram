@@ -5,7 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
-from tools.grid_utils import compute_checksum, compute_line_clues, slice_tile_bits
+from tools.grid_utils import compute_checksum, compute_line_clues, slice_tile_bits, tile_signature
+from tools.models import (
+    SUPPORTED_LANGUAGES,
+    CompiledPieceDict,
+    PieceSpec,
+    StoryDetailDict,
+    TileDict,
+)
 from tools.palette import validate_color_grid
 
 
@@ -21,22 +28,6 @@ class TileSolveResult:
     fill_percent: int
     row_clues: list[list[int]]
     col_clues: list[list[int]]
-
-
-@dataclass(frozen=True)
-class PieceSpec:
-    id: str
-    season: int
-    order_index: int
-    kind: str  # "giant_textile" | "memory" | "secret"
-    category: str  # "runner" | "carpet" | "lace" | "kilim" | "quilt" | "memory" | "secret"
-    title: dict[str, str]
-    subtitle: dict[str, str]
-    hem_ticket: dict[str, str]
-    story_details: list[dict[str, object]]
-    color_grid: list[str]
-    solve_mask: list[str]
-    slot_position: float | None = None
 
 
 MAX_LINE_LENGTH = 16
@@ -196,11 +187,12 @@ def solve_tile_line_logic(target_bits: list[list[int]]) -> TileSolveResult:
     )
 
 
-def _check_bilingual(field_name: str, value: dict[str, str], errors: list[str]) -> None:
+def _check_localized(field_name: str, value: object, errors: list[str]) -> None:
     if not isinstance(value, dict):
-        errors.append(f"{field_name} must be a localized dict with 'en', 'tr', and 'de'")
+        lang_list = ", ".join(repr(l) for l in SUPPORTED_LANGUAGES)
+        errors.append(f"{field_name} must be a localized dict with {lang_list}")
         return
-    for lang in ("en", "tr", "de"):
+    for lang in SUPPORTED_LANGUAGES:
         text = value.get(lang)
         if not isinstance(text, str) or not text.strip():
             errors.append(f"{field_name}.{lang} must be a non-empty string")
@@ -212,7 +204,7 @@ def validate_and_compile_piece(
     max_fill: int = 78,
     tile_size: int = 10,
     max_giant_empty_lines: int = 1,
-) -> tuple[dict[str, object] | None, list[str]]:
+) -> tuple[CompiledPieceDict | None, list[str]]:
     """Run all verification gates on a PieceSpec and compile to engine-agnostic JSON."""
     errors: list[str] = []
 
@@ -221,9 +213,9 @@ def validate_and_compile_piece(
 
     if spec.kind not in ("giant_textile", "memory", "secret"):
         errors.append(f"{spec.id}: invalid kind {spec.kind!r}")
-    _check_bilingual(f"{spec.id}.title", spec.title, errors)
-    _check_bilingual(f"{spec.id}.subtitle", spec.subtitle, errors)
-    _check_bilingual(f"{spec.id}.hemTicket", spec.hem_ticket, errors)
+    _check_localized(f"{spec.id}.title", spec.title, errors)
+    _check_localized(f"{spec.id}.subtitle", spec.subtitle, errors)
+    _check_localized(f"{spec.id}.hemTicket", spec.hem_ticket, errors)
 
     cg_errors = validate_color_grid(spec.color_grid)
     errors.extend(f"{spec.id}: {err}" for err in cg_errors)
@@ -266,19 +258,17 @@ def validate_and_compile_piece(
 
     # Validate storyDetails bounds & collect story tile indices
     story_tile_set: set[int] = set()
-    compiled_story_details: list[dict[str, object]] = []
+    compiled_story_details: list[StoryDetailDict] = []
     for idx, detail in enumerate(spec.story_details):
         if not isinstance(detail, dict):
             errors.append(f"{spec.id}.storyDetails[{idx}] must be a dict")
             continue
         before_errs = len(errors)
-        _check_bilingual(f"{spec.id}.storyDetails[{idx}].label", detail.get("label"), errors)  # type: ignore[arg-type]
-        _check_bilingual(
-            f"{spec.id}.storyDetails[{idx}].description",
-            detail.get("description"),  # type: ignore[arg-type]
-            errors,
-        )
-        raw_tiles = detail.get("tiles")
+        raw_label: object = detail.get("label")
+        raw_desc: object = detail.get("description")
+        _check_localized(f"{spec.id}.storyDetails[{idx}].label", raw_label, errors)
+        _check_localized(f"{spec.id}.storyDetails[{idx}].description", raw_desc, errors)
+        raw_tiles: object = detail.get("tiles")
         if not isinstance(raw_tiles, list) or not raw_tiles:
             errors.append(f"{spec.id}.storyDetails[{idx}].tiles must be a non-empty list")
             continue
@@ -291,24 +281,24 @@ def validate_and_compile_piece(
             else:
                 story_tile_set.add(t_idx)
                 clean_tiles.append(t_idx)
-        if len(errors) == before_errs:
+        if len(errors) == before_errs and isinstance(raw_label, dict) and isinstance(raw_desc, dict):
             compiled_story_details.append(
                 {
-                    "label": dict(detail["label"]),  # type: ignore[arg-type]
-                    "description": dict(detail["description"]),  # type: ignore[arg-type]
+                    "label": {str(k): str(v) for k, v in raw_label.items()},
+                    "description": {str(k): str(v) for k, v in raw_desc.items()},
                     "tiles": clean_tiles,
                 }
             )
 
-    # Verify every 10x10 tile: solvability, density, exact deduplication
-    tiles_out: list[dict[str, object]] = []
+    # Verify every N×N tile: solvability, density, exact deduplication
+    tiles_out: list[TileDict] = []
     seen_masks: dict[str, tuple[int, int, int]] = {}  # sig -> (index, tx, ty)
 
     for ty in range(tile_rows):
         for tx in range(tile_cols):
             tile_index = ty * tile_cols + tx
             bits = slice_tile_bits(spec.solve_mask, tx, ty, tile_size=tile_size)
-            sig = "/".join("".join("1" if b else "0" for b in row) for row in bits)
+            sig = tile_signature(bits)
 
             if sig in seen_masks:
                 prev_idx, prev_tx, prev_ty = seen_masks[sig]
@@ -359,18 +349,13 @@ def validate_and_compile_piece(
     if errors:
         return None, errors
 
-    compiled: dict[str, object] = {
+    compiled: CompiledPieceDict = {
         "schemaVersion": "1.0.0",
         "id": spec.id,
         "season": spec.season,
         "orderIndex": spec.order_index,
         "kind": spec.kind,
         "category": spec.category,
-        **(
-            {"slotPosition": spec.slot_position}
-            if spec.slot_position is not None
-            else {}
-        ),
         "title": dict(spec.title),
         "subtitle": dict(spec.subtitle),
         "hemTicket": dict(spec.hem_ticket),
@@ -387,4 +372,6 @@ def validate_and_compile_piece(
         "tiles": tiles_out,
         "checksum": compute_checksum(spec.color_grid, spec.solve_mask),
     }
+    if spec.slot_position is not None:
+        compiled["slotPosition"] = spec.slot_position
     return compiled, []

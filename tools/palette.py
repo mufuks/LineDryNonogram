@@ -112,6 +112,9 @@ MONOCHROME_SURFACE: dict[str, str] = {
     "cutout": "#d2c7b3",
 }
 
+# Preferred shadow/midtone yarn codes for subtle woven texture stitches in tile_tightener
+TEXTURE_TONE_CODES: frozenset[str] = frozenset({"d", "D", "r", "b", "s", "w", "f", "o"})
+
 
 def export_palette_payload() -> dict[str, object]:
     """Return engine-agnostic JSON payload for portfolio/palette.json."""

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { getSecretAccessState } from '../engine/progression';
 import { detectDeviceLanguage, resolveLanguage } from '../i18n/strings';
 import { GameStore } from '../state/gameStore';
 import type { ManifestData, PieceData } from '../types/portfolio';
@@ -357,10 +358,10 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     ) as PieceData;
 
     const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
-    expect(store.isSecretUnlocked('secret-01')).toBe(false);
+    expect(getSecretAccessState(store.getState(), 'secret-01')).toBe('locked');
 
     store.unlockSecret('secret-01');
-    expect(store.isSecretUnlocked('secret-01')).toBe(true);
+    expect(getSecretAccessState(store.getState(), 'secret-01')).toBe('active');
     await store.flush();
 
     const reloaded = await loadSaveState(adapter, 'tr');

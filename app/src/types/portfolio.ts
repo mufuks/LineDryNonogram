@@ -36,13 +36,23 @@ export interface Dimensions {
 }
 
 export type PieceKind = 'giant_textile' | 'memory' | 'secret';
+export type PieceCategory =
+  | 'runner'
+  | 'carpet'
+  | 'lace'
+  | 'kilim'
+  | 'quilt'
+  | 'embroidery'
+  | 'memory'
+  | 'secret';
+export type SolverTier = 'line_logic';
 
 export interface ManifestPieceEntry {
   id: string;
   orderIndex: number;
   slotPosition?: number;
   kind: PieceKind;
-  category: string;
+  category: PieceCategory;
   title: BilingualText;
   subtitle: BilingualText;
   dimensions: Dimensions;
@@ -78,7 +88,7 @@ export interface TileData {
   rowClues: number[][];
   colClues: number[][];
   fillPercent: number;
-  solverTier: string;
+  solverTier: SolverTier;
   isStoryTile: boolean;
 }
 
@@ -89,7 +99,7 @@ export interface PieceData {
   orderIndex: number;
   slotPosition?: number;
   kind: PieceKind;
-  category: string;
+  category: PieceCategory;
   title: BilingualText;
   subtitle: BilingualText;
   hemTicket: BilingualText;

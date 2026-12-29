@@ -14,9 +14,9 @@ from tools.grid_utils import (
     slice_tile_bits,
     stamp_ascii,
     stamp_with_shadow,
-    tighten_giant_empty_lines,
     to_strings,
 )
+from tools.tile_tightener import tighten_giant_empty_lines
 from tools.palette import (
     MONOCHROME_SURFACE,
     PALETTE,

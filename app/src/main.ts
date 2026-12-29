@@ -23,8 +23,9 @@ import { detectDeviceLanguage, resolveLanguage, t } from './i18n/strings';
 import { createHapticsService } from './platform/haptics';
 import { hideNativeSplash, initPlatformLifecycle } from './platform/lifecycle';
 import { createRewardedAdService } from './platform/rewardedAds';
+import { createPlatformStorageAdapter } from './platform/storage';
 import { GameStore } from './state/gameStore';
-import { createPlatformStorageAdapter, loadSaveState } from './state/persistence';
+import { loadSaveState } from './state/persistence';
 import { HomeScreen } from './ui/homeScreen';
 import {
   openHintAdModal,

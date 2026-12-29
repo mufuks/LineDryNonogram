@@ -9,10 +9,10 @@ from tools.grid_utils import (
     set_px,
     stamp_ascii,
     stamp_with_shadow,
-    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
+from tools.tile_tightener import tighten_giant_empty_lines
 
 
 def _stamp_rosebud(

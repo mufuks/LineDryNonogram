@@ -2,9 +2,9 @@ import {
   MAX_FREE_TILE_HINTS,
   MAX_TILE_MISTAKES,
   serializeGrid,
-  type Grid10,
+  type PuzzleGrid,
 } from '../engine/nonogram';
-import { getNewlyDiscoveredStories } from '../engine/progression';
+import { getNewlyDiscoveredStories, getNextPieceId } from '../engine/progression';
 import type { ManifestData, PieceData } from '../types/portfolio';
 import type { PieceSaveRecord, SaveStateV1, UserSettings } from '../types/save';
 import {
@@ -18,6 +18,42 @@ export interface TileSolvedOutcome {
   newlyDiscoveredStories: number[];
   pieceJustCompleted: boolean;
   nextUnlockedPieceId: string | null;
+}
+
+function arraysEqual(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function numberRecordEqual<T extends string | number>(
+  a: Readonly<Record<number, T>> | undefined,
+  b: Readonly<Record<number, T>> | undefined,
+): boolean {
+  const recA = (a ?? {}) as Record<string, T>;
+  const recB = (b ?? {}) as Record<string, T>;
+  const keysA = Object.keys(recA);
+  const keysB = Object.keys(recB);
+  if (keysA.length !== keysB.length) return false;
+  for (const k of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(recB, k) || recA[k] !== recB[k]) return false;
+  }
+  return true;
+}
+
+function pieceRecordsEqual(a: PieceSaveRecord, b: PieceSaveRecord): boolean {
+  return (
+    a.checksum === b.checksum &&
+    a.completed === b.completed &&
+    a.completedAt === b.completedAt &&
+    arraysEqual(a.solvedTiles, b.solvedTiles) &&
+    arraysEqual(a.discoveredStories, b.discoveredStories) &&
+    numberRecordEqual(a.drafts, b.drafts) &&
+    numberRecordEqual(a.tileMistakes, b.tileMistakes) &&
+    numberRecordEqual(a.tileHintsUsed, b.tileHintsUsed)
+  );
 }
 
 export class GameStore {
@@ -59,8 +95,10 @@ export class GameStore {
     const snapshot = this.state;
     this.pendingWrite = this.pendingWrite
       .then(() => saveStateNow(this.adapter, snapshot))
-      .catch(() => {
-        // Keep store resilient even if storage fails
+      .catch((err) => {
+        if (import.meta.env?.DEV) {
+          console.warn('Line Dry save write failed:', err);
+        }
       });
     return this.pendingWrite;
   }
@@ -75,38 +113,68 @@ export class GameStore {
     }, 250);
   }
 
+  private commitPiece(
+    pieceId: string,
+    record: PieceSaveRecord,
+    saveMode: 'immediate' | 'debounced',
+    updatedAt: string = new Date().toISOString(),
+  ): void {
+    this.state = {
+      ...this.state,
+      updatedAt,
+      pieces: {
+        ...this.state.pieces,
+        [pieceId]: record,
+      },
+    };
+    this.emit();
+    if (saveMode === 'immediate') {
+      void this.enqueueImmediateSave();
+    } else {
+      this.scheduleDebouncedSave();
+    }
+  }
+
+  private setTileCounter(
+    piece: PieceData,
+    tileIndex: number,
+    field: 'tileMistakes' | 'tileHintsUsed',
+    value: number,
+    maxValue: number,
+  ): void {
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
+    const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
+    if (record.completed || record.solvedTiles.includes(tileIndex)) return;
+
+    const nextMap = { ...(record[field] ?? {}) };
+    if (value >= 1 && value <= maxValue) {
+      if (nextMap[tileIndex] === value) return;
+      nextMap[tileIndex] = value;
+    } else {
+      if (!(tileIndex in nextMap)) return;
+      delete nextMap[tileIndex];
+    }
+
+    const nextRecord: PieceSaveRecord = { ...record };
+    if (Object.keys(nextMap).length > 0) {
+      nextRecord[field] = nextMap;
+    } else {
+      delete nextRecord[field];
+    }
+
+    this.commitPiece(piece.id, nextRecord, 'immediate');
+  }
+
   ensurePieceReconciled(piece: PieceData): PieceSaveRecord {
     const existing = this.state.pieces[piece.id];
     const reconciled = reconcilePieceRecord(piece, existing);
-    const hadExisting = existing !== undefined;
-    const changed =
-      hadExisting &&
-      (existing.checksum !== reconciled.checksum ||
-        existing.completed !== reconciled.completed ||
-        existing.solvedTiles.length !== reconciled.solvedTiles.length ||
-        existing.discoveredStories.length !== reconciled.discoveredStories.length ||
-        Object.keys(existing.drafts).length !== Object.keys(reconciled.drafts).length ||
-        Object.keys(existing.tileMistakes ?? {}).length !==
-          Object.keys(reconciled.tileMistakes ?? {}).length ||
-        Object.keys(existing.tileHintsUsed ?? {}).length !==
-          Object.keys(reconciled.tileHintsUsed ?? {}).length);
-
-    if (changed) {
-      this.state = {
-        ...this.state,
-        updatedAt: new Date().toISOString(),
-        pieces: {
-          ...this.state.pieces,
-          [piece.id]: reconciled,
-        },
-      };
-      this.emit();
-      void this.enqueueImmediateSave();
+    if (existing !== undefined && !pieceRecordsEqual(existing, reconciled)) {
+      this.commitPiece(piece.id, reconciled, 'immediate');
     }
     return reconciled;
   }
 
-  saveDraftDebounced(piece: PieceData, tileIndex: number, grid: Grid10): void {
+  saveDraftDebounced(piece: PieceData, tileIndex: number, grid: PuzzleGrid): void {
     if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
     const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
     if (record.completed || record.solvedTiles.includes(tileIndex)) return;
@@ -114,110 +182,39 @@ export class GameStore {
     const encoded = serializeGrid(grid);
     if (record.drafts[tileIndex] === encoded) return;
 
-    const nextRecord: PieceSaveRecord = {
-      ...record,
-      drafts: {
-        ...record.drafts,
-        [tileIndex]: encoded,
+    this.commitPiece(
+      piece.id,
+      {
+        ...record,
+        drafts: {
+          ...record.drafts,
+          [tileIndex]: encoded,
+        },
       },
-    };
-
-    this.state = {
-      ...this.state,
-      updatedAt: new Date().toISOString(),
-      pieces: {
-        ...this.state.pieces,
-        [piece.id]: nextRecord,
-      },
-    };
-    this.emit();
-    this.scheduleDebouncedSave();
+      'debounced',
+    );
   }
 
   saveTileMistakes(piece: PieceData, tileIndex: number, mistakes: number): void {
-    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
-    const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
-    if (record.completed || record.solvedTiles.includes(tileIndex)) return;
-
-    const nextMistakes = { ...(record.tileMistakes ?? {}) };
-    if (mistakes >= 1 && mistakes <= MAX_TILE_MISTAKES) {
-      if (nextMistakes[tileIndex] === mistakes) return;
-      nextMistakes[tileIndex] = mistakes;
-    } else {
-      if (!(tileIndex in nextMistakes)) return;
-      delete nextMistakes[tileIndex];
-    }
-
-    const nextRecord: PieceSaveRecord = {
-      ...record,
-      ...(Object.keys(nextMistakes).length > 0
-        ? { tileMistakes: nextMistakes }
-        : { tileMistakes: undefined }),
-    };
-    if (nextRecord.tileMistakes === undefined) {
-      delete nextRecord.tileMistakes;
-    }
-
-    this.state = {
-      ...this.state,
-      updatedAt: new Date().toISOString(),
-      pieces: {
-        ...this.state.pieces,
-        [piece.id]: nextRecord,
-      },
-    };
-    this.emit();
-    void this.enqueueImmediateSave();
+    this.setTileCounter(piece, tileIndex, 'tileMistakes', mistakes, MAX_TILE_MISTAKES);
   }
 
   saveTileHintsUsed(piece: PieceData, tileIndex: number, hintsUsed: number): void {
-    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) return;
-    const record = reconcilePieceRecord(piece, this.state.pieces[piece.id]);
-    if (record.completed || record.solvedTiles.includes(tileIndex)) return;
-
-    const nextHints = { ...(record.tileHintsUsed ?? {}) };
-    if (hintsUsed >= 1 && hintsUsed <= MAX_FREE_TILE_HINTS) {
-      if (nextHints[tileIndex] === hintsUsed) return;
-      nextHints[tileIndex] = hintsUsed;
-    } else {
-      if (!(tileIndex in nextHints)) return;
-      delete nextHints[tileIndex];
-    }
-
-    const nextRecord: PieceSaveRecord = {
-      ...record,
-      ...(Object.keys(nextHints).length > 0
-        ? { tileHintsUsed: nextHints }
-        : { tileHintsUsed: undefined }),
-    };
-    if (nextRecord.tileHintsUsed === undefined) {
-      delete nextRecord.tileHintsUsed;
-    }
-
-    this.state = {
-      ...this.state,
-      updatedAt: new Date().toISOString(),
-      pieces: {
-        ...this.state.pieces,
-        [piece.id]: nextRecord,
-      },
-    };
-    this.emit();
-    void this.enqueueImmediateSave();
+    this.setTileCounter(piece, tileIndex, 'tileHintsUsed', hintsUsed, MAX_FREE_TILE_HINTS);
   }
 
   clearDraft(
     piece: PieceData,
     tileIndex: number,
-    options?: { resetMistakes?: boolean; resetHints?: boolean },
+    options?: { resetMistakes?: boolean },
   ): void {
     const resetMistakes = options?.resetMistakes ?? false;
-    const resetHints = options?.resetHints ?? false;
     const record = this.state.pieces[piece.id];
     const hasDraft = Boolean(record && tileIndex in record.drafts);
-    const hasMistakes = Boolean(resetMistakes && record?.tileMistakes && tileIndex in record.tileMistakes);
-    const hasHints = Boolean(resetHints && record?.tileHintsUsed && tileIndex in record.tileHintsUsed);
-    if (!record || (!hasDraft && !hasMistakes && !hasHints)) return;
+    const hasMistakes = Boolean(
+      resetMistakes && record?.tileMistakes && tileIndex in record.tileMistakes,
+    );
+    if (!record || (!hasDraft && !hasMistakes)) return;
 
     const nextDrafts = { ...record.drafts };
     delete nextDrafts[tileIndex];
@@ -237,26 +234,7 @@ export class GameStore {
       }
     }
 
-    if (resetHints) {
-      const nextHints = { ...(record.tileHintsUsed ?? {}) };
-      delete nextHints[tileIndex];
-      if (Object.keys(nextHints).length > 0) {
-        updatedRecord.tileHintsUsed = nextHints;
-      } else {
-        delete updatedRecord.tileHintsUsed;
-      }
-    }
-
-    this.state = {
-      ...this.state,
-      updatedAt: new Date().toISOString(),
-      pieces: {
-        ...this.state.pieces,
-        [piece.id]: updatedRecord,
-      },
-    };
-    this.emit();
-    this.scheduleDebouncedSave();
+    this.commitPiece(piece.id, updatedRecord, 'debounced');
   }
 
   markTileSolved(piece: PieceData, tileIndex: number, isReplay: boolean): TileSolvedOutcome {
@@ -312,39 +290,18 @@ export class GameStore {
         : {}),
     };
 
-    this.state = {
-      ...this.state,
-      updatedAt: nowIso,
-      pieces: {
-        ...this.state.pieces,
-        [piece.id]: nextRecord,
-      },
-    };
+    const nextUnlockedPieceId =
+      pieceJustCompleted && piece.kind !== 'secret'
+        ? getNextPieceId(this.manifest, piece.id)
+        : null;
 
-    let nextUnlockedPieceId: string | null = null;
-    if (pieceJustCompleted && piece.kind !== 'secret') {
-      const ordered = [...this.manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
-      const currentIdx = ordered.findIndex((p) => p.id === piece.id);
-      if (currentIdx >= 0 && currentIdx + 1 < ordered.length) {
-        nextUnlockedPieceId = ordered[currentIdx + 1]!.id;
-      }
-    }
-
-    this.emit();
-    void this.enqueueImmediateSave();
+    this.commitPiece(piece.id, nextRecord, 'immediate', nowIso);
 
     return {
       newlyDiscoveredStories,
       pieceJustCompleted,
       nextUnlockedPieceId,
     };
-  }
-
-  isSecretUnlocked(secretId: string): boolean {
-    return (
-      Boolean(this.state.pieces[secretId]?.completed) ||
-      Boolean(this.state.unlockedSecrets?.includes(secretId))
-    );
   }
 
   unlockSecret(secretId: string): void {

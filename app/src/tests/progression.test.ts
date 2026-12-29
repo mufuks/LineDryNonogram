@@ -6,11 +6,11 @@ import {
   computeSeasonSummary,
   computeUnlockedPieceIds,
   getActivePieceId,
-  getDisplayMetadata,
   getNewlyDiscoveredStories,
   getPieceAccessState,
   pickNextUnsolvedTile,
 } from '../engine/progression';
+import { getDisplayMetadata } from '../ui/pieceDisplay';
 import { createDefaultSaveState, type StorageAdapter } from '../state/persistence';
 import { GameStore } from '../state/gameStore';
 

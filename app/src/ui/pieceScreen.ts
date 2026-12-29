@@ -1,9 +1,10 @@
-import { findManifestEntry, getDisplayMetadata, pickNextUnsolvedTile } from '../engine/progression';
+import { extractDraftTileIndices } from '../engine/drafts';
+import { findManifestEntry, pickNextUnsolvedTile } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
-import { extractDraftTileIndices } from '../state/persistence';
 import type { Language, PieceData } from '../types/portfolio';
 import { backArrowSvg, escapeHtml } from './html';
+import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 
 export class PieceScreen implements ScreenView {

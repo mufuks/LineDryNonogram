@@ -10,10 +10,10 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_ascii,
-    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
+from tools.tile_tightener import tighten_giant_empty_lines
 
 BlockFn = Callable[[int, int], str]
 

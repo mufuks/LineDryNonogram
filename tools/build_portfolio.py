@@ -16,19 +16,25 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tools.models import (  # noqa: E402
+    BuildSummaryDict,
+    CompiledPieceDict,
+    ManifestEntryDict,
+    PieceSummaryDict,
+)
 from tools.palette import export_palette_payload  # noqa: E402
 from tools.recipes import load_balcony_secret_specs, load_season_01_specs  # noqa: E402
 from tools.solver import validate_and_compile_piece  # noqa: E402
 
 
-def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]:
+def build_all(output_root: Path, verify_only: bool = False) -> BuildSummaryDict:
     """Compile and strictly verify every Season 1 piece & Balcony Secret; export files unless verify_only=True."""
     specs = load_season_01_specs()
     secret_specs = load_balcony_secret_specs()
     palette_payload = export_palette_payload()
 
-    compiled_pieces: list[dict[str, object]] = []
-    compiled_secrets: list[dict[str, object]] = []
+    compiled_pieces: list[CompiledPieceDict] = []
+    compiled_secrets: list[CompiledPieceDict] = []
     all_errors: list[str] = []
     seen_ids: set[str] = set()
     seen_orders: set[int] = set()
@@ -67,7 +73,7 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
         elif compiled is not None:
             compiled_secrets.append(compiled)
 
-    total_tiles = sum(len(p["tiles"]) for p in compiled_pieces)  # type: ignore[arg-type]
+    total_tiles = sum(len(p["tiles"]) for p in compiled_pieces)
 
     if all_errors:
         return {
@@ -78,16 +84,16 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
             "rows": [],
         }
 
-    manifest_entries: list[dict[str, object]] = []
-    secret_entries: list[dict[str, object]] = []
-    summary_rows: list[dict[str, object]] = []
+    manifest_entries: list[ManifestEntryDict] = []
+    secret_entries: list[ManifestEntryDict] = []
+    summary_rows: list[PieceSummaryDict] = []
 
     for piece in compiled_pieces:
-        tiles: list[dict[str, object]] = piece["tiles"]  # type: ignore[assignment]
-        fills = [int(t["fillPercent"]) for t in tiles]  # type: ignore[arg-type]
+        tiles = piece["tiles"]
+        fills = [t["fillPercent"] for t in tiles]
         story_count = sum(1 for t in tiles if t["isStoryTile"])
         rel_file = f"season-01/{piece['id']}.json"
-        dims: dict[str, int] = piece["dimensions"]  # type: ignore[assignment]
+        dims = piece["dimensions"]
 
         manifest_entries.append(
             {
@@ -118,28 +124,28 @@ def build_all(output_root: Path, verify_only: bool = False) -> dict[str, object]
         )
 
     for secret in compiled_secrets:
-        tiles: list[dict[str, object]] = secret["tiles"]  # type: ignore[assignment]
-        fills = [int(t["fillPercent"]) for t in tiles]  # type: ignore[arg-type]
+        tiles = secret["tiles"]
+        fills = [t["fillPercent"] for t in tiles]
         rel_file = f"secrets/{secret['id']}.json"
-        dims: dict[str, int] = secret["dimensions"]  # type: ignore[assignment]
+        dims = secret["dimensions"]
 
         story_count = sum(1 for t in tiles if t["isStoryTile"])
-        secret_entries.append(
-            {
-                "id": secret["id"],
-                "orderIndex": secret["orderIndex"],
-                "slotPosition": secret["slotPosition"],
-                "kind": secret["kind"],
-                "category": secret["category"],
-                "title": secret["title"],
-                "subtitle": secret["subtitle"],
-                "dimensions": dims,
-                "tileCount": len(tiles),
-                "storyTileCount": story_count,
-                "file": rel_file,
-                "checksum": secret["checksum"],
-            }
-        )
+        entry: ManifestEntryDict = {
+            "id": secret["id"],
+            "orderIndex": secret["orderIndex"],
+            "kind": secret["kind"],
+            "category": secret["category"],
+            "title": secret["title"],
+            "subtitle": secret["subtitle"],
+            "dimensions": dims,
+            "tileCount": len(tiles),
+            "storyTileCount": story_count,
+            "file": rel_file,
+            "checksum": secret["checksum"],
+        }
+        if "slotPosition" in secret:
+            entry["slotPosition"] = secret["slotPosition"]
+        secret_entries.append(entry)
         summary_rows.append(
             {
                 "order": secret["orderIndex"],
@@ -236,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     summary = build_all(args.root, verify_only=args.verify)
-    errors: list[str] = summary["errors"]  # type: ignore[assignment]
+    errors = summary["errors"]
     if errors:
         print("PORTFOLIO VERIFICATION FAILED:", file=sys.stderr)
         for err in errors:
@@ -249,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{'#':>2}  {'ID':<18} {'Size':<7} {'Tiles':>5}  {'Fill % (min/avg/max)':<21} {'Story':>5}  Status"
     )
     print("-" * 74)
-    for row in summary["rows"]:  # type: ignore[union-attr]
+    for row in summary["rows"]:
         fill_str = f"{row['minFill']:>2}% / {row['avgFill']:>4.1f}% / {row['maxFill']:>2}%"
         print(
             f"{row['order']:>2}  {row['id']:<18} {row['size']:<7} {row['tiles']:>5}  "

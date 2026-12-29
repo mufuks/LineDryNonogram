@@ -1,4 +1,9 @@
+import { findManifestEntry } from '../engine/progression';
 import type { ManifestData, PaletteData, PieceData } from '../types/portfolio';
+
+function normalizeRelPath(relativePath: string): string {
+  return relativePath.replace(/^\.?\/+/, '');
+}
 
 export class PortfolioLoader {
   private readonly fetcher: typeof fetch;
@@ -15,7 +20,7 @@ export class PortfolioLoader {
   }
 
   private async fetchJson<T>(relativePath: string): Promise<T> {
-    const cleanRel = relativePath.replace(/^\/+/, '');
+    const cleanRel = normalizeRelPath(relativePath);
     const url = `${this.baseUrl}/${cleanRel}`;
     const res = await this.fetcher(url);
     if (!res.ok) {
@@ -56,27 +61,26 @@ export class PortfolioLoader {
     let relFile = fileOrId;
     if (!fileOrId.endsWith('.json')) {
       const manifest = this.manifestCache ?? (await this.loadManifest());
-      const entry =
-        manifest.pieces.find((p) => p.id === fileOrId) ??
-        manifest.secrets?.find((s) => s.id === fileOrId);
+      const entry = findManifestEntry(manifest, fileOrId);
       if (!entry) {
-        throw new Error(`Unknown piece id "${fileOrId}" in Season 1 manifest`);
+        throw new Error(`Unknown piece id "${fileOrId}" in portfolio manifest`);
       }
       relFile = entry.file;
     }
 
-    let pending = this.piecePromises.get(relFile);
+    const cacheKey = normalizeRelPath(relFile);
+    let pending = this.piecePromises.get(cacheKey);
     if (!pending) {
-      pending = this.fetchJson<PieceData>(relFile)
+      pending = this.fetchJson<PieceData>(cacheKey)
         .then((piece) => {
           this.piecesById.set(piece.id, piece);
           return piece;
         })
         .catch((err) => {
-          this.piecePromises.delete(relFile);
+          this.piecePromises.delete(cacheKey);
           throw err;
         });
-      this.piecePromises.set(relFile, pending);
+      this.piecePromises.set(cacheKey, pending);
     }
     return pending;
   }

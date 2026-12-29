@@ -3,7 +3,6 @@ import {
   computeSecretSummary,
   computeUnlockedPieceIds,
   getActivePieceId,
-  getDisplayMetadata,
   getPieceAccessState,
   getSecretAccessState,
 } from '../engine/progression';
@@ -11,6 +10,7 @@ import { resolveLanguage, t } from '../i18n/strings';
 import { RooftopScene, type SecretHitRect } from '../render/rooftopScene';
 import type { ManifestPieceEntry } from '../types/portfolio';
 import { escapeHtml, leafArrowSvg } from './html';
+import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 
 let seasonBannerDismissed = false;

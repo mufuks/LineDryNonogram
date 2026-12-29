@@ -31,8 +31,3 @@ export interface SaveStateV1 {
   pieces: Record<string, PieceSaveRecord>;
   unlockedSecrets?: string[];
 }
-
-export type RouteState =
-  | { screen: 'home'; focusPieceId?: string; focusSlotX?: number }
-  | { screen: 'piece'; pieceId: string }
-  | { screen: 'solve'; pieceId: string; tileIndex: number; isReplay: boolean };

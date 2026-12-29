@@ -8,10 +8,10 @@ from tools.grid_utils import (
     make_blank,
     set_px,
     stamp_with_shadow,
-    tighten_giant_empty_lines,
     to_strings,
 )
 from tools.solver import PieceSpec
+from tools.tile_tightener import tighten_giant_empty_lines
 
 
 def build_caput_kilim_09() -> PieceSpec:

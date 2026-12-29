@@ -4,7 +4,11 @@ import type { HapticsService } from '../platform/haptics';
 import type { RewardedAdOutcome, RewardedAdService } from '../platform/rewardedAds';
 import type { GameStore } from '../state/gameStore';
 import type { ManifestData, PaletteData, PieceData, PieceKind } from '../types/portfolio';
-import type { RouteState } from '../types/save';
+
+export type RouteState =
+  | { screen: 'home'; focusPieceId?: string; focusSlotX?: number }
+  | { screen: 'piece'; pieceId: string }
+  | { screen: 'solve'; pieceId: string; tileIndex: number; isReplay: boolean };
 
 export interface OutOfLivesOptions {
   isSingleTile?: boolean;
