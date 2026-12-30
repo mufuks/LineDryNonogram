@@ -75,7 +75,7 @@ async function bootstrap(): Promise<void> {
   mountRoot.appendChild(frame);
 
   const initialLang = detectDeviceLanguage();
-  screenHost.innerHTML = `<div class="loading-state">${escapeHtml(t(initialLang, 'appName'))}…</div>`;
+  screenHost.innerHTML = '<div class="loading-state" aria-busy="true"></div>';
 
   try {
     const loader = new PortfolioLoader(window.fetch.bind(window), './portfolio');

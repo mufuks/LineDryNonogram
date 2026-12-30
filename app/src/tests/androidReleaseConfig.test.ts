@@ -24,19 +24,40 @@ describe('Android release build & splash screen invariants', () => {
     }
   });
 
-  it('enables native splash launchAutoHide so startup can never freeze permanently on the app icon', () => {
+  it('enables immediate native splash handoff with launchAutoHide so startup flows directly into the launch intro', () => {
     const capConfig = fs.readFileSync(path.join(APP_ROOT, 'capacitor.config.ts'), 'utf-8');
     expect(capConfig).not.toMatch(/launchAutoHide:\s*false/);
     expect(capConfig).toMatch(/launchAutoHide:\s*true/);
+    expect(capConfig).toMatch(/launchShowDuration:\s*0/);
   });
 
-  it('configures Android 12+ SplashScreen theme attributes cleanly in styles.xml', () => {
+  it('configures iconless warm-linen Android 12+ SplashScreen and cutout-safe light status bar across API levels', () => {
     const stylesXml = fs.readFileSync(
       path.join(APP_ROOT, 'android/app/src/main/res/values/styles.xml'),
       'utf-8',
     );
-    expect(stylesXml).toContain('name="windowSplashScreenBackground"');
+    const stylesV28 = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/values-v28/styles.xml'),
+      'utf-8',
+    );
+    const stylesV31 = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/values-v31/styles.xml'),
+      'utf-8',
+    );
+    const emptyIcon = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/res/drawable/splash_empty.xml'),
+      'utf-8',
+    );
+
+    expect(stylesXml).toContain('name="windowSplashScreenBackground">#efe9dd');
+    expect(stylesXml).toContain('name="windowSplashScreenAnimatedIcon">@drawable/splash_empty');
     expect(stylesXml).toContain('name="postSplashScreenTheme"');
+    expect(stylesV28).toContain('name="android:windowLayoutInDisplayCutoutMode">shortEdges');
+    expect(stylesV28).toContain('name="android:windowLightNavigationBar">true');
+    expect(stylesV31).toContain('name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty');
+    expect(stylesV31).toContain('name="android:windowSplashScreenBackground">#efe9dd');
+    expect(stylesV31).toContain('name="android:windowLayoutInDisplayCutoutMode">shortEdges');
+    expect(emptyIcon).toContain('@android:color/transparent');
   });
 
   it('keeps package.json and package-lock.json versions synchronized with monotonic SemVer', () => {
