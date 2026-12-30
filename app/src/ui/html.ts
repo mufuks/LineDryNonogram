@@ -59,6 +59,18 @@ export function lifeHeartSvg(filled: boolean): string {
   `;
 }
 
+/** Hand-inked Ghibli magnifying-glass icon for the large-board zoom pill. */
+export function zoomLensSvg(zoomed: boolean): string {
+  return `
+    <svg class="zoom-lens-svg" viewBox="0 0 22 22" width="15" height="15" fill="none" aria-hidden="true">
+      <circle cx="9.5" cy="9.5" r="6.2" stroke="currentColor" stroke-width="1.9" />
+      <path d="M14.2 14.2 L19.2 19.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+      <path d="M6.8 9.5 H12.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      ${zoomed ? '' : '<path d="M9.5 6.8 V12.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />'}
+    </svg>
+  `;
+}
+
 /** Delicate hand-inked Ghibli clothesline, kerchief & olive-geranium divider crest for sheets & modals. */
 export function ghibliCrestSvg(): string {
   return `

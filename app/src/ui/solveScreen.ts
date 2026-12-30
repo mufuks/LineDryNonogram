@@ -25,11 +25,26 @@ import { playTileRinseWave, type RinseAnimationController } from '../render/rins
 import { renderTileColorCanvas } from '../render/textileCanvas';
 import type { PieceData, TileData } from '../types/portfolio';
 import { BoardPointerController, type CrosshairState } from './boardPointerController';
-import { backArrowSvg, escapeHtml, lifeHeartSvg } from './html';
+import { backArrowSvg, escapeHtml, lifeHeartSvg, zoomLensSvg } from './html';
 import { resolvePostRinseBackRoute } from './navigation';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 import { computeBoardLayout, isMajorSeparatorIndex } from './solveLayout';
+import {
+  applyPanDelta,
+  applyPinchZoom,
+  clampZoomState,
+  createInitialZoomState,
+  formatZoomLabel,
+  isZoomableBoard,
+  panCellIntoView,
+  settleZoomScale,
+  SOLVE_ZOOM_SNAP_THRESHOLD,
+  toggleZoomPreset,
+  zoomAroundPoint,
+  type PinchZoomAnchor,
+  type SolveZoomState,
+} from './solveZoomController';
 
 interface SyncHintScope {
   dirtyRow?: number;
@@ -82,7 +97,24 @@ export class SolveScreen implements ScreenView {
   private colClueNumEls: HTMLElement[][] = [];
   private strokePillEl: HTMLElement | null = null;
   private gridWrapEl: HTMLElement | null = null;
+  private gridViewportEl: HTMLElement | null = null;
+  private boardShellEl: HTMLElement | null = null;
+  private colClueTrackEl: HTMLElement | null = null;
+  private rowClueTrackEl: HTMLElement | null = null;
+  private zoomBtnEl: HTMLButtonElement | null = null;
+  private zoomLabelEl: HTMLElement | null = null;
   private colScratch: CellState[] = [];
+
+  // Large-board (15x15 / 10x15 / 15x10) sticky-clue zoom & pinch/pan state
+  private zoomState: SolveZoomState = createInitialZoomState();
+  private zoomHintShown = false;
+  private zoomAnimTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly activeTouches = new Map<number, { x: number; y: number }>();
+  private pinchAnchor: PinchZoomAnchor | null = null;
+  private pinchCooldownActive = false;
+  private cluePanPointerId: number | null = null;
+  private cluePanLastX = 0;
+  private cluePanLastY = 0;
 
   constructor(ctx: AppContext, pieceId: string, tileIndex: number, isReplay: boolean) {
     this.ctx = ctx;
@@ -91,11 +123,22 @@ export class SolveScreen implements ScreenView {
     this.isReplay = isReplay;
     this.pointer = new BoardPointerController({
       canInteract: () =>
-        this.phase === 'playing' && this.tile !== null && !this.ctx.hasActiveOverlay(),
+        this.phase === 'playing' &&
+        this.tile !== null &&
+        !this.ctx.hasActiveOverlay() &&
+        this.pinchAnchor === null &&
+        !this.pinchCooldownActive &&
+        this.cluePanPointerId === null,
       getGridDims: () => ({ rows: this.gridRows, cols: this.gridCols }),
       getTool: () => this.tool,
       getCellState: (r, c) => this.grid[r]?.[c] ?? 0,
       getGridRect: () => this.gridWrapEl?.getBoundingClientRect() ?? null,
+      isPointInsideViewport: (clientX, clientY) => {
+        const vp = this.gridViewportEl?.getBoundingClientRect();
+        if (!vp) return true;
+        return clientX >= vp.left && clientX <= vp.right && clientY >= vp.top && clientY <= vp.bottom;
+      },
+      getMultiTouchDelayMs: () => (isZoomableBoard(this.gridRows, this.gridCols) ? 55 : 0),
       onUnlockAudio: () => this.ctx.audio.unlock(),
       onStrokeCell: (r, c, action) => this.applyStrokeCell(r, c, action),
       onCrosshairChange: (state) => this.syncCrosshairAndPill(state),
@@ -110,10 +153,13 @@ export class SolveScreen implements ScreenView {
     container.appendChild(screen);
     this.root = screen;
 
+    window.addEventListener('pointermove', this.onWindowGestureMove);
+    window.addEventListener('pointerup', this.onWindowGestureEnd);
+    window.addEventListener('pointercancel', this.onWindowGestureEnd);
     window.addEventListener('pointermove', this.pointer.handlePointerMove);
     window.addEventListener('pointerup', this.pointer.handleWindowPointerRelease);
     window.addEventListener('pointercancel', this.pointer.handleWindowPointerRelease);
-    window.addEventListener('blur', this.pointer.release);
+    window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('keydown', this.onKeyDown);
 
     const settingsKeyOf = () => {
@@ -153,14 +199,19 @@ export class SolveScreen implements ScreenView {
   unmount(): void {
     this.mounted = false;
     this.pointer.release();
+    this.clearZoomGestures();
     this.rinseCtrl?.cancel();
     this.rinseCtrl = null;
     if (this.toastTimer !== null) clearTimeout(this.toastTimer);
     if (this.clearArmTimer !== null) clearTimeout(this.clearArmTimer);
+    if (this.zoomAnimTimer !== null) clearTimeout(this.zoomAnimTimer);
+    window.removeEventListener('pointermove', this.onWindowGestureMove);
+    window.removeEventListener('pointerup', this.onWindowGestureEnd);
+    window.removeEventListener('pointercancel', this.onWindowGestureEnd);
     window.removeEventListener('pointermove', this.pointer.handlePointerMove);
     window.removeEventListener('pointerup', this.pointer.handleWindowPointerRelease);
     window.removeEventListener('pointercancel', this.pointer.handleWindowPointerRelease);
-    window.removeEventListener('blur', this.pointer.release);
+    window.removeEventListener('blur', this.onWindowBlur);
     window.removeEventListener('keydown', this.onKeyDown);
     this.unsubscribe?.();
     this.unsubscribe = null;
@@ -241,11 +292,261 @@ export class SolveScreen implements ScreenView {
       this.cellSizePx = layout.cellSizePx;
       this.rowGutterPx = layout.rowGutterPx;
       this.colHeaderPx = layout.colHeaderPx;
+      this.zoomState = clampZoomState(
+        this.zoomState,
+        this.cellSizePx * this.gridCols,
+        this.cellSizePx * this.gridRows,
+      );
       if (renderOnChange && this.piece && this.tile) {
         this.renderShell();
       }
     }
   }
+
+  private getBoardBaseSize(): { boardW: number; boardH: number } {
+    return {
+      boardW: this.cellSizePx * this.gridCols,
+      boardH: this.cellSizePx * this.gridRows,
+    };
+  }
+
+  private clearZoomGestures(): void {
+    this.activeTouches.clear();
+    this.pinchAnchor = null;
+    this.pinchCooldownActive = false;
+    this.cluePanPointerId = null;
+  }
+
+  private onWindowBlur = (): void => {
+    this.clearZoomGestures();
+    this.pointer.release();
+  };
+
+  private applyZoomDom(animate = false): void {
+    const { boardW, boardH } = this.getBoardBaseSize();
+    this.zoomState = isZoomableBoard(this.gridRows, this.gridCols)
+      ? clampZoomState(this.zoomState, boardW, boardH)
+      : createInitialZoomState();
+
+    const { scale, panX, panY } = this.zoomState;
+    const isZoomed = scale > 1.02;
+    const scaledCell = this.cellSizePx * scale;
+    const scaledW = scaledCell * this.gridCols;
+    const scaledH = scaledCell * this.gridRows;
+
+    if (this.boardShellEl) {
+      this.boardShellEl.classList.toggle('board-zoomed', isZoomed);
+      if (animate) {
+        this.boardShellEl.classList.add('zoom-animating');
+        if (this.zoomAnimTimer !== null) clearTimeout(this.zoomAnimTimer);
+        this.zoomAnimTimer = setTimeout(() => {
+          this.boardShellEl?.classList.remove('zoom-animating');
+          this.zoomAnimTimer = null;
+        }, 190);
+      } else {
+        this.boardShellEl.classList.remove('zoom-animating');
+      }
+    }
+
+    if (this.colClueTrackEl) {
+      this.colClueTrackEl.style.width = `${scaledW}px`;
+      this.colClueTrackEl.style.gridTemplateColumns = `repeat(${this.gridCols}, ${scaledCell}px)`;
+      this.colClueTrackEl.style.transform = `translate3d(${-panX}px, 0, 0)`;
+    }
+
+    if (this.rowClueTrackEl) {
+      this.rowClueTrackEl.style.height = `${scaledH}px`;
+      this.rowClueTrackEl.style.gridTemplateRows = `repeat(${this.gridRows}, ${scaledCell}px)`;
+      this.rowClueTrackEl.style.transform = `translate3d(0, ${-panY}px, 0)`;
+    }
+
+    if (this.gridWrapEl) {
+      this.gridWrapEl.style.width = `${scaledW}px`;
+      this.gridWrapEl.style.height = `${scaledH}px`;
+      this.gridWrapEl.style.transform = `translate3d(${-panX}px, ${-panY}px, 0)`;
+    }
+
+    if (this.zoomBtnEl) {
+      const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+      this.zoomBtnEl.classList.toggle('active', isZoomed);
+      this.zoomBtnEl.setAttribute('aria-pressed', String(isZoomed));
+      this.zoomBtnEl.setAttribute(
+        'aria-label',
+        t(lang, isZoomed ? 'zoomOutAriaLabel' : 'zoomInAriaLabel'),
+      );
+      const svgSlot = this.zoomBtnEl.querySelector('.zoom-icon-slot');
+      if (svgSlot) {
+        svgSlot.innerHTML = zoomLensSvg(isZoomed);
+      }
+    }
+    if (this.zoomLabelEl) {
+      this.zoomLabelEl.textContent = formatZoomLabel(scale);
+    }
+  }
+
+  private resetZoom(animate = false): void {
+    this.clearZoomGestures();
+    this.zoomState = createInitialZoomState();
+    this.applyZoomDom(animate);
+  }
+
+  private handleZoomToggle(): void {
+    if (this.phase !== 'playing' || !isZoomableBoard(this.gridRows, this.gridCols)) return;
+    this.pointer.cancelPendingOrRelease();
+    this.clearZoomGestures();
+    this.ctx.audio.unlock();
+    this.ctx.haptics.tapLight();
+    const { boardW, boardH } = this.getBoardBaseSize();
+    const wasZoomed = this.zoomState.scale > SOLVE_ZOOM_SNAP_THRESHOLD;
+    this.zoomState = toggleZoomPreset(this.zoomState, boardW, boardH);
+    this.applyZoomDom(true);
+    if (!wasZoomed && this.zoomState.scale > 1.02 && !this.zoomHintShown) {
+      this.zoomHintShown = true;
+      const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+      this.setToast(t(lang, 'zoomActiveHintToast'), 2600);
+    }
+  }
+
+  private computeTwoFingerMetrics(): { midX: number; midY: number; dist: number } | null {
+    if (this.activeTouches.size < 2 || !this.gridViewportEl) return null;
+    const pts = Array.from(this.activeTouches.values());
+    const p1 = pts[0]!;
+    const p2 = pts[1]!;
+    const vp = this.gridViewportEl.getBoundingClientRect();
+    return {
+      midX: (p1.x + p2.x) * 0.5 - vp.left,
+      midY: (p1.y + p2.y) * 0.5 - vp.top,
+      dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+    };
+  }
+
+  private onBoardShellPointerDown = (e: PointerEvent): void => {
+    if (
+      this.phase !== 'playing' ||
+      !isZoomableBoard(this.gridRows, this.gridCols) ||
+      this.ctx.hasActiveOverlay()
+    ) {
+      return;
+    }
+
+    if (e.pointerType !== 'mouse') {
+      this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.activeTouches.size >= 2) {
+        this.pointer.cancelPendingOrRelease();
+        this.cluePanPointerId = null;
+        this.pinchCooldownActive = true;
+        const m = this.computeTwoFingerMetrics();
+        if (m) {
+          this.pinchAnchor = {
+            startScale: this.zoomState.scale,
+            startPanX: this.zoomState.panX,
+            startPanY: this.zoomState.panY,
+            startMidX: m.midX,
+            startMidY: m.midY,
+            startDist: m.dist,
+          };
+        }
+        e.preventDefault();
+        return;
+      }
+    }
+
+    // One-handed pan via row clues, column clues, or corner minimap when zoomed in
+    if (
+      this.zoomState.scale > 1.02 &&
+      this.pinchAnchor === null &&
+      this.cluePanPointerId === null &&
+      (e.pointerType !== 'mouse' || e.button === 0)
+    ) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.clue-col-viewport, .clue-row-viewport, .clue-corner')) {
+        this.pointer.cancelPendingOrRelease();
+        this.cluePanPointerId = e.pointerId;
+        this.cluePanLastX = e.clientX;
+        this.cluePanLastY = e.clientY;
+        e.preventDefault();
+      }
+    }
+  };
+
+  private onWindowGestureMove = (e: PointerEvent): void => {
+    if (this.activeTouches.has(e.pointerId)) {
+      this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinchAnchor && this.activeTouches.size >= 2) {
+        const m = this.computeTwoFingerMetrics();
+        if (m) {
+          const { boardW, boardH } = this.getBoardBaseSize();
+          this.zoomState = applyPinchZoom(
+            this.pinchAnchor,
+            m.midX,
+            m.midY,
+            m.dist,
+            boardW,
+            boardH,
+          );
+          this.applyZoomDom(false);
+        }
+        return;
+      }
+    }
+
+    if (this.cluePanPointerId !== null && e.pointerId === this.cluePanPointerId) {
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        this.cluePanPointerId = null;
+        return;
+      }
+      const dx = e.clientX - this.cluePanLastX;
+      const dy = e.clientY - this.cluePanLastY;
+      this.cluePanLastX = e.clientX;
+      this.cluePanLastY = e.clientY;
+      const { boardW, boardH } = this.getBoardBaseSize();
+      this.zoomState = applyPanDelta(this.zoomState, dx, dy, boardW, boardH);
+      this.applyZoomDom(false);
+    }
+  };
+
+  private onWindowGestureEnd = (e: PointerEvent): void => {
+    if (this.activeTouches.delete(e.pointerId)) {
+      if (this.pinchAnchor && this.activeTouches.size < 2) {
+        this.pinchAnchor = null;
+        const { boardW, boardH } = this.getBoardBaseSize();
+        const settled = settleZoomScale(this.zoomState, boardW, boardH);
+        const snappedBack = settled.scale !== this.zoomState.scale;
+        this.zoomState = settled;
+        this.applyZoomDom(snappedBack);
+      }
+      if (this.activeTouches.size === 0) {
+        this.pinchCooldownActive = false;
+      }
+    }
+
+    if (this.cluePanPointerId !== null && e.pointerId === this.cluePanPointerId) {
+      this.cluePanPointerId = null;
+    }
+  };
+
+  private onBoardWheel = (e: WheelEvent): void => {
+    if (
+      this.phase !== 'playing' ||
+      !isZoomableBoard(this.gridRows, this.gridCols) ||
+      this.ctx.hasActiveOverlay() ||
+      !this.gridViewportEl
+    ) {
+      return;
+    }
+    e.preventDefault();
+    const { boardW, boardH } = this.getBoardBaseSize();
+    const vp = this.gridViewportEl.getBoundingClientRect();
+    const focalX = Math.max(0, Math.min(boardW, e.clientX - vp.left));
+    const focalY = Math.max(0, Math.min(boardH, e.clientY - vp.top));
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    this.zoomState = settleZoomScale(
+      zoomAroundPoint(this.zoomState, this.zoomState.scale * factor, focalX, focalY, boardW, boardH),
+      boardW,
+      boardH,
+    );
+    this.applyZoomDom(false);
+  };
 
   private hasBoardEdits(): boolean {
     if (!this.tile || this.grid.length !== this.gridRows) return false;
@@ -578,6 +879,19 @@ export class SolveScreen implements ScreenView {
       dirtyCol: hint.c,
       clearedHintKey: prevHintKey,
     });
+    if (!res.solved && this.zoomState.scale > 1.02) {
+      const { boardW, boardH } = this.getBoardBaseSize();
+      this.zoomState = panCellIntoView(
+        this.zoomState,
+        hint.r,
+        hint.c,
+        this.gridRows,
+        this.gridCols,
+        boardW,
+        boardH,
+      );
+      this.applyZoomDom(true);
+    }
     this.updateToolbarInPlace();
     if (res.solved) {
       this.triggerSolvedSequence();
@@ -627,8 +941,10 @@ export class SolveScreen implements ScreenView {
     this.pointer.release();
     this.disarmClear();
     this.phase = 'rinsing';
+    this.resetZoom(false);
 
     this.root?.querySelector('#btn-solve-hint')?.classList.add('hidden-soft');
+    this.root?.querySelector('#btn-solve-zoom')?.classList.add('hidden-soft');
     this.root?.querySelector('#board-shell')?.classList.add('board-rinsed');
 
     const piece = this.piece;
@@ -861,7 +1177,10 @@ export class SolveScreen implements ScreenView {
     const pill = this.strokePillEl;
     if (pill) {
       if (state.active && state.span >= 2 && activeC >= 0) {
-        const rawLeft = Math.round(this.rowGutterPx + 6 + (activeC + 0.5) * this.cellSizePx);
+        const scaledCell = this.cellSizePx * this.zoomState.scale;
+        const rawLeft = Math.round(
+          this.rowGutterPx + 6 + (activeC + 0.5) * scaledCell - this.zoomState.panX,
+        );
         const maxLeft = this.rowGutterPx + this.cellSizePx * cols - 18;
         const clampedLeft = Math.max(44, Math.min(maxLeft, rawLeft));
         pill.style.display = 'inline-flex';
@@ -949,6 +1268,11 @@ export class SolveScreen implements ScreenView {
   private renderShell(): void {
     if (!this.root || !this.piece || !this.tile) return;
     this.pointer.release();
+    this.clearZoomGestures();
+    if (this.zoomAnimTimer !== null) {
+      clearTimeout(this.zoomAnimTimer);
+      this.zoomAnimTimer = null;
+    }
     const piece = this.piece;
     const tile = this.tile;
     const save = this.ctx.store.getState();
@@ -1028,7 +1352,7 @@ export class SolveScreen implements ScreenView {
         const segs = evaluateClueSegments(this.grid[r]!, clues, rowComplete);
         const densityCls = cols >= 15 ? 'ultra-dense' : clues.length >= 5 ? 'dense' : '';
         return `
-        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${densityCls}" data-clue-row="${r}" style="height:${this.cellSizePx}px;">
+        <div class="clue-row ${rowComplete ? 'clue-done' : ''} ${densityCls}" data-clue-row="${r}">
           ${clues.map((num, idx) => `<span class="clue-num ${segs[idx] ? 'clue-num-done' : ''}">${num}</span>`).join('')}
         </div>
       `;
@@ -1057,6 +1381,8 @@ export class SolveScreen implements ScreenView {
     const isFinishedView = this.phase === 'rinsing' || this.phase === 'done';
     const remainingLives = Math.max(0, this.maxMistakes - this.mistakes);
     const showLives = !isFinishedView;
+    const zoomable = isZoomableBoard(rows, cols);
+    const isZoomedNow = zoomable && this.zoomState.scale > 1.02;
     const canClear = this.hasBoardEdits();
     const showFirstRunTip =
       !isFinishedView &&
@@ -1097,7 +1423,17 @@ export class SolveScreen implements ScreenView {
         <div class="solve-hud">
           ${
             showLives
-              ? `<div class="lives-pill ${remainingLives === 1 ? 'danger' : ''}" id="solve-lives-pill" role="status" aria-label="${escapeHtml(t(lang, 'livesAriaLabel', { remaining: remainingLives, max: this.maxMistakes }))}">${this.buildLivesInnerHtml()}</div>`
+              ? `<div class="solve-hud-row">
+                  <div class="lives-pill ${remainingLives === 1 ? 'danger' : ''}" id="solve-lives-pill" role="status" aria-label="${escapeHtml(t(lang, 'livesAriaLabel', { remaining: remainingLives, max: this.maxMistakes }))}">${this.buildLivesInnerHtml()}</div>
+                  ${
+                    zoomable
+                      ? `<button type="button" class="zoom-pill ${isZoomedNow ? 'active' : ''}" id="btn-solve-zoom" aria-pressed="${String(isZoomedNow)}" aria-label="${escapeHtml(t(lang, isZoomedNow ? 'zoomOutAriaLabel' : 'zoomInAriaLabel'))}">
+                          <span class="zoom-icon-slot">${zoomLensSvg(isZoomedNow)}</span>
+                          <span id="solve-zoom-label">${escapeHtml(formatZoomLabel(this.zoomState.scale))}</span>
+                        </button>`
+                      : ''
+                  }
+                </div>`
               : ''
           }
           <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>
@@ -1110,18 +1446,24 @@ export class SolveScreen implements ScreenView {
               : ''
           }
         </div>
-        <div class="board-shell ${cols >= 15 || rows >= 15 ? 'grid-15' : ''} ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
+        <div class="board-shell ${zoomable ? 'grid-15' : ''} ${isFinishedView ? 'board-rinsed' : ''}" id="board-shell">
           <div class="stroke-pill" id="stroke-pill" style="display:none;"></div>
           <div class="nono-layout" style="grid-template-columns: ${this.rowGutterPx}px ${boardW}px; grid-template-rows: ${this.colHeaderPx}px ${boardH}px;">
             <div class="clue-corner">${cornerHtml}</div>
-            <div style="display:grid; grid-template-columns: repeat(${cols}, ${this.cellSizePx}px); height:${this.colHeaderPx}px;">
-              ${colCluesHtml}
+            <div class="clue-col-viewport" style="width:${boardW}px; height:${this.colHeaderPx}px;">
+              <div class="clue-col-track" id="nono-col-clues-track" style="width:${boardW}px; grid-template-columns: repeat(${cols}, ${this.cellSizePx}px);">
+                ${colCluesHtml}
+              </div>
             </div>
-            <div style="display:flex; flex-direction:column;">
-              ${rowCluesHtml}
+            <div class="clue-row-viewport" style="width:${this.rowGutterPx}px; height:${boardH}px;">
+              <div class="clue-row-track" id="nono-row-clues-track" style="height:${boardH}px; grid-template-rows: repeat(${rows}, ${this.cellSizePx}px);">
+                ${rowCluesHtml}
+              </div>
             </div>
-            <div class="grid-cells-wrap" id="nono-grid-cells" style="width:${boardW}px; height:${boardH}px; grid-template-columns: repeat(${cols}, 1fr); grid-template-rows: repeat(${rows}, 1fr);">
-              ${cellsHtml}
+            <div class="grid-viewport" id="nono-grid-viewport" style="width:${boardW}px; height:${boardH}px;">
+              <div class="grid-cells-wrap" id="nono-grid-cells" style="width:${boardW}px; height:${boardH}px; grid-template-columns: repeat(${cols}, 1fr); grid-template-rows: repeat(${rows}, 1fr);">
+                ${cellsHtml}
+              </div>
             </div>
           </div>
         </div>
@@ -1166,6 +1508,12 @@ export class SolveScreen implements ScreenView {
 
     const gridEl = this.root.querySelector<HTMLElement>('#nono-grid-cells');
     this.gridWrapEl = gridEl;
+    this.gridViewportEl = this.root.querySelector<HTMLElement>('#nono-grid-viewport');
+    this.boardShellEl = this.root.querySelector<HTMLElement>('#board-shell');
+    this.colClueTrackEl = this.root.querySelector<HTMLElement>('#nono-col-clues-track');
+    this.rowClueTrackEl = this.root.querySelector<HTMLElement>('#nono-row-clues-track');
+    this.zoomBtnEl = this.root.querySelector<HTMLButtonElement>('#btn-solve-zoom');
+    this.zoomLabelEl = this.root.querySelector<HTMLElement>('#solve-zoom-label');
     this.strokePillEl = this.root.querySelector<HTMLElement>('#stroke-pill');
     this.cellEls = Array.from({ length: rows }, () => Array<HTMLElement>(cols));
     this.root.querySelectorAll<HTMLElement>('.nono-cell').forEach((cell) => {
@@ -1198,6 +1546,16 @@ export class SolveScreen implements ScreenView {
       gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
       gridEl.addEventListener('pointerdown', this.pointer.handlePointerDown);
     }
+
+    if (this.boardShellEl && zoomable) {
+      this.boardShellEl.addEventListener('pointerdown', this.onBoardShellPointerDown, {
+        capture: true,
+      });
+      this.boardShellEl.addEventListener('wheel', this.onBoardWheel, { passive: false });
+    }
+
+    this.zoomBtnEl?.addEventListener('click', () => this.handleZoomToggle());
+    this.applyZoomDom(false);
 
     this.root.querySelector('#btn-tool-fill')?.addEventListener('click', () => {
       this.ctx.audio.unlock();

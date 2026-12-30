@@ -302,6 +302,54 @@
   justify-content: flex-end;
 }
 
+.solve-hud-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.zoom-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 31px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fdf9ef 0%, #f1e5ce 100%);
+  border: 1.25px solid var(--sepia-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.92),
+    0 2px 0 rgba(167, 134, 96, 0.45),
+    0 4px 10px rgba(62, 44, 28, 0.10);
+  transition: transform 90ms ease, background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.zoom-pill:active {
+  transform: scale(0.95);
+}
+
+.zoom-pill.active {
+  background: linear-gradient(180deg, #eff6f1 0%, #d8e7dd 100%);
+  border-color: var(--sage);
+  color: #2c463b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 254, 250, 0.9),
+    0 2px 0 rgba(86, 109, 100, 0.48),
+    0 4px 10px rgba(44, 70, 59, 0.14);
+}
+
+.zoom-lens-svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
 .lives-pill {
   display: inline-flex;
   align-items: center;
@@ -466,6 +514,66 @@
   padding: 4px;
 }
 
+.clue-col-viewport,
+.clue-row-viewport,
+.grid-viewport {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.clue-col-track {
+  display: grid;
+  height: 100%;
+  will-change: transform;
+}
+
+.clue-row-track {
+  display: grid;
+  width: 100%;
+  will-change: transform;
+}
+
+.grid-viewport {
+  outline: 1.5px solid #523b2b;
+  background: var(--mono-empty);
+}
+
+.board-shell.board-rinsed .grid-viewport {
+  outline-color: rgba(158, 123, 86, 0.45);
+  transition: outline-color 420ms ease;
+}
+
+.board-shell.board-zoomed .clue-col-viewport,
+.board-shell.board-zoomed .clue-row-viewport,
+.board-shell.board-zoomed .clue-corner {
+  cursor: grab;
+}
+
+.board-shell.board-zoomed .clue-col-viewport:active,
+.board-shell.board-zoomed .clue-row-viewport:active,
+.board-shell.board-zoomed .clue-corner:active {
+  cursor: grabbing;
+}
+
+.board-shell.board-zoomed .grid-viewport {
+  box-shadow: inset 0 0 0 1px rgba(86, 109, 100, 0.25);
+}
+
+.board-shell.board-zoomed .clue-col.ultra-dense {
+  font-size: 11px;
+}
+
+.board-shell.board-zoomed .clue-row.ultra-dense {
+  font-size: 11px;
+}
+
+.board-shell.zoom-animating .clue-col-track,
+.board-shell.zoom-animating .clue-row-track,
+.board-shell.zoom-animating .grid-cells-wrap {
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .corner-minimap {
   display: grid;
   gap: 2px;
@@ -573,9 +681,9 @@
 .grid-cells-wrap {
   position: relative;
   display: grid;
-  border: 1.5px solid #523b2b;
   background: var(--mono-empty);
   touch-action: none;
+  will-change: transform;
 }
 
 .nono-cell {

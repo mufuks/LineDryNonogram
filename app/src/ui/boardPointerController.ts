@@ -13,6 +13,10 @@ export interface BoardPointerCallbacks {
   getTool: () => 'fill' | 'cross';
   getCellState: (r: number, c: number) => CellState;
   getGridRect: () => DOMRect | null;
+  /** Optional viewport containment check so clipped zoomed cells behind clue strips cannot be tapped. */
+  isPointInsideViewport?: (clientX: number, clientY: number) => boolean;
+  /** Optional touch grace delay (ms) before committing the first cell so 2-finger pinch gestures never lose a life. */
+  getMultiTouchDelayMs?: () => number;
   onUnlockAudio: () => void;
   /** Return false to halt the current stroke immediately (e.g., on mistake or tile solve). */
   onStrokeCell: (r: number, c: number, action: DragAction) => boolean;
@@ -39,6 +43,8 @@ export class BoardPointerController {
   private readonly strokeVisited = new Set<string>();
   private crosshairR = -1;
   private crosshairC = -1;
+  private pendingCommit = false;
+  private pendingTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(callbacks: BoardPointerCallbacks) {
     this.cb = callbacks;
@@ -66,7 +72,33 @@ export class BoardPointerController {
     };
   }
 
+  private clearPendingTimer(): void {
+    if (this.pendingTimer !== null) {
+      clearTimeout(this.pendingTimer);
+      this.pendingTimer = null;
+    }
+    this.pendingCommit = false;
+  }
+
+  private commitPendingAnchor(): boolean {
+    if (!this.pendingCommit || !this.dragAction || this.anchorR < 0 || this.anchorC < 0) {
+      return this.activePointerId !== null && this.dragAction !== null;
+    }
+    this.clearPendingTimer();
+    const ok = this.cb.onStrokeCell(this.anchorR, this.anchorC, this.dragAction);
+    if (ok && this.activePointerId !== null) {
+      this.cb.onCrosshairChange(this.getCrosshairState());
+    }
+    return ok;
+  }
+
+  cancelPendingOrRelease = (): void => {
+    this.clearPendingTimer();
+    this.release();
+  };
+
   release = (): void => {
+    this.clearPendingTimer();
     const wasActive = this.activePointerId !== null || this.crosshairR >= 0 || this.crosshairC >= 0;
     this.activePointerId = null;
     this.dragAction = null;
@@ -85,6 +117,9 @@ export class BoardPointerController {
 
   handleWindowPointerRelease = (e: PointerEvent): void => {
     if (this.activePointerId !== null && e.pointerId === this.activePointerId) {
+      if (e.type !== 'pointercancel' && this.pendingCommit && this.cb.canInteract()) {
+        this.commitPendingAnchor();
+      }
       this.release();
     }
   };
@@ -102,6 +137,9 @@ export class BoardPointerController {
     if (!this.cb.canInteract()) return;
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
     if (this.activePointerId !== null) return;
+    if (this.cb.isPointInsideViewport && !this.cb.isPointInsideViewport(e.clientX, e.clientY)) {
+      return;
+    }
 
     const raw = this.resolveUnclampedCell(e.clientX, e.clientY);
     const { rows, cols } = this.cb.getGridDims();
@@ -127,6 +165,17 @@ export class BoardPointerController {
     this.crosshairR = raw.r;
     this.crosshairC = raw.c;
 
+    const delayMs = e.pointerType !== 'mouse' ? (this.cb.getMultiTouchDelayMs?.() ?? 0) : 0;
+    if (delayMs > 0) {
+      this.pendingCommit = true;
+      this.pendingTimer = setTimeout(() => {
+        if (this.pendingCommit && this.cb.canInteract()) {
+          this.commitPendingAnchor();
+        }
+      }, delayMs);
+      return;
+    }
+
     if (this.cb.onStrokeCell(raw.r, raw.c, action)) {
       this.cb.onCrosshairChange(this.getCrosshairState());
     }
@@ -147,6 +196,7 @@ export class BoardPointerController {
       const dyPx = Math.abs(e.clientY - this.anchorClientY);
       if (Math.max(dxPx, dyPx) < AXIS_LOCK_THRESHOLD_PX) return;
       this.lockedAxis = dxPx >= dyPx ? 'row' : 'col';
+      if (this.pendingCommit && !this.commitPendingAnchor()) return;
     }
 
     const { rows, cols } = this.cb.getGridDims();
