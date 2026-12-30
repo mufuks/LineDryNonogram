@@ -92,41 +92,35 @@ npx @capacitor/assets generate --android --iconBackgroundColor "#efe9dd" --splas
 
 ---
 
-## 5. iOS Packaging (App Store `.ipa`)
+## 5. iOS Packaging (Turnkey Zero-Cost Ready + App Store `.ipa`)
 
-Run on **macOS** (or macOS CI) from `app/`:
+`@capacitor/ios@^7`, mobile-safe `ios` WKWebView config (`contentInset: 'never'`, `scrollEnabled: false`, `allowsLinkPreview: false`), Apple's mandatory `app/ios-templates/PrivacyInfo.xcprivacy` (`NSPrivacyTracking = false`, `UserDefaults` reason `CA92.1`), the automated patcher `app/scripts/configure-ios.mjs`, and the manual-dispatch GitHub Actions workflow `.github/workflows/ios-build.yml` are already wired into the repository.
+
+### A. Zero-Cost iPhone Verification Today (No Apple Developer Account Needed)
+1. **iPhone PWA (Instant Safari Test):** Publish `app/dist/` (`npm run build`) to any HTTPS host (e.g. Cloudflare Pages / GitHub Pages) and open on iPhone Safari → **Share → Add to Home Screen** for full-screen notched offline play.
+2. **Free macOS Simulator CI Build:** Trigger **GitHub Actions → `Build Line Dry iOS (Simulator / TestFlight)` → Run workflow** manually (`workflow_dispatch` only — zero CI minutes spent on normal pushes). Without Apple signing secrets, it runs `npx cap add ios` + icons/splash + `node scripts/configure-ios.mjs` + `xcodebuild -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO` to verify clean Xcode compilation and uploads a Simulator `.app.zip`.
+
+### B. Turnkey App Store / TestFlight Activation (Once Apple Developer Program Is Active)
+Add these GitHub Actions Secrets (**Settings → Secrets and variables → Actions**) and re-run **`Build Line Dry iOS (Simulator / TestFlight)`** with `upload_testflight: true`:
+
+- `IOS_TEAM_ID`: 10-character Apple Developer Team ID
+- `IOS_P12_BASE64` & `IOS_P12_PASSWORD`: Base64-encoded Apple Distribution `.p12` certificate & export password
+- `IOS_PROVISIONING_PROFILE_BASE64`: Base64-encoded App Store distribution `.mobileprovision` for `com.mufuks.linedry`
+- `ADMOB_IOS_APP_ID` (`ca-app-pub-XXXX~YYYY`) & `ADMOB_IOS_REWARDED_UNIT_ID` (`ca-app-pub-XXXX/ZZZZ`)
+- *(For automatic TestFlight upload)* `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8_BASE64`
+
+> **Privacy & ATT Note:** `app/src/platform/rewardedAds.ts` serves non-personalized ads (`npa: true`) with Google UMP GDPR consent and zero cross-app tracking, matching `PrivacyInfo.xcprivacy` (`NSPrivacyTracking = false`) and Google's official `SKAdNetworkItems` injected by `app/scripts/configure-ios.mjs`. `configure-ios.mjs` also locks iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), portrait-only orientation, `en/tr/de` localizations, `ITSAppUsesNonExemptEncryption = false`, single-source SemVer versioning from `app/package.json`, and App-target-only Release signing (so CocoaPods resource bundles never collide with provisioning profiles).
+
+### C. Local macOS Workflow (Optional, If Building on a Mac)
 
 ```bash
-# 1. Install Capacitor 7 iOS platform & scaffold native project (first time only)
-npm install @capacitor/ios@^7
+cd app
+npm run build:capacitor
 npx cap add ios
-
-# 2. Sync web bundle & native plugins (runs pod install automatically)
-npx cap sync ios
-
-# 3. Generate iOS app icons & splash assets
 npx @capacitor/assets generate --ios --iconBackgroundColor "#efe9dd" --splashBackgroundColor "#efe9dd"
+npm run cap:sync:ios
+npx cap open ios
 ```
-
-### Lock Portrait Orientation (`app/ios/App/App/Info.plist`)
-Keep only portrait orientation under `UISupportedInterfaceOrientations` (and mirror the same array under `UISupportedInterfaceOrientations~ipad` if shipping as Universal rather than iPhone-only):
-
-```xml
-<key>UISupportedInterfaceOrientations</key>
-<array>
-  <string>UIInterfaceOrientationPortrait</string>
-</array>
-```
-
-### Archive & Upload to App Store Connect
-1. Open the Xcode workspace:
-   ```bash
-   npx cap open ios
-   ```
-2. Configure Signing & Capabilities (Team, Bundle Identifier matching `capacitor.config.ts`).
-3. Increment **Version** (`CFBundleShortVersionString`) and **Build** (`CFBundleVersion`).
-4. Choose **Product → Archive → Distribute App → App Store Connect**.
-5. Test via TestFlight on an iPhone verifying notch/Dynamic Island safe areas (`viewport-fit=cover`), silent-switch Web Audio behavior, native Haptics, and offline airplane-mode persistence.
 
 ---
 

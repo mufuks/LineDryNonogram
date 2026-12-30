@@ -18,6 +18,7 @@ C:\MUFUKS\Code\LineDryNonogram\
 ├── SECURITY.md                                                           # Offline-first security posture & responsible disclosure policy
 ├── .github/workflows/
 │   ├── android-apk.yml                                                   # CI: Phase 1/2 verify + Capacitor Android APK/AAB + optional Release
+│   ├── ios-build.yml                                                     # Manual macOS CI: zero-cost Simulator verify or signed TestFlight IPA
 │   └── release-android.yml                                               # Auto-publishes naked .apk to GitHub Releases on v* tags
 ├── docs/
 │   ├── walkthrough_master.md                                             # This master reference
@@ -79,6 +80,8 @@ C:\MUFUKS\Code\LineDryNonogram\
 └── app/                                                                  # Phase 2 Mobile Game Runtime (Vite + TS + Canvas + Capacitor 7)
     ├── package.json / tsconfig.json / capacitor.config.ts / vite.config.ts
     ├── assets/ (icon-only.png, icon-foreground.png, icon-background.png, splash.png)
+    ├── ios-templates/PrivacyInfo.xcprivacy                               # Apple iOS Privacy Manifest (UserDefaults CA92.1, no tracking)
+    ├── scripts/configure-ios.mjs                                         # Idempotent iOS Info.plist, SKAdNetwork, SemVer & pbxproj patcher
     ├── android/                                                          # Capacitor 7 Android project (com.mufuks.linedry, portrait lock, signing)
     ├── index.html / public/manifest.webmanifest / public/icons/* / public/art/*  # Ghibli gouache rooftop, workbench & 6 UI icons (~513 KB)
     └── src/

@@ -10,6 +10,14 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     captureInput: true,
   },
+  ios: {
+    backgroundColor: '#efe9dd',
+    contentInset: 'never',
+    scrollEnabled: false,
+    allowsLinkPreview: false,
+    preferredContentMode: 'mobile',
+    zoomEnabled: false,
+  },
   server: {
     androidScheme: 'https',
   },

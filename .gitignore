@@ -7,11 +7,16 @@ Thumbs.db
 app/node_modules/
 app/dist/
 app/apk-out/
+app/ios/
+app/ios-out/
 .vite/
 
-# Android release signing keys & local secrets (never commit!)
+# Mobile release signing keys & local secrets (never commit!)
 *.jks
 *.keystore
 *.p12
+*.p8
+*.mobileprovision
+*.ipa
 keystore.properties
 app/android/keystore.properties

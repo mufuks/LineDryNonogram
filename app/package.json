@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "build:capacitor": "tsc --noEmit && vite build --mode capacitor",
     "cap:sync": "npm run build:capacitor && npx cap sync android",
+    "cap:sync:ios": "npm run build:capacitor && npx cap sync ios && node scripts/configure-ios.mjs",
+    "ios:configure": "node scripts/configure-ios.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -18,6 +20,7 @@
     "@capacitor/app": "^7.0.0",
     "@capacitor/core": "^7.0.0",
     "@capacitor/haptics": "^7.0.0",
+    "@capacitor/ios": "^7.6.11",
     "@capacitor/preferences": "^7.0.0",
     "@capacitor/splash-screen": "^7.0.0",
     "@capacitor/status-bar": "^7.0.0",

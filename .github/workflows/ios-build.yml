@@ -1,0 +1,237 @@
+name: Build Line Dry iOS (Simulator / TestFlight)
+
+# Manual dispatch ONLY so standard pushes to master consume zero macOS runner minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: 'Upload signed .ipa to App Store Connect / TestFlight (requires ADP secrets)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify Phase 1 Season 1 portfolio (28 pieces / 299 tiles + 9 secrets)
+        run: |
+          python3 tools/build_portfolio.py --verify
+          python3 -m unittest discover -s tools/tests
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'app/package-lock.json'
+
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Run typecheck, unit tests & SW-free Capacitor build
+        working-directory: app
+        env:
+          VITE_ADMOB_IOS_REWARDED_ID: ${{ secrets.ADMOB_IOS_REWARDED_UNIT_ID }}
+        run: |
+          npm run typecheck
+          npm test
+          npm run build:capacitor
+
+      - name: Scaffold iOS native project, icons & Capacitor sync
+        working-directory: app
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx @capacitor/assets generate --ios --iconBackgroundColor "#efe9dd" --splashBackgroundColor "#efe9dd"
+          npx cap sync ios
+
+      - name: Check Apple Developer signing secrets
+        id: sign
+        env:
+          IOS_P12_B64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          VERSION=$(node -p "require('./app/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ -n "$IOS_P12_B64" ] && [ -n "$IOS_PROFILE_B64" ] && [ -n "$IOS_TEAM_ID" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Apple Developer signing secrets not set — building unsigned iOS Simulator .app to verify Xcode compilation at zero cost."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure Info.plist, PrivacyInfo.xcprivacy & iOS target settings (Simulator)
+        if: steps.sign.outputs.signed != 'true'
+        working-directory: app
+        env:
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+        run: node scripts/configure-ios.mjs
+
+      - name: Build Unsigned iOS Simulator App (Zero-Cost Compile Verification)
+        if: steps.sign.outputs.signed != 'true'
+        working-directory: app/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          mkdir -p "$GITHUB_WORKSPACE/app/ios-out"
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/App.app \
+            "$GITHUB_WORKSPACE/app/ios-out/LineDry-v${{ steps.sign.outputs.version }}-ios-simulator.app.zip"
+
+      - name: Upload Unsigned iOS Simulator Artifact
+        if: steps.sign.outputs.signed != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: LineDry-v${{ steps.sign.outputs.version }}-iOS-Simulator-App
+          path: app/ios-out/LineDry-v${{ steps.sign.outputs.version }}-ios-simulator.app.zip
+          retention-days: 14
+
+      - name: Install Apple Distribution Certificate & Provisioning Profile
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          IOS_P12_B64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/linedry-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          CERT_PATH="$RUNNER_TEMP/distribution.p12"
+          PROFILE_PATH="$RUNNER_TEMP/linedry.mobileprovision"
+
+          printf '%s' "$IOS_P12_B64" | tr -d '[:space:]' | base64 --decode > "$CERT_PATH"
+          printf '%s' "$IOS_PROFILE_B64" | tr -d '[:space:]' | base64 --decode > "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")
+          # Xcode 16+ reads UserData/Provisioning Profiles; also mirror to legacy MobileDevice path
+          mkdir -p "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          echo "IOS_PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          echo "IOS_PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+
+      - name: Configure Info.plist, PrivacyInfo.xcprivacy & Manual App Target Signing
+        if: steps.sign.outputs.signed == 'true'
+        working-directory: app
+        env:
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: node scripts/configure-ios.mjs
+
+      - name: Archive & Export Signed App Store IPA
+        if: steps.sign.outputs.signed == 'true'
+        working-directory: app/ios/App
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const esc = (s) => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+            const xml = [
+              "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+              "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">",
+              "<plist version=\"1.0\">",
+              "<dict>",
+              "  <key>method</key>",
+              "  <string>app-store-connect</string>",
+              "  <key>signingStyle</key>",
+              "  <string>manual</string>",
+              "  <key>teamID</key>",
+              "  <string>" + esc(process.env.IOS_TEAM_ID) + "</string>",
+              "  <key>provisioningProfiles</key>",
+              "  <dict>",
+              "    <key>com.mufuks.linedry</key>",
+              "    <string>" + esc(process.env.IOS_PROFILE_UUID) + "</string>",
+              "  </dict>",
+              "  <key>stripSwiftSymbols</key>",
+              "  <true/>",
+              "</dict>",
+              "</plist>",
+            ].join("\n") + "\n";
+            fs.writeFileSync(process.env.RUNNER_TEMP + "/ExportOptions.plist", xml, "utf-8");
+          '
+
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/LineDry.xcarchive" \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/LineDry.xcarchive" \
+            -exportPath "$RUNNER_TEMP/ipa-export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+          mkdir -p "$GITHUB_WORKSPACE/app/ios-out"
+          cp "$RUNNER_TEMP/ipa-export/"*.ipa "$GITHUB_WORKSPACE/app/ios-out/LineDry-v${{ steps.sign.outputs.version }}-ios.ipa"
+
+      - name: Upload Signed iOS IPA Artifact
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: LineDry-v${{ steps.sign.outputs.version }}-iOS-AppStore-IPA
+          path: app/ios-out/LineDry-v${{ steps.sign.outputs.version }}-ios.ipa
+          retention-days: 30
+
+      - name: Upload IPA to TestFlight (App Store Connect API)
+        if: steps.sign.outputs.signed == 'true' && inputs.upload_testflight == true
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          ASC_KEY_P8_B64: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8_BASE64 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8_B64" ]; then
+            echo "::error::APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_API_ISSUER_ID, and APP_STORE_CONNECT_API_KEY_P8_BASE64 are required for TestFlight upload."
+            exit 1
+          fi
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$ASC_KEY_P8_B64" | tr -d '[:space:]' | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          xcrun altool --upload-app \
+            --type ios \
+            --file "app/ios-out/LineDry-v${{ steps.sign.outputs.version }}-ios.ipa" \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Clean up temporary signing credentials
+        if: always()
+        run: |
+          if [ -n "$KEYCHAIN_PATH" ] && [ -f "$KEYCHAIN_PATH" ]; then
+            security delete-keychain "$KEYCHAIN_PATH" || true
+          fi
+          if [ -n "$IOS_PROFILE_UUID" ]; then
+            rm -f \
+              "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${IOS_PROFILE_UUID}.mobileprovision" \
+              "$HOME/Library/MobileDevice/Provisioning Profiles/${IOS_PROFILE_UUID}.mobileprovision" || true
+          fi
+          rm -rf "$HOME/.appstoreconnect/private_keys" "$RUNNER_TEMP/distribution.p12" "$RUNNER_TEMP/linedry.mobileprovision" || true

@@ -7,12 +7,12 @@
 **A warm, zero-pressure, offline-first mobile nonogram game where monochrome logic squares rinse into Classic Wool Anatolian rugs, keepsakes, and hand-painted illustrations on a sunlit rooftop clothesline.**
 
 ![Version](https://img.shields.io/badge/version-0.4.0-a83c2c?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Web%20PWA-587166?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20Ready%20%7C%20Web%20PWA-587166?style=flat-square)
 ![Languages](https://img.shields.io/badge/languages-EN%20%7C%20TR%20%7C%20DE-b27a2a?style=flat-square)
 ![Puzzles](https://img.shields.io/badge/Season%201-28%20Pieces%20%C2%B7%20299%20Tiles%20%C2%B7%209%20Secrets-4a3425?style=flat-square)
 ![Logic](https://img.shields.io/badge/logic-100%25%20Line--Logic%20Verified-587166?style=flat-square)
 
-[Features](#highlights) • [Screenshots](#visual-showcase) • [Architecture](#architecture--repository-layout) • [Quick Start](#quick-start) • [Android Build](#android--release-build) • [Docs](#documentation--launch-kit)
+[Features](#highlights) • [Screenshots](#visual-showcase) • [Architecture](#architecture--repository-layout) • [Quick Start](#quick-start) • [Mobile Builds](#mobile-builds-android--turnkey-ios) • [Docs](#documentation--launch-kit)
 
 </div>
 
@@ -65,17 +65,20 @@ LineDryNonogram/
 │   │   ├── audio/                # Dual-mood acoustic music engine + Web Audio procedural foley
 │   │   ├── platform/             # Storage, Haptics, Lifecycle, Debug bridge & AdMob UMP rewarded ads
 │   │   ├── i18n/                 # Complete EN / TR / DE string dictionary & device locale resolver
-│   │   └── tests/                # 74 Vitest unit, contract & release-config tests
+│   │   └── tests/                # 78 Vitest unit, contract & Android/iOS release-config tests
+│   ├── ios-templates/            # Apple PrivacyInfo.xcprivacy manifest template (UserDefaults CA92.1)
+│   ├── scripts/                  # Automated iOS Info.plist & Xcode project.pbxproj patcher
 │   ├── public/                   # Ghibli art assets, acoustic MP3 tracks, PWA manifest & icons
 │   └── android/                  # Capacitor 7 Android project (com.mufuks.linedry, portrait lock, signing)
 ├── docs/
 │   ├── walkthrough_master.md     # Full architecture, rendering & data-contract walkthrough
-│   ├── mobile_packaging.md       # Android (.apk / .aab) & iOS packaging guide
+│   ├── mobile_packaging.md       # Android (.apk / .aab) & iOS (Simulator / TestFlight .ipa) packaging guide
 │   ├── privacy.html              # Standalone trilingual (TR / EN / DE) Privacy Policy (GitHub Pages ready)
 │   ├── app-ads.txt               # AdMob app-ads.txt verification template
 │   └── store/                    # Google Play Launch Kit (copy, Data Safety, 1024×500 banner, 15 screenshots)
 └── .github/workflows/
     ├── android-apk.yml           # CI: Python + TypeScript verify + Android APK/AAB build
+    ├── ios-build.yml             # Manual CI (macos-15): zero-cost iOS Simulator verify or signed TestFlight IPA
     └── release-android.yml       # Automated GitHub Release APK publishing on v* tags
 ```
 
@@ -99,14 +102,14 @@ npm run dev
 
 Open `http://127.0.0.1:5173/` (best previewed in mobile portrait `393×851` emulation).
 
-### 2. Run Full Verification Suites (109 Automated Tests)
+### 2. Run Full Verification Suites (113 Automated Tests)
 
 ```bash
 # Phase 1 — Verify all 28 pieces (299 tiles) + 9 secrets are 100% pure line-logic solvable
 python tools/build_portfolio.py --verify
 python -m unittest discover -s tools/tests -v
 
-# Phase 2 — TypeScript typecheck, 74 Vitest tests, and production bundle
+# Phase 2 — TypeScript typecheck, 78 Vitest tests, and production bundle
 cd app
 npm run typecheck
 npm run test
@@ -119,9 +122,9 @@ Open [`viewer/index.html`](viewer/index.html) directly in any browser (no dev se
 
 ---
 
-## Android & Release Build
+## Mobile Builds (Android & Turnkey iOS)
 
-The Capacitor Android app uses single-source versioning from [`app/package.json`](app/package.json) (`versionName` & computed `versionCode`).
+Both Android and iOS derive version numbers from a single source in [`app/package.json`](app/package.json) (`versionName` / `MARKETING_VERSION` and monotonic `versionCode` / `CURRENT_PROJECT_VERSION`).
 
 ```bash
 cd app
@@ -131,7 +134,8 @@ cd android
 ./gradlew bundleRelease        # Signed Play Store AAB (requires keystore env vars; Debug Tools stripped)
 ```
 
-For full signing, AdMob production IDs, GitHub Actions CI secrets, and Google Play Console setup, see [`docs/mobile_packaging.md`](docs/mobile_packaging.md) and [`docs/store/store_listing.md`](docs/store/store_listing.md).
+- **iOS (Mac-Free Cloud CI):** Trigger `.github/workflows/ios-build.yml` manually (`macos-15`) for either a **zero-cost unsigned Simulator compile check** (no Apple Developer Program required) or a **signed App Store `.ipa` + TestFlight upload** once Apple signing secrets are configured.
+- For full Android/iOS signing, AdMob production IDs, and store setup, see [`docs/mobile_packaging.md`](docs/mobile_packaging.md) and [`docs/store/store_listing.md`](docs/store/store_listing.md).
 
 ---
 
