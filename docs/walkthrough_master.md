@@ -5,7 +5,7 @@
 **Line Dry: Nonogram** (short home-screen title: **Line Dry**) is a zero-pressure, meditative mobile nonogram game targeting global Google Play & App Store release (`en` + `tr` + `de`, with automatic phone-locale detection). Players solve thumb-friendly monochrome `10×10` tiles; each completed tile dissolves via a soft rinse wave into warm **Classic Wool (`Klasik Yün` / `Klassische Wolle`, 20 curated hue-shifted yarn codes)** colors and locks into a monumental woven textile (`40×50` to `50×70` / `60×60`) hung on an apartment rooftop clothesline between bent aluminum TV antennas.
 
 - **Phase 1 (`tools/`, `portfolio/`, `viewer/`):** Engine-agnostic, mathematically verified Season 1 puzzle portfolio (**28 pieces — 18 standalone memories + 10 giant living textiles in a symmetric `• ■ •` (`memory → giant → memory`) × 9 cadence crowned by the `#28` `90×60` Stag Wall Tapestry Grand Finale (`24` × `15×15` tiles), with `28/28` hand-painted woven Ghibli `completedArt` WebPs — 299 verified `line_logic` tiles + 9 `15×15` Balcony Secrets**, localized in `en`, `tr`, `de`) and offline authoring/inspection pipeline.
-- **Phase 2 (`app/`):** Complete offline-first mobile game runtime built with **Vite + TypeScript + HTML5 Canvas + Web Audio API + Capacitor 7** (`Auto | TR | EN | DE` with native Android `LineDryNative.getLocale()` bridge + `locales_config.xml`, `393×851` one-handed mobile ergonomics, 4-screen loop, organic wind-rippled hanging textiles, flash-only Soft-Touch + Pure overflow warnings, procedural foley + rooftop breeze, native Haptics, single-source `package.json` → Android versioning, checksum-safe offline save state, and web-only PWA precache Service Worker).
+- **Phase 2 (`app/`):** Complete offline-first mobile game runtime built with **Vite + TypeScript + HTML5 Canvas + Web Audio API + Capacitor 8** (Android 16 / `minSdk 24` / `targetSdk 36`, `Auto | TR | EN | DE` with native Android `LineDryNative.getLocale()` bridge + `locales_config.xml`, `< 600dp` phone portrait lock / free tablet orientation, Capacitor 8 `SystemBars` edge-to-edge CSS insets, `393×851` one-handed mobile ergonomics, 4-screen loop, organic wind-rippled hanging textiles, flash-only Soft-Touch + Pure overflow warnings, procedural foley + rooftop breeze, native Haptics, single-source `app/package.json` → `sync-version.mjs` / Android / iOS versioning, checksum-safe offline save state, and web-only PWA precache Service Worker).
 
 ---
 
@@ -14,14 +14,16 @@
 ```text
 C:\MUFUKS\Code\LineDryNonogram\
 ├── README.md                                                             # Studio showcase, architecture overview & developer quick start
+├── AGENTS.md                                                             # AI agent architecture boundaries, verification & CervoCraft rules
 ├── CHANGELOG.md                                                          # Release & milestone changelog
 ├── SECURITY.md                                                           # Offline-first security posture & responsible disclosure policy
 ├── .github/workflows/
-│   ├── android-apk.yml                                                   # CI: Phase 1/2 verify + Capacitor Android APK/AAB + optional Release
+│   ├── android-apk.yml                                                   # CI: Phase 1/2 verify, SemVer check, hardened signed APK/AAB & Release
 │   ├── ios-build.yml                                                     # Manual macOS CI: zero-cost Simulator verify or signed TestFlight IPA
-│   └── release-android.yml                                               # Auto-publishes naked .apk to GitHub Releases on v* tags
+│   └── release-android.yml                                               # Thin caller: v* tags & manual dispatch -> signed APK + Google Play AAB
 ├── docs/
 │   ├── brand/                                                            # Portable CervoCraft 1024×1024 logos, terracotta seal & 16:9 Play banner
+│   ├── cervocraft-standard.md                                            # Shared CervoCraft multi-app architecture, CI/CD & release standard
 │   ├── walkthrough_master.md                                             # This master reference
 │   ├── mobile_packaging.md                                               # Android (.aab) & iOS (.ipa) Capacitor packaging guide
 │   ├── privacy.html                                                      # Standalone trilingual (TR/EN/DE) Privacy Policy for GitHub Pages
@@ -78,12 +80,12 @@ C:\MUFUKS\Code\LineDryNonogram\
 ├── viewer/
 │   ├── index.html                                                        # Zero-server offline Portfolio Viewer & 10x10 Play-Tester
 │   └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/
-└── app/                                                                  # Phase 2 Mobile Game Runtime (Vite + TS + Canvas + Capacitor 7)
+└── app/                                                                  # Phase 2 Mobile Game Runtime (Vite + TS + Canvas + Capacitor 8)
     ├── package.json / tsconfig.json / capacitor.config.ts / vite.config.ts
     ├── assets/ (icon-only.png, icon-foreground.png, icon-background.png, splash.png)
     ├── ios-templates/PrivacyInfo.xcprivacy                               # Apple iOS Privacy Manifest (UserDefaults CA92.1, no tracking)
-    ├── scripts/configure-ios.mjs                                         # Idempotent iOS Info.plist, SKAdNetwork, SemVer & pbxproj patcher
-    ├── android/                                                          # Capacitor 7 Android project (com.cervocraft.linedry, portrait lock, signing)
+    ├── scripts/ (sync-version.mjs, configure-ios.mjs)                    # Single-source SemVer sync & idempotent iOS Info.plist/pbxproj patcher
+    ├── android/                                                          # Capacitor 8 Android 16 project (com.cervocraft.linedry, <600dp portrait, v1-v3 signing)
     ├── index.html / public/manifest.webmanifest / public/icons/* / public/art/*  # Ghibli gouache rooftop, workbench, CervoCraft brand WebPs & 6 UI icons
     └── src/
         ├── main.ts                                                       # Bootstrap, offline Fraunces+Nunito fonts, reactive store sync, lifecycle & web-only SW
@@ -98,7 +100,7 @@ C:\MUFUKS\Code\LineDryNonogram\
         ├── platform/ (storage.ts, haptics.ts, lifecycle.ts, rewardedAds.ts) # Capacitor Preferences/Haptics/StatusBar/Splash/AdMob behind injectable seams
         ├── render/ (colorUtils.ts, textileCanvas.ts, rinseEffect.ts, rooftopAssets.ts, rooftopCarouselPhysics.ts, rooftopScene.ts)
         ├── ui/ (router.ts, navigation.ts, overlays.ts, pieceDisplay.ts, solveLayout.ts, boardPointerController.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/{tokens,app,base,home,piece-solve,overlays}.css)
-        └── tests/                                                        # 9 Vitest suites (63 tests, incl. 276-tile + 9-secret contract, rectangular grids, platform services & R8 config)
+        └── tests/                                                        # 13 Vitest suites (96 tests, incl. 299-tile + 9-secret contract, zoom, platform services, Android 16/CI & iOS config)
 ```
 
 ---
@@ -131,17 +133,17 @@ Every `10×10` tile MUST pass all six automated checks before `build_portfolio.p
 Run from `C:\MUFUKS\Code\LineDryNonogram` (Python 3.12+, zero external pip packages):
 
 ```powershell
-# Verify all 276 tiles in memory (dry-run, writes no files)
+# Verify all 299 tiles + 9 Balcony Secrets in memory (dry-run, writes no files)
 python tools/build_portfolio.py --verify
 
 # Build and export portfolio/*.json + viewer/portfolio-bundle.js
 python tools/build_portfolio.py
 
-# Run complete unit & end-to-end test suite (34 tests)
+# Run complete unit & end-to-end test suite (35 tests)
 python -m unittest discover -s tools/tests -v
 ```
 
-To visually inspect all 28 pieces, toggle `Kare Kare` / `Siyah Çözüm` / `Tam Renkli`, highlight story details, watch rinse timelapses, or play-test any of the 276 `10×10` tiles, open directly in any browser (no server needed):
+To visually inspect all 28 pieces, toggle `Kare Kare` / `Siyah Çözüm` / `Tam Renkli`, highlight story details, watch rinse timelapses, or play-test any of the 299 tiles or 9 Balcony Secrets, open directly in any browser (no server needed):
 
 ```text
 file:///C:/MUFUKS/Code/LineDryNonogram/viewer/index.html
@@ -151,7 +153,7 @@ file:///C:/MUFUKS/Code/LineDryNonogram/viewer/index.html
 
 ## 6. Phase 2 Mobile Game Runtime (`app/`)
 
-Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline **Fraunces** & **Nunito** `latin`/`latin-ext` WOFF2 typography + Studio Ghibli-inspired gouache rooftop, varied rooftop poles, sunlit workbench, seamless watercolor paper & honey-oak wood trim UI textures, hand-inked clothesline crest SVG, and 6 craft UI icon assets) on **Vite 6 + TypeScript 5 + HTML5 Canvas + Web Audio + Capacitor 7**, reading Phase 1's `portfolio/` directly as the single source of truth:
+Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline **Fraunces** & **Nunito** `latin`/`latin-ext` WOFF2 typography + Studio Ghibli-inspired gouache rooftop, varied rooftop poles, sunlit workbench, seamless watercolor paper & honey-oak wood trim UI textures, hand-inked clothesline crest SVG, and 6 craft UI icon assets) on **Vite 6 + TypeScript 5 + HTML5 Canvas + Web Audio + Capacitor 8**, reading Phase 1's `portfolio/` directly as the single source of truth:
 
 - **4-Screen Meditative Loop (`393×851` portrait primary, safe-area aware):**
   1. **Rooftop Clothesline (`HomeScreen`):** Panoramic hand-painted Anatolian rooftop gouache backdrop with seamless horizontal pan & afternoon-to-dusk glaze, varied rooftop poles, strip-sliced organic cloth wind ripple (`drawFlutteringCloth`) with pinned top hem and billowing skirt, wooden clothespins, twine-tied locked linen bundles (`#2..#28`), 28 rhythmic `• ■ •` pagination dots (giant textiles centered between two memories per bay + `#28` Stag Wall Tapestry hung huge in its own two-pole bay), live rooftop `Piksel Dokuma ↔ İllüstrasyon` toggle (`completedArt`), sequential unlock (`orderIndex 1..28`), and 3-stage spoiler-free titles/subtitles.
@@ -166,7 +168,8 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
   - **Rooftop Music Mood (`Off | Calm | Lively`):** Single-row zero-shift selector switching smoothly between `Terrace_at_Noon.mp3` (Calm) and `Paper_Planes_at_Dawn.mp3` (Lively) in Settings (`musicMood`), alongside **Wool & Water Sounds** and **Gentle Rooftop Breeze** toggles with automatic pause/resume on backgrounding and AdMob rewarded ads.
   - Full `en`, `tr`, and `de` UI + Season 1 & Balcony Secrets localization with `Auto` device-locale detection via `LineDryNative.getLocale()` Android bridge.
 - **Offline, Release Hardening & Mobile Packaging:**
-  - Single-source versioning in `app/package.json` (`0.4.0`), injected as `__APP_VERSION__` into Settings and read directly by `app/android/app/build.gradle` (`versionCode = major*10000 + minor*100 + patch`).
+  - Single-source versioning in `app/package.json` (`0.4.0` / `versionCode: 400`), synced via `npm run version:sync` (`app/scripts/sync-version.mjs`), injected as `__APP_VERSION__` into Settings, and derived identically in `app/android/app/build.gradle` and `app/scripts/configure-ios.mjs` (`versionCode = major*10000 + minor*100 + patch`).
+  - Android 16 (`minSdk 24` / `compileSdk 36` / `targetSdk 36`), AGP `8.13.0`, Gradle `8.14.3`, `android.injected.testOnly=false`, `v1+v2+v3` APK signing, runtime `< 600dp` portrait lock in `MainActivity.onCreate()` (free orientation on tablets/large screens), and Capacitor 8 `SystemBars` (`insetsHandling: 'css'`) edge-to-edge safe areas.
   - Android status bar icons darkened (`android:windowLightStatusBar = true` in `styles.xml`) for crisp visibility over cream topbar; Season 1 completion banner is dismissible (`✕`) per session.
   - R8/ProGuard keep rules in `app/android/app/proguard-rules.pro` preserve `@CapacitorPlugin`, `@PluginMethod`, and `@JavascriptInterface` bridge classes; Android 12+ `Theme.SplashScreen` + `launchAutoHide: true` + non-blocking boot timeout prevent release splash hangs (guarded by `androidReleaseConfig.test.ts`).
   - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 39 portfolio JSONs (Season 1 + 9 Balcony Secrets) into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.
@@ -179,7 +182,8 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
 ```powershell
 Set-Location C:\MUFUKS\Code\LineDryNonogram\app
 
-# Run all 9 Vitest unit & 276-tile + 9-secret contract test suites (63 tests)
+# Verify single-source SemVer sync + run all 13 Vitest suites (96 tests)
+npm run version:check
 npm test
 
 # Strict TypeScript check + production build (dist/portfolio + dist/sw.js)

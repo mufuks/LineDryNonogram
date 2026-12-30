@@ -16,6 +16,9 @@ concurrency:
 jobs:
   build-ios:
     runs-on: macos-15
+    timeout-minutes: 35
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -37,11 +40,12 @@ jobs:
         working-directory: app
         run: npm ci
 
-      - name: Run typecheck, unit tests & SW-free Capacitor build
+      - name: Run version check, typecheck, unit tests & SW-free Capacitor build
         working-directory: app
         env:
           VITE_ADMOB_IOS_REWARDED_ID: ${{ secrets.ADMOB_IOS_REWARDED_UNIT_ID }}
         run: |
+          npm run version:check
           npm run typecheck
           npm test
           npm run build:capacitor
@@ -50,7 +54,7 @@ jobs:
         working-directory: app
         run: |
           if [ ! -d "ios" ]; then
-            npx cap add ios
+            npx cap add ios --packagemanager CocoaPods
           fi
           npx @capacitor/assets generate --ios --iconBackgroundColor "#efe9dd" --splashBackgroundColor "#efe9dd"
           npx cap sync ios

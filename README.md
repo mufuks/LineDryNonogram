@@ -7,7 +7,7 @@
 **A warm, zero-pressure, offline-first mobile nonogram game where monochrome logic squares rinse into Classic Wool Anatolian rugs, keepsakes, and hand-painted illustrations on a sunlit rooftop clothesline.**
 
 ![Version](https://img.shields.io/badge/version-0.4.0-a83c2c?style=flat-square)
-![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20Ready%20%7C%20Web%20PWA-587166?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Android%20(API%2036)%20%7C%20iOS%20Ready%20%7C%20Web%20PWA-587166?style=flat-square)
 ![Languages](https://img.shields.io/badge/languages-EN%20%7C%20TR%20%7C%20DE-b27a2a?style=flat-square)
 ![Puzzles](https://img.shields.io/badge/Season%201-28%20Pieces%20%C2%B7%20299%20Tiles%20%C2%B7%209%20Secrets-4a3425?style=flat-square)
 ![Logic](https://img.shields.io/badge/logic-100%25%20Line--Logic%20Verified-587166?style=flat-square)
@@ -46,7 +46,7 @@
 
 ## Architecture & Repository Layout
 
-Line Dry is split cleanly into an **engine-agnostic Python puzzle compiler (Phase 1)** and a **zero-framework TypeScript/Canvas/Capacitor mobile runtime (Phase 2)**:
+Line Dry is split cleanly into an **engine-agnostic Python puzzle compiler (Phase 1)** and a **zero-framework TypeScript/Canvas/Capacitor 8 mobile runtime (Phase 2)**:
 
 ```text
 LineDryNonogram/
@@ -57,7 +57,7 @@ LineDryNonogram/
 │   └── tests/                    # 35 Python unit & portfolio integrity tests
 ├── portfolio/                    # Generated engine-agnostic JSON catalog (manifest, palette, pieces, secrets)
 ├── viewer/                       # Zero-server offline HTML portfolio viewer & play-tester (viewer/index.html)
-├── app/                          # Phase 2: Vite 6 + TypeScript 5 + Canvas + Web Audio + Capacitor 7 runtime
+├── app/                          # Phase 2: Vite 6 + TypeScript 5 + Canvas + Web Audio + Capacitor 8 runtime
 │   ├── src/
 │   │   ├── brand/                # Portable zero-dependency CervoCraft studio brand kit (NokoNotes-ready)
 │   │   ├── engine/               # Pure nonogram rules, draft solver, progression & Rooftop Journal stats
@@ -66,22 +66,24 @@ LineDryNonogram/
 │   │   ├── audio/                # Dual-mood acoustic music engine + Web Audio procedural foley
 │   │   ├── platform/             # Storage, Haptics, Lifecycle, Debug bridge & AdMob UMP rewarded ads
 │   │   ├── i18n/                 # Complete EN / TR / DE string dictionary & device locale resolver
-│   │   └── tests/                # Vitest unit, brand, contract & Android/iOS release-config tests
+│   │   └── tests/                # Vitest unit, brand, contract & Android 16 / CI / iOS release-config tests
 │   ├── ios-templates/            # Apple PrivacyInfo.xcprivacy manifest template (UserDefaults CA92.1)
-│   ├── scripts/                  # Automated iOS Info.plist & Xcode project.pbxproj patcher
+│   ├── scripts/                  # Single-source SemVer sync (sync-version.mjs) & iOS Info.plist/pbxproj patcher
 │   ├── public/                   # Ghibli art assets, CervoCraft brand WebPs, acoustic MP3s, PWA manifest & icons
-│   └── android/                  # Capacitor 7 Android project (com.cervocraft.linedry, portrait lock, signing)
+│   └── android/                  # Capacitor 8 Android 16 project (com.cervocraft.linedry, <600dp portrait, v1-v3 signing)
 ├── docs/
 │   ├── brand/                    # Canonical CervoCraft 1024×1024 studio logos, terracotta seal & 16:9 Play banner
+│   ├── cervocraft-standard.md    # Shared CervoCraft multi-app architecture, branding, SemVer & CI/CD standard
 │   ├── walkthrough_master.md     # Full architecture, rendering & data-contract walkthrough
 │   ├── mobile_packaging.md       # Android (.apk / .aab) & iOS (Simulator / TestFlight .ipa) packaging guide
 │   ├── privacy.html              # Standalone trilingual (TR / EN / DE) Privacy Policy (GitHub Pages ready)
 │   ├── app-ads.txt               # AdMob app-ads.txt verification template
 │   └── store/                    # Google Play Launch Kit (copy, Data Safety, 1024×500 banner, 15 screenshots)
+├── AGENTS.md                     # AI agent operating rules, architecture boundaries & verification gates
 └── .github/workflows/
-    ├── android-apk.yml           # CI: Python + TypeScript verify + Android APK/AAB build
+    ├── android-apk.yml           # Hardened CI: Python + TS + SemVer check + signed APK/AAB & Release job
     ├── ios-build.yml             # Manual CI (macos-15): zero-cost iOS Simulator verify or signed TestFlight IPA
-    └── release-android.yml       # Automated GitHub Release APK publishing on v* tags
+    └── release-android.yml       # Thin caller: v* tags & manual dispatch -> signed APK + Google Play AAB
 ```
 
 ---
@@ -104,15 +106,16 @@ npm run dev
 
 Open `http://127.0.0.1:5173/` (best previewed in mobile portrait `393×851` emulation).
 
-### 2. Run Full Verification Suites (113 Automated Tests)
+### 2. Run Full Verification Suites (131 Automated Tests)
 
 ```bash
 # Phase 1 — Verify all 28 pieces (299 tiles) + 9 secrets are 100% pure line-logic solvable
 python tools/build_portfolio.py --verify
 python -m unittest discover -s tools/tests -v
 
-# Phase 2 — TypeScript typecheck, 78 Vitest tests, and production bundle
+# Phase 2 — SemVer sync check, TypeScript typecheck, 96 Vitest tests, and production bundle
 cd app
+npm run version:check
 npm run typecheck
 npm run test
 npm run build
@@ -126,7 +129,7 @@ Open [`viewer/index.html`](viewer/index.html) directly in any browser (no dev se
 
 ## Mobile Builds (Android & Turnkey iOS)
 
-Both Android and iOS derive version numbers from a single source in [`app/package.json`](app/package.json) (`versionName` / `MARKETING_VERSION` and monotonic `versionCode` / `CURRENT_PROJECT_VERSION`).
+Both Android and iOS derive version numbers from a single source in [`app/package.json`](app/package.json) (`npm run version:sync` / `version:check`, `versionCode = major × 10000 + minor × 100 + patch`).
 
 ```bash
 cd app
@@ -145,10 +148,12 @@ cd android
 
 | Document | Purpose |
 |---|---|
+| [`docs/cervocraft-standard.md`](docs/cervocraft-standard.md) | Shared CervoCraft studio architecture, branding, SemVer, Android 16, iOS & CI/CD standard |
 | [`docs/walkthrough_master.md`](docs/walkthrough_master.md) | Master architecture, portfolio contract, physics & audio overview |
-| [`docs/mobile_packaging.md`](docs/mobile_packaging.md) | Capacitor Android/iOS build, keystore signing & CI pipeline guide |
+| [`docs/mobile_packaging.md`](docs/mobile_packaging.md) | Capacitor 8 Android 16 / iOS build, keystore signing & CI pipeline guide |
 | [`docs/store/store_listing.md`](docs/store/store_listing.md) | Trilingual Google Play listing copy, Data Safety, IARC & launch checklist |
 | [`docs/privacy.html`](docs/privacy.html) | Trilingual Privacy Policy (`https://mufuks.github.io/LineDryNonogram/privacy.html`) |
+| [`AGENTS.md`](AGENTS.md) | AI agent operating rules, architecture boundaries & verification gates |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release and milestone history |
 | [`SECURITY.md`](SECURITY.md) | Offline-first security posture, AdMob UMP privacy & vulnerability reporting |
 

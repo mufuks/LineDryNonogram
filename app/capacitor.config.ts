@@ -34,6 +34,12 @@ const config: CapacitorConfig = {
       backgroundColor: '#efe9dd',
       style: 'LIGHT',
     },
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover',
+      style: 'LIGHT',
+      hidden: false,
+    },
   },
 };
 

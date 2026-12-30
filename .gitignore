@@ -18,5 +18,9 @@ app/ios-out/
 *.p8
 *.mobileprovision
 *.ipa
+*.apk
+*.aab
+.env
+.env.*
 keystore.properties
 app/android/keystore.properties

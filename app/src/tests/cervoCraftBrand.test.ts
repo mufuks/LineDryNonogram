@@ -93,4 +93,21 @@ describe('CervoCraft portable studio brand kit', () => {
     const source = fs.readFileSync(path.join(APP_ROOT, 'src/brand/cervoCraft.ts'), 'utf-8');
     expect(source).not.toMatch(/^\s*import\s+/m);
   });
+
+  it('ships required CervoCraft root & architecture documentation files without legacy com.mufuks IDs', () => {
+    for (const rel of [
+      'README.md',
+      'CHANGELOG.md',
+      'SECURITY.md',
+      'AGENTS.md',
+      'docs/walkthrough_master.md',
+      'docs/cervocraft-standard.md',
+      'docs/privacy.html',
+    ]) {
+      const fullPath = path.join(REPO_ROOT, rel);
+      expect(fs.existsSync(fullPath), `Missing CervoCraft doc ${rel}`).toBe(true);
+      const content = fs.readFileSync(fullPath, 'utf-8');
+      expect(content, `Legacy com.mufuks.linedry found in ${rel}`).not.toContain('com.mufuks.linedry');
+    }
+  });
 });

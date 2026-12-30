@@ -1,14 +1,17 @@
 # Changelog
 
-All notable changes to **Line Dry: Nonogram** (`com.mufuks.linedry`) are documented in this file.
+All notable changes to **Line Dry: Nonogram** (`com.cervocraft.linedry` · by **CervoCraft**) are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses semantic versioning synced directly from [`app/package.json`](app/package.json) into the Android Gradle build.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses single-source semantic versioning synced from [`app/package.json`](app/package.json) (`versionCode = major × 10000 + minor × 100 + patch`).
 
 ---
 
 ## [Unreleased]
 
 ### Added
+- **CervoCraft Architecture Standard Alignment (`AGENTS.md`, `docs/cervocraft-standard.md`, Android 16 & Hardened CI/CD):** Upgraded Capacitor `7 → 8` (`@capacitor/* ^8.0.0`, `@capacitor-community/admob ^8.0.0`), AGP `8.13.0`, Gradle `8.14.3`, Android 16 (`minSdk 24` / `compileSdk 36` / `targetSdk 36`), Capacitor 8 `SystemBars` CSS safe-area edge-to-edge handling, `android.injected.testOnly=false`, `v1+v2+v3` APK signing, runtime `< 600dp` phone portrait lock / free tablet orientation in `MainActivity.java`, single-source `app/scripts/sync-version.mjs` (`version:sync` / `version:check`), least-privilege Android CI job separation (`contents: read` / `contents: write`), `timeout-minutes`, 4/4 secret validation, `trap` keystore cleanup, `apksigner`/`jarsigner`/`testOnly` verification, and `release-android.yml` `.apk` + `.aab` publishing.
+- **CervoCraft Studio Identity & Portable Brand Kit (`com.cervocraft.linedry`):** Migrated package identifier to `com.cervocraft.linedry`, created canonical `docs/brand/` studio masters and zero-dependency `app/src/brand/cervoCraft.ts`, and added cold-launch studio bumper, `by CervoCraft` topbar signature, Settings terracotta seal colophon, and branded `docs/privacy.html`.
+- **Sticky-Clue Solve Zoom (`1× / 1.6×`):** Added 2-finger pinch/pan zoom with 55ms pinch safety buffer and sticky row/column clue tracks for comfortable solving on large `15×15` boards.
 - **Google Play Store Launch Kit (`docs/store/`):** Unified Studio Ghibli `1024×500` Feature Graphic, `512×512` hi-res icon, trilingual (`TR / EN / DE`) store listing copy, Data Safety & IARC guide, operator checklist, and 15 spoiler-free `1080×1920` Play Store phone screenshots showcasing both Ghibli illustrations and completed Classic Wool Pixel Weave.
 - **Google AdMob UMP GDPR Consent & Privacy Policy:** Integrated `@capacitor-community/admob` consent flow (`requestConsentInfo` → `showConsentForm` → `Settings → Ad Privacy Options`), deferred ad preloading until after the launch intro, standalone trilingual [`docs/privacy.html`](docs/privacy.html), [`docs/app-ads.txt`](docs/app-ads.txt) template, and in-app Privacy Policy link.
 - **Pure-Visual 4.35s Launch Intro Cinema:** One-shot Studio Ghibli opening sequence zooming smoothly from woven kilim fibers onto the live rooftop clothesline while the morning robin flies onto Pole `#0` with a `0px`-jump dissolve (tap-to-skip, `reducedMotion`-safe, WebView `rAF` failsafes).

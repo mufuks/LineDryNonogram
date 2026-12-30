@@ -34,11 +34,19 @@ Canonical studio identity assets for **CervoCraft** (`cervocraft@gmail.com` · *
 
 ---
 
-## Reusing in NokoNotes (Drop-In Copy Checklist)
+## Reusing in Sibling & Future CervoCraft Apps (Drop-In Copy Checklist)
 
-The runtime module is intentionally zero-dependency (zero imports from Line Dry):
+The runtime module is intentionally zero-dependency (zero imports from host app modules) and supports both frontend architectures in the **CervoCraft Architecture Standard** ([`docs/cervocraft-standard.md`](../cervocraft-standard.md)):
 
-1. Copy **`app/src/brand/cervoCraft.ts`** directly into NokoNotes (`src/brand/cervoCraft.ts`).
-2. Copy **`app/public/art/brand/*.webp`** (`cervocraft-monogram-ink-gold.webp`, `cervocraft-monogram-ink.webp`, `cervocraft-seal-terracotta.webp`) into NokoNotes' public asset folder at `public/art/brand/`.
-3. Import `CERVOCRAFT_BRAND`, `CERVOCRAFT_PALETTE`, `cervoCraftMonogramImg`, and `cervoCraftSealImg` to render matching cold-launch bumpers, `by CervoCraft` sub-brand signatures, and Settings studio colophons.
-4. Set NokoNotes' native package identifier to **`com.cervocraft.nokonotes`** and support email to **`cervocraft@gmail.com`**.
+### Path A — Vite / TypeScript / Bundled Apps (like Line Dry)
+1. Copy **`app/src/brand/cervoCraft.ts`** directly into `src/brand/cervoCraft.ts`.
+2. Copy **`app/public/art/brand/*.webp`** (`cervocraft-monogram-ink-gold.webp`, `cervocraft-monogram-ink.webp`, `cervocraft-seal-terracotta.webp`) into `public/art/brand/`.
+3. Import `CERVOCRAFT_BRAND`, `CERVOCRAFT_PALETTE`, `cervoCraftMonogramImg`, and `cervoCraftSealImg` for cold-launch bumpers, `by CervoCraft` signatures, and Settings colophons.
+
+### Path B — Zero-Bundler Vanilla JS Apps (like NokoNotes)
+1. Mirror the frozen constants (`CERVOCRAFT_BRAND`, `CERVOCRAFT_PALETTE`, `CERVOCRAFT_ASSETS`) in a standalone root **`brand.js`** script loaded early in `index.html`.
+2. Copy the 3 lightweight runtime WebPs (~70 KB total) into **`assets/brand/`** (and register them in `prepare-web.js` + `sw.js`).
+
+### Required Identifiers (All Apps)
+- Native package / bundle identifier: **`com.cervocraft.<app>`** (e.g. `com.cervocraft.linedry`, `com.cervocraft.nokonotes`).
+- Support & privacy contact email: **`cervocraft@gmail.com`**.

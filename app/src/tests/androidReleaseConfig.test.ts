@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const APP_ROOT = path.resolve(__dirname, '../..');
+const REPO_ROOT = path.resolve(APP_ROOT, '..');
 
 describe('Android release build & splash screen invariants', () => {
   it('preserves Capacitor bridge, annotations, and JavascriptInterface under R8 minification', () => {
@@ -71,6 +72,115 @@ describe('Android release build & splash screen invariants', () => {
     expect(pkg.version).toMatch(/^\d+\.\d+\.\d+/);
     expect(lock.version).toBe(pkg.version);
     expect(lock.packages[''].version).toBe(pkg.version);
+  });
+
+  it('targets Android 16 (API 36), Capacitor 8 toolchain, v1+v2+v3 signing, testOnly=false, and <600dp dynamic portrait lock', () => {
+    const varsGradle = fs.readFileSync(path.join(APP_ROOT, 'android/variables.gradle'), 'utf-8');
+    const rootGradle = fs.readFileSync(path.join(APP_ROOT, 'android/build.gradle'), 'utf-8');
+    const wrapperProps = fs.readFileSync(
+      path.join(APP_ROOT, 'android/gradle/wrapper/gradle-wrapper.properties'),
+      'utf-8',
+    );
+    const gradleProps = fs.readFileSync(path.join(APP_ROOT, 'android/gradle.properties'), 'utf-8');
+    const appGradle = fs.readFileSync(path.join(APP_ROOT, 'android/app/build.gradle'), 'utf-8');
+    const manifest = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/AndroidManifest.xml'),
+      'utf-8',
+    );
+    const mainActivity = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/java/com/cervocraft/linedry/MainActivity.java'),
+      'utf-8',
+    );
+    const capConfig = fs.readFileSync(path.join(APP_ROOT, 'capacitor.config.ts'), 'utf-8');
+    const tokensCss = fs.readFileSync(path.join(APP_ROOT, 'src/ui/styles/tokens.css'), 'utf-8');
+
+    expect(varsGradle).toContain('minSdkVersion = 24');
+    expect(varsGradle).toContain('compileSdkVersion = 36');
+    expect(varsGradle).toContain('targetSdkVersion = 36');
+    expect(rootGradle).toContain('com.android.tools.build:gradle:8.13.0');
+    expect(wrapperProps).toContain('gradle-8.14.3-all.zip');
+    expect(gradleProps).toContain('android.injected.testOnly=false');
+    expect(appGradle).toContain('enableV1Signing = true');
+    expect(appGradle).toContain('enableV2Signing = true');
+    expect(appGradle).toContain('enableV3Signing = true');
+
+    // CervoCraft standard: never hardcode portrait in AndroidManifest; lock <600dp phones in MainActivity.onCreate
+    expect(manifest).not.toContain('android:screenOrientation="portrait"');
+    expect(mainActivity).toContain('smallestScreenWidthDp < 600');
+    expect(mainActivity).toContain('ActivityInfo.SCREEN_ORIENTATION_PORTRAIT');
+
+    // Capacitor 8 edge-to-edge SystemBars + CSS safe-area vars
+    expect(capConfig).toContain('SystemBars:');
+    expect(capConfig).toMatch(/insetsHandling:\s*'css'/);
+    expect(tokensCss).toContain('var(--safe-area-inset-top');
+  });
+
+  it('keeps single-source SemVer versionCode synced via scripts/sync-version.mjs with overflow guards', async () => {
+    const mod = await import('../../scripts/sync-version.mjs');
+
+    expect(mod.computeVersionCode('0.4.0')).toBe(400);
+    expect(mod.computeVersionCode('1.0.0')).toBe(10000);
+    expect(mod.computeVersionCode('1.2.3')).toBe(10203);
+    expect(() => mod.computeVersionCode('1.100.0')).toThrow();
+    expect(() => mod.computeVersionCode('1.0.100')).toThrow();
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'package.json'), 'utf-8')) as {
+      version: string;
+      versionCode: number;
+    };
+    const res = mod.syncVersions({ checkOnly: true, silent: true });
+    expect(res.version).toBe(pkg.version);
+    expect(res.versionCode).toBe(pkg.versionCode);
+    expect(pkg.versionCode).toBe(mod.computeVersionCode(pkg.version));
+  });
+
+  it('enforces CervoCraft Android CI/CD security, signing verification, and least-privilege permissions', () => {
+    const apkYml = fs.readFileSync(path.join(REPO_ROOT, '.github/workflows/android-apk.yml'), 'utf-8');
+    const relYml = fs.readFileSync(
+      path.join(REPO_ROOT, '.github/workflows/release-android.yml'),
+      'utf-8',
+    );
+
+    expect(apkYml).toMatch(/build-android:[\s\S]*?permissions:\r?\n\s+contents: read/);
+    expect(apkYml).toMatch(/publish-github-release:[\s\S]*?permissions:\r?\n\s+contents: write/);
+    expect(apkYml).toContain('timeout-minutes:');
+    expect(apkYml).toContain('workflow_call:');
+    expect(apkYml).toContain('platforms;android-36');
+    expect(apkYml).toContain('npm ci');
+    expect(apkYml).not.toContain('npm install');
+    expect(apkYml).toContain('npm run version:check');
+    expect(apkYml).toContain('npm test');
+    expect(apkYml).toContain('cancel-in-progress: ${{ !startsWith(github.ref, \'refs/tags/\') }}');
+    expect(apkYml).toContain("trap 'rm -f");
+    expect(apkYml).toContain('--no-daemon');
+    expect(apkYml).toContain('apksigner" verify');
+    expect(apkYml).toContain('testOnly');
+    expect(apkYml).toContain('jarsigner -verify');
+    expect(apkYml).toContain('require_signing:');
+
+    for (const secretKey of [
+      'ANDROID_KEYSTORE_BASE64',
+      'ANDROID_KEYSTORE_PASSWORD',
+      'ANDROID_KEY_ALIAS',
+      'ANDROID_KEY_PASSWORD',
+    ]) {
+      expect(apkYml).toContain(`\${${secretKey}:-}`);
+    }
+
+    expect(relYml).toContain('uses: ./.github/workflows/android-apk.yml');
+    expect(relYml).toContain('build_aab: true');
+    expect(relYml).toContain('require_signing: true');
+    expect(relYml).toContain('workflow_dispatch:');
+    expect(relYml).toContain('tags:');
+    expect(relYml).toContain('secrets: inherit');
+
+    // Secrets must only ever appear in env: assignments, never interpolated directly in run: shell commands
+    for (const yml of [apkYml, relYml]) {
+      const secretLines = yml.split(/\r?\n/).filter((line) => line.includes('${{ secrets.'));
+      for (const line of secretLines) {
+        expect(line).toMatch(/^\s+[A-Z0-9_]+:\s*\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}\s*$/);
+      }
+    }
   });
 
   it('declares Turkish/English/German locales and exposes native Android locale bridge safely', () => {
@@ -157,7 +267,7 @@ describe('Android release build & splash screen invariants', () => {
     const legacyJavaDir = path.join(APP_ROOT, 'android/app/src/main/java/com/mufuks');
 
     expect(capConfig).toMatch(/appId:\s*'com\.cervocraft\.linedry'/);
-    expect(buildGradle).toContain('namespace "com.cervocraft.linedry"');
+    expect(buildGradle).toMatch(/namespace\s*=?\s*"com\.cervocraft\.linedry"/);
     expect(buildGradle).toContain('applicationId "com.cervocraft.linedry"');
     expect(proguard).toContain('-keep class com.cervocraft.linedry.**');
     expect(proguard).not.toContain('com.mufuks.linedry');

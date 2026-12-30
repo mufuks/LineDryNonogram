@@ -1,9 +1,15 @@
-name: Release Line Dry Android APK
+name: Release Line Dry Android (APK & Google Play AAB)
 
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Also upload signed .apk and .aab directly to GitHub Releases'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -12,6 +18,7 @@ jobs:
   release:
     uses: ./.github/workflows/android-apk.yml
     with:
-      publish_release: true
-      build_aab: false
+      build_aab: true
+      require_signing: true
+      publish_release: ${{ github.event_name == 'push' || inputs.publish_release }}
     secrets: inherit

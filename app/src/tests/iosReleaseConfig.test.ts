@@ -126,7 +126,7 @@ describe('iOS readiness, privacy manifest, and turnkey Xcode configuration', () 
     const capConfig = fs.readFileSync(path.join(APP_ROOT, 'capacitor.config.ts'), 'utf-8');
     const baseCss = fs.readFileSync(path.join(APP_ROOT, 'src/ui/styles/base.css'), 'utf-8');
 
-    expect(pkg.dependencies['@capacitor/ios']).toMatch(/^\^7\./);
+    expect(pkg.dependencies['@capacitor/ios']).toMatch(/^\^8\./);
     expect(pkg.scripts['cap:sync:ios']).toContain('cap sync ios');
     expect(pkg.scripts['ios:configure']).toContain('configure-ios.mjs');
 
@@ -156,6 +156,7 @@ describe('iOS readiness, privacy manifest, and turnkey Xcode configuration', () 
 
     expect(mod.computeIosBuildNumber('0.4.0')).toBe(400);
     expect(mod.computeIosBuildNumber('1.2.3')).toBe(10203);
+    expect(() => mod.computeIosBuildNumber('1.100.0')).toThrow();
 
     const patchedPlist = mod.patchInfoPlist(SAMPLE_INFO_PLIST, { appName: 'Line Dry' });
     expect(patchedPlist).toContain('<key>CFBundleDisplayName</key>\n\t<string>Line Dry</string>');
@@ -256,6 +257,10 @@ describe('iOS readiness, privacy manifest, and turnkey Xcode configuration', () 
     // Must NOT trigger automatically on push so macOS runner minutes stay $0 until explicitly invoked
     expect(yml).not.toMatch(/^\s*push:/m);
     expect(yml).toContain('macos-15');
+    expect(yml).toContain('timeout-minutes:');
+    expect(yml).toContain('contents: read');
+    expect(yml).toContain('--packagemanager CocoaPods');
+    expect(yml).toContain('npm run version:check');
     expect(yml).toContain('scripts/configure-ios.mjs');
     expect(yml).toContain('iphonesimulator');
     expect(yml).toContain('CODE_SIGNING_ALLOWED=NO');

@@ -1,8 +1,8 @@
 # Line Dry: Nonogram — Android & iOS Mobile Store Packaging Guide
 
-This guide explains how to package **Line Dry: Nonogram** (`com.cervocraft.linedry` · **CervoCraft**) into native **Android (`.apk` / Google Play `.aab`)** and **iOS (App Store `.ipa`)** builds using **Capacitor 7** and **GitHub Actions**.
+This guide explains how to package **Line Dry: Nonogram** (`com.cervocraft.linedry` · **CervoCraft**) into native **Android (`.apk` / Google Play `.aab`)** and **iOS (App Store `.ipa`)** builds using **Capacitor 8** and **GitHub Actions**.
 
-`app/android/` (portrait-locked, pre-populated with Ghibli adaptive launcher icons + `#efe9dd` splash screens, and env-driven release signing) and `.github/workflows/android-apk.yml` + `.github/workflows/release-android.yml` are already wired into the repository. `app/ios/` is added on macOS (or macOS CI) when preparing the App Store build.
+`app/android/` (Android 16 / API 36, runtime `< 600dp` phone portrait lock / free tablet orientation, pre-populated with Ghibli adaptive launcher icons + `#efe9dd` splash screens, `testOnly=false`, and env-driven `v1+v2+v3` release signing) and `.github/workflows/android-apk.yml` + `.github/workflows/release-android.yml` are already wired into the repository. `app/ios/` is added on macOS (or macOS CI via `--packagemanager CocoaPods`) when preparing the App Store build.
 
 ---
 
@@ -10,8 +10,8 @@ This guide explains how to package **Line Dry: Nonogram** (`com.cervocraft.lined
 
 - **Shared:** Node.js `v22+` and npm (`app/` dependencies installed via `npm install`).
 - **Android (Google Play):**
-  - Android Studio Ladybug (`2024.2.1+`) or newer with Android SDK Platform 35+ and Android Build-Tools.
-  - **JDK 21+** (bundled with Android Studio Ladybug+; required by Capacitor 7 / Gradle 8.11 / AGP 8.7).
+  - Android Studio Otter (`2025.x+`) or newer with Android SDK Platform **36** (Android 16) and Android Build-Tools `36.0.0`.
+  - **JDK 21+** (required by Capacitor 8 / Gradle `8.14.3` / AGP `8.13.0`).
 - **iOS (App Store):**
   - macOS with Xcode 16+ and Command Line Tools (`xcode-select --install`), OR a cloud macOS CI runner (GitHub Actions `macos-15`, Codemagic, or Ionic Appflow).
   - CocoaPods (`gem install cocoapods` or `brew install cocoapods`).
@@ -50,7 +50,7 @@ npm test
 npm run build
 ```
 
-Confirm `app/dist/portfolio/` contains `palette.json`, `manifest.json`, and all 18 `season-01/*.json` files.
+Confirm `app/dist/portfolio/` contains `palette.json`, `manifest.json`, all 28 `season-01/*.json`, and all 9 `secrets/*.json` files.
 
 ---
 
@@ -59,20 +59,16 @@ Confirm `app/dist/portfolio/` contains `palette.json`, `manifest.json`, and all 
 From `app/`:
 
 ```powershell
-# 1. Install Capacitor 7 Android platform & scaffold native project (first time only)
-npm install @capacitor/android@^7
+# 1. Install Capacitor 8 Android platform & scaffold native project (first time only)
+npm install @capacitor/android@^8
 npx cap add android
 
 # 2. Sync web bundle & native plugins into android/
 npx cap sync android
 ```
 
-### Lock Portrait Orientation (`app/android/app/src/main/AndroidManifest.xml`)
-Inside `<activity android:name=".MainActivity" ...>`, set:
-
-```xml
-android:screenOrientation="portrait"
-```
+### Dynamic Orientation (`MainActivity.java` — CervoCraft Android 16 Standard)
+Never hardcode `android:screenOrientation="portrait"` in `AndroidManifest.xml` (Android 16 requires large screens `>= 600dp` to remain resizable and rotatable). Instead, `MainActivity.onCreate()` locks portrait **only on phones** (`smallestScreenWidthDp < 600`) while keeping tablets and unfolded devices free to rotate.
 
 ### Generate Native Launcher Icons & Splash Screens
 The `1024×1024` Studio Ghibli gouache master icons are already pre-generated under `app/assets/` (`app/assets/icon-only.png` for iOS/store and `app/assets/icon-foreground.png` for Android Adaptive safe-zone cropping). Optionally add a `2732×2732` warm linen splash (`#efe9dd`, `app/assets/splash.png`), then run:
@@ -86,7 +82,7 @@ npx @capacitor/assets generate --android --iconBackgroundColor "#efe9dd" --splas
    ```powershell
    npx cap open android
    ```
-2. Bump `"version"` in `app/package.json` (using pre-release `0.x.y` before store launch, e.g. `0.1.0` → `0.1.1` → `0.2.0`, and `1.0.0` for public release). `app/android/app/build.gradle` automatically derives `versionName` and monotonic `versionCode` (`major * 10000 + minor * 100 + patch`) directly from `app/package.json`, and GitHub Actions names APK/AAB outputs from the same version.
+2. Bump `"version"` in `app/package.json` (using pre-release `0.x.y` before store launch, e.g. `0.4.0` → `0.4.1`, and `1.0.0` for public release) and run `npm run version:sync` in `app/`. This computes monotonic `versionCode` (`major * 10000 + minor * 100 + patch`) and synchronizes `app/package.json`, `app/package-lock.json`, and `README.md`; `app/android/app/build.gradle` and `app/scripts/configure-ios.mjs` derive the exact same code automatically. Tagging `vX.Y.Z` triggers `.github/workflows/release-android.yml` to build and verify both the signed `.apk` and Google Play `.aab`.
 3. Select **Build → Generate Signed Bundle / APK → Android App Bundle (.aab)** using your Play App Signing upload keystore (keep keystore files & passwords outside git!).
 4. Test on a physical Android device (verifying safe-area status bar `#efe9dd`, hardware Back button routing `Solve → Piece → Home → minimize`, Haptics, and offline airplane-mode launch).
 
@@ -94,11 +90,11 @@ npx @capacitor/assets generate --android --iconBackgroundColor "#efe9dd" --splas
 
 ## 5. iOS Packaging (Turnkey Zero-Cost Ready + App Store `.ipa`)
 
-`@capacitor/ios@^7`, mobile-safe `ios` WKWebView config (`contentInset: 'never'`, `scrollEnabled: false`, `allowsLinkPreview: false`), Apple's mandatory `app/ios-templates/PrivacyInfo.xcprivacy` (`NSPrivacyTracking = false`, `UserDefaults` reason `CA92.1`), the automated patcher `app/scripts/configure-ios.mjs`, and the manual-dispatch GitHub Actions workflow `.github/workflows/ios-build.yml` are already wired into the repository.
+`@capacitor/ios@^8`, mobile-safe `ios` WKWebView config (`contentInset: 'never'`, `scrollEnabled: false`, `allowsLinkPreview: false`), Apple's mandatory `app/ios-templates/PrivacyInfo.xcprivacy` (`NSPrivacyTracking = false`, `UserDefaults` reason `CA92.1`), the automated patcher `app/scripts/configure-ios.mjs`, and the manual-dispatch GitHub Actions workflow `.github/workflows/ios-build.yml` are already wired into the repository.
 
 ### A. Zero-Cost iPhone Verification Today (No Apple Developer Account Needed)
 1. **iPhone PWA (Instant Safari Test):** Publish `app/dist/` (`npm run build`) to any HTTPS host (e.g. Cloudflare Pages / GitHub Pages) and open on iPhone Safari → **Share → Add to Home Screen** for full-screen notched offline play.
-2. **Free macOS Simulator CI Build:** Trigger **GitHub Actions → `Build Line Dry iOS (Simulator / TestFlight)` → Run workflow** manually (`workflow_dispatch` only — zero CI minutes spent on normal pushes). Without Apple signing secrets, it runs `npx cap add ios` + icons/splash + `node scripts/configure-ios.mjs` + `xcodebuild -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO` to verify clean Xcode compilation and uploads a Simulator `.app.zip`.
+2. **Free macOS Simulator CI Build:** Trigger **GitHub Actions → `Build Line Dry iOS (Simulator / TestFlight)` → Run workflow** manually (`workflow_dispatch` only — zero CI minutes spent on normal pushes). Without Apple signing secrets, it runs `npx cap add ios --packagemanager CocoaPods` + icons/splash + `node scripts/configure-ios.mjs` + `xcodebuild -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO` to verify clean Xcode compilation and uploads a Simulator `.app.zip`.
 
 ### B. Turnkey App Store / TestFlight Activation (Once Apple Developer Program Is Active)
 Add these GitHub Actions Secrets (**Settings → Secrets and variables → Actions**) and re-run **`Build Line Dry iOS (Simulator / TestFlight)`** with `upload_testflight: true`:
@@ -116,7 +112,7 @@ Add these GitHub Actions Secrets (**Settings → Secrets and variables → Actio
 ```bash
 cd app
 npm run build:capacitor
-npx cap add ios
+npx cap add ios --packagemanager CocoaPods
 npx @capacitor/assets generate --ios --iconBackgroundColor "#efe9dd" --splashBackgroundColor "#efe9dd"
 npm run cap:sync:ios
 npx cap open ios

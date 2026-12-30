@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { computeVersionCode } from './sync-version.mjs';
 
 // Google's official public sample iOS AdMob App ID (safe for Simulator / non-production builds)
 export const GOOGLE_TEST_IOS_APP_ID = 'ca-app-pub-3940256099942544~1458002511';
@@ -58,18 +59,11 @@ const PRIVACY_FILE_REF_ID = 'LD0000000000000000000001';
 const PRIVACY_BUILD_FILE_ID = 'LD0000000000000000000002';
 
 /**
- * Mirrors app/android/app/build.gradle monotonic build code calculation:
+ * Mirrors app/android/app/build.gradle & scripts/sync-version.mjs monotonic build code:
  * major * 10000 + minor * 100 + patch (e.g. 0.4.0 -> 400, 1.0.0 -> 10000).
  */
 export function computeIosBuildNumber(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version).trim());
-  if (!match) {
-    throw new Error(`Invalid SemVer version string for iOS build number: "${version}"`);
-  }
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  const patch = Number(match[3]);
-  return major * 10000 + minor * 100 + patch;
+  return computeVersionCode(version);
 }
 
 function escapeXml(value) {
