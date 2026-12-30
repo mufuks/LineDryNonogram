@@ -1,6 +1,6 @@
 import {
+  getPieceMaxTileMistakes,
   MAX_FREE_TILE_HINTS,
-  MAX_TILE_MISTAKES,
   serializeGrid,
   type PuzzleGrid,
 } from '../engine/nonogram';
@@ -196,7 +196,13 @@ export class GameStore {
   }
 
   saveTileMistakes(piece: PieceData, tileIndex: number, mistakes: number): void {
-    this.setTileCounter(piece, tileIndex, 'tileMistakes', mistakes, MAX_TILE_MISTAKES);
+    this.setTileCounter(
+      piece,
+      tileIndex,
+      'tileMistakes',
+      mistakes,
+      getPieceMaxTileMistakes(piece, piece.tiles[tileIndex]),
+    );
   }
 
   saveTileHintsUsed(piece: PieceData, tileIndex: number, hintsUsed: number): void {

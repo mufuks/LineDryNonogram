@@ -40,7 +40,23 @@ const MIN_DRAFT_CELLS = MIN_DESERIALIZE_GRID_SIZE * MIN_DESERIALIZE_GRID_SIZE;
 const MAX_DRAFT_CELLS = MAX_DESERIALIZE_GRID_SIZE * MAX_DESERIALIZE_GRID_SIZE;
 const DRAFT_CHARS_RE = /^[012]+$/;
 export const MAX_TILE_MISTAKES = 3;
+export const MAX_ALLOWED_TILE_MISTAKES = 5;
 export const MAX_FREE_TILE_HINTS = 1;
+
+export function getMaxTileMistakes(rows: number, cols: number): number {
+  const cells = rows * cols;
+  if (cells >= 200) return MAX_ALLOWED_TILE_MISTAKES;
+  if (cells >= 140) return 4;
+  return MAX_TILE_MISTAKES;
+}
+
+export function getPieceMaxTileMistakes(
+  piece: Pick<PieceData, 'dimensions'>,
+  tile?: Pick<TileData, 'rowClues' | 'colClues'>,
+): number {
+  const { rows, cols } = getTileDimensions(piece, tile);
+  return getMaxTileMistakes(rows, cols);
+}
 
 export function getTileDimensions(
   piece: Pick<PieceData, 'dimensions'>,

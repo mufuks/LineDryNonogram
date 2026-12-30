@@ -10,6 +10,7 @@ import type { AppContext, OverlayStack } from './router';
 export interface OutOfLivesOptions {
   isSingleTile?: boolean;
   gridDims?: string;
+  maxLives?: number;
   pieceKind?: PieceKind;
   offerAd?: boolean;
   onRestart: () => void;
@@ -683,7 +684,8 @@ export function openOutOfLivesModal(
     close(true);
   };
 
-  const emptyHearts = Array.from({ length: MAX_TILE_MISTAKES }, () => lifeHeartSvg(false)).join('');
+  const maxLives = options.maxLives ?? MAX_TILE_MISTAKES;
+  const emptyHearts = Array.from({ length: maxLives }, () => lifeHeartSvg(false)).join('');
   const dims = options.gridDims ?? '10×10';
   const bodyKey =
     options.pieceKind === 'secret'
@@ -696,7 +698,7 @@ export function openOutOfLivesModal(
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'outOfLivesTitle'))}">
       ${ghibliCrestSvg()}
       <div class="modal-hearts-row" aria-hidden="true">${emptyHearts}</div>
-      <p class="ceremony-kicker madder">${escapeHtml(t(lang, 'outOfLivesKicker'))}</p>
+      <p class="ceremony-kicker madder">${escapeHtml(t(lang, 'outOfLivesKicker', { max: maxLives }))}</p>
       <h2 class="ceremony-title">${escapeHtml(t(lang, 'outOfLivesTitle'))}</h2>
       <p class="ceremony-subtitle">${escapeHtml(t(lang, bodyKey, { dims }))}</p>
       <p class="modal-ad-status" id="modal-ad-status"></p>

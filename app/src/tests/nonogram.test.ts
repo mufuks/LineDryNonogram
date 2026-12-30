@@ -11,8 +11,11 @@ import {
   evaluateClueSegments,
   evaluateLineStatus,
   extractTargetBits,
+  getMaxTileMistakes,
+  getPieceMaxTileMistakes,
   initializeTileGrid,
   isTileSolved,
+  MAX_ALLOWED_TILE_MISTAKES,
   MAX_TILE_MISTAKES,
   resolveDragAction,
   serializeGrid,
@@ -489,5 +492,41 @@ describe('10x10 nonogram engine', () => {
     }
     expect(solved).toBe(true);
     expect(isTileSolved(grid, bits15)).toBe(true);
+  });
+
+  it('scales max mistake hearts by tile area (10x10 -> 3, 10x15/15x10 -> 4, 15x15 -> 5)', () => {
+    expect(MAX_TILE_MISTAKES).toBe(3);
+    expect(MAX_ALLOWED_TILE_MISTAKES).toBe(5);
+
+    expect(getMaxTileMistakes(10, 10)).toBe(3);
+    expect(getMaxTileMistakes(5, 5)).toBe(3);
+    expect(getMaxTileMistakes(15, 10)).toBe(4);
+    expect(getMaxTileMistakes(10, 15)).toBe(4);
+    expect(getMaxTileMistakes(15, 15)).toBe(5);
+    expect(getMaxTileMistakes(20, 20)).toBe(MAX_ALLOWED_TILE_MISTAKES);
+
+    expect(
+      getPieceMaxTileMistakes({
+        dimensions: { width: 40, height: 60, tileSize: 10, tileCols: 4, tileRows: 6 },
+      }),
+    ).toBe(3);
+    expect(
+      getPieceMaxTileMistakes({
+        dimensions: {
+          width: 10,
+          height: 15,
+          tileSize: 10,
+          tileWidth: 10,
+          tileHeight: 15,
+          tileCols: 1,
+          tileRows: 1,
+        },
+      }),
+    ).toBe(4);
+    expect(
+      getPieceMaxTileMistakes({
+        dimensions: { width: 90, height: 60, tileSize: 15, tileCols: 6, tileRows: 4 },
+      }),
+    ).toBe(5);
   });
 });

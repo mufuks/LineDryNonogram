@@ -8,6 +8,7 @@ import {
   evaluateLineStatus,
   extractTargetBits,
   formatGridDims,
+  getMaxTileMistakes,
   getTileDimensions,
   initializeTileGrid,
   MAX_FREE_TILE_HINTS,
@@ -51,6 +52,7 @@ export class SolveScreen implements ScreenView {
 
   private tool: 'fill' | 'cross' = 'fill';
   private phase: 'playing' | 'failed' | 'rinsing' | 'done' = 'playing';
+  private maxMistakes = MAX_TILE_MISTAKES;
   private mistakes = 0;
   private freeHintsUsed = 0;
   private toastMessage = '';
@@ -183,6 +185,7 @@ export class SolveScreen implements ScreenView {
       const { rows, cols } = getTileDimensions(piece, tile);
       this.gridRows = rows;
       this.gridCols = cols;
+      this.maxMistakes = getMaxTileMistakes(rows, cols);
       this.colScratch = new Array<CellState>(rows).fill(0);
       this.targetBits = extractTargetBits(piece, tile);
 
@@ -193,11 +196,11 @@ export class SolveScreen implements ScreenView {
       this.grid = restored ?? initializeTileGrid(tile, settings);
       const savedMistakes = !this.isReplay ? (record.tileMistakes?.[tile.index] ?? 0) : 0;
       this.mistakes =
-        savedMistakes >= 1 && savedMistakes <= MAX_TILE_MISTAKES ? savedMistakes : 0;
+        savedMistakes >= 1 && savedMistakes <= this.maxMistakes ? savedMistakes : 0;
       const savedHints = !this.isReplay ? (record.tileHintsUsed?.[tile.index] ?? 0) : 0;
       this.freeHintsUsed =
         savedHints >= 1 && savedHints <= MAX_FREE_TILE_HINTS ? savedHints : 0;
-      this.phase = this.mistakes >= MAX_TILE_MISTAKES ? 'failed' : 'playing';
+      this.phase = this.mistakes >= this.maxMistakes ? 'failed' : 'playing';
 
       this.recomputeBoardSizing(false);
       this.renderShell();
@@ -345,8 +348,8 @@ export class SolveScreen implements ScreenView {
       }
 
       this.lastRejectedCellKey = rejectKey;
-      this.mistakes = Math.min(MAX_TILE_MISTAKES, this.mistakes + 1);
-      const remaining = MAX_TILE_MISTAKES - this.mistakes;
+      this.mistakes = Math.min(this.maxMistakes, this.mistakes + 1);
+      const remaining = this.maxMistakes - this.mistakes;
       this.syncLivesInPlace(remaining);
 
       if (!this.isReplay && this.piece && this.tile) {
@@ -463,7 +466,7 @@ export class SolveScreen implements ScreenView {
   }
 
   private grantExtraLife(): void {
-    this.mistakes = Math.max(0, MAX_TILE_MISTAKES - 1);
+    this.mistakes = Math.max(0, this.maxMistakes - 1);
     this.lastRejectedCellKey = null;
     this.phase = 'playing';
     if (!this.isReplay && this.piece && this.tile) {
@@ -481,6 +484,7 @@ export class SolveScreen implements ScreenView {
     this.ctx.modals.openOutOfLives({
       isSingleTile: this.piece?.tiles.length === 1,
       gridDims: formatGridDims(this.gridCols, this.gridRows),
+      maxLives: this.maxMistakes,
       pieceKind: this.piece?.kind,
       offerAd: canOfferAd,
       onRestart: () => {
@@ -502,8 +506,8 @@ export class SolveScreen implements ScreenView {
   }
 
   private buildLivesInnerHtml(lostIndex?: number): string {
-    const remaining = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
-    return Array.from({ length: MAX_TILE_MISTAKES }, (_, idx) => {
+    const remaining = Math.max(0, this.maxMistakes - this.mistakes);
+    return Array.from({ length: this.maxMistakes }, (_, idx) => {
       const filled = idx < remaining;
       const cls = ['life-heart', filled ? 'active' : 'empty'];
       if (lostIndex === idx) cls.push('just-lost');
@@ -515,10 +519,10 @@ export class SolveScreen implements ScreenView {
     const pill = this.root?.querySelector<HTMLElement>('#solve-lives-pill');
     if (!pill) return;
     const lang = resolveLanguage(this.ctx.store.getState().settings.language);
-    const remaining = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
+    const remaining = Math.max(0, this.maxMistakes - this.mistakes);
     pill.setAttribute(
       'aria-label',
-      t(lang, 'livesAriaLabel', { remaining, max: MAX_TILE_MISTAKES }),
+      t(lang, 'livesAriaLabel', { remaining, max: this.maxMistakes }),
     );
     pill.classList.toggle('danger', remaining === 1);
     pill.innerHTML = this.buildLivesInnerHtml(lostIndex);
@@ -1049,7 +1053,7 @@ export class SolveScreen implements ScreenView {
     }
 
     const isFinishedView = this.phase === 'rinsing' || this.phase === 'done';
-    const remainingLives = Math.max(0, MAX_TILE_MISTAKES - this.mistakes);
+    const remainingLives = Math.max(0, this.maxMistakes - this.mistakes);
     const showLives = !isFinishedView;
     const canClear = this.hasBoardEdits();
     const showFirstRunTip =
@@ -1091,7 +1095,7 @@ export class SolveScreen implements ScreenView {
         <div class="solve-hud">
           ${
             showLives
-              ? `<div class="lives-pill ${remainingLives === 1 ? 'danger' : ''}" id="solve-lives-pill" role="status" aria-label="${escapeHtml(t(lang, 'livesAriaLabel', { remaining: remainingLives, max: MAX_TILE_MISTAKES }))}">${this.buildLivesInnerHtml()}</div>`
+              ? `<div class="lives-pill ${remainingLives === 1 ? 'danger' : ''}" id="solve-lives-pill" role="status" aria-label="${escapeHtml(t(lang, 'livesAriaLabel', { remaining: remainingLives, max: this.maxMistakes }))}">${this.buildLivesInnerHtml()}</div>`
               : ''
           }
           <div class="solve-status-toast" id="solve-toast">${escapeHtml(this.toastMessage)}</div>

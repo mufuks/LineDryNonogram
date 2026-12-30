@@ -1,9 +1,10 @@
 import {
   deserializeGrid,
+  getPieceMaxTileMistakes,
   getTileDimensions,
   isValidDraftString,
+  MAX_ALLOWED_TILE_MISTAKES,
   MAX_FREE_TILE_HINTS,
-  MAX_TILE_MISTAKES,
   type TileDimensions,
 } from '../engine/nonogram';
 import { isSupportedLanguage, type PieceData } from '../types/portfolio';
@@ -152,7 +153,12 @@ export function reconcilePieceRecord(
       : {};
   const tileMistakes =
     checksumMatches && !isNowComplete
-      ? sanitizeTileCounts(existing.tileMistakes, tileCount, solvedSet, MAX_TILE_MISTAKES)
+      ? sanitizeTileCounts(
+          existing.tileMistakes,
+          tileCount,
+          solvedSet,
+          getPieceMaxTileMistakes(piece),
+        )
       : {};
   const tileHintsUsed =
     checksumMatches && !isNowComplete
@@ -206,7 +212,7 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
     obj.tileMistakes,
     Number.MAX_SAFE_INTEGER,
     solvedSet,
-    MAX_TILE_MISTAKES,
+    MAX_ALLOWED_TILE_MISTAKES,
   );
   const tileHintsUsed = sanitizeTileCounts(
     obj.tileHintsUsed,

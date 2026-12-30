@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getSecretAccessState } from '../engine/progression';
-import { detectDeviceLanguage, resolveLanguage } from '../i18n/strings';
+import { detectDeviceLanguage, resolveLanguage, t } from '../i18n/strings';
 import { GameStore } from '../state/gameStore';
 import type { ManifestData, PieceData } from '../types/portfolio';
 import {
@@ -460,5 +460,74 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
       drafts: { 0: '0'.repeat(100) },
     });
     expect(wrongLen.drafts[0]).toBeUndefined();
+  });
+
+  it('scales persisted tileMistakes limits per tile dimensions (3 for 10x10, 4 for 10x15, 5 for 15x15)', async () => {
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const mem09 = loadRealPiece('mem-09'); // 10x15 -> max 4
+    const deer10 = loadRealPiece('deer-tapestry-10'); // 24 x 15x15 -> max 5
+    const secret01 = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'secrets/secret-01.json'), 'utf-8'),
+    ) as PieceData; // 15x15 -> max 5
+
+    // Reconcile enforces piece-specific ceilings
+    expect(
+      reconcilePieceRecord(mem09, {
+        checksum: mem09.checksum,
+        solvedTiles: [],
+        discoveredStories: [],
+        completed: false,
+        drafts: {},
+        tileMistakes: { 0: 4 },
+      }).tileMistakes,
+    ).toEqual({ 0: 4 });
+    expect(
+      reconcilePieceRecord(mem09, {
+        checksum: mem09.checksum,
+        solvedTiles: [],
+        discoveredStories: [],
+        completed: false,
+        drafts: {},
+        tileMistakes: { 0: 5 },
+      }).tileMistakes,
+    ).toBeUndefined();
+
+    expect(
+      reconcilePieceRecord(deer10, {
+        checksum: deer10.checksum,
+        solvedTiles: [],
+        discoveredStories: [],
+        completed: false,
+        drafts: {},
+        tileMistakes: { 0: 4, 1: 5, 2: 6 },
+      }).tileMistakes,
+    ).toEqual({ 0: 4, 1: 5 });
+
+    // GameStore + boot loadSaveState round-trips 4 and 5 mistakes on 10x15 & 15x15 without stripping
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+    store.saveTileMistakes(mem09, 0, 4);
+    store.saveTileMistakes(secret01, 0, 5);
+    store.saveTileMistakes(deer10, 3, 4);
+    await store.flush();
+
+    const reloaded = await loadSaveState(adapter, 'tr');
+    expect(reloaded.pieces[mem09.id]?.tileMistakes).toEqual({ 0: 4 });
+    expect(reloaded.pieces[secret01.id]?.tileMistakes).toEqual({ 0: 5 });
+    expect(reloaded.pieces[deer10.id]?.tileMistakes).toEqual({ 3: 4 });
+
+    // Extra life (+1) on 15x15 drops mistakes from 5 -> 4 and persists cleanly
+    store.saveTileMistakes(secret01, 0, 4);
+    await store.flush();
+    const afterAd = await loadSaveState(adapter, 'tr');
+    expect(afterAd.pieces[secret01.id]?.tileMistakes).toEqual({ 0: 4 });
+
+    // Localized outOfLivesKicker interpolates dynamic {max} across all 3 languages
+    expect(t('en', 'outOfLivesKicker', { max: 5 })).toContain('5');
+    expect(t('tr', 'outOfLivesKicker', { max: 5 })).toContain('5');
+    expect(t('de', 'outOfLivesKicker', { max: 5 })).toContain('5');
+    expect(t('tr', 'outOfLivesKicker', { max: 4 })).toContain('4');
   });
 });

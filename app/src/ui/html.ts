@@ -42,7 +42,7 @@ export function leafArrowSvg(direction: 'left' | 'right'): string {
   `;
 }
 
-/** Hand-inked Ghibli terracotta wool heart icon for the 3-life puzzle HUD. */
+/** Hand-inked Ghibli terracotta wool heart icon for the puzzle lives HUD. */
 export function lifeHeartSvg(filled: boolean): string {
   if (filled) {
     return `
