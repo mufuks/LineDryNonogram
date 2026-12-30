@@ -19,6 +19,12 @@ C:\MUFUKS\Code\LineDryNonogram\
 ├── docs/
 │   ├── walkthrough_master.md                                             # This master reference
 │   ├── mobile_packaging.md                                               # Android (.aab) & iOS (.ipa) Capacitor packaging guide
+│   ├── privacy.html                                                      # Standalone trilingual (TR/EN/DE) Privacy Policy for GitHub Pages
+│   ├── app-ads.txt                                                       # Google AdMob app-ads.txt publisher verification template
+│   ├── store/
+│   │   ├── store_listing.md                                              # Trilingual Google Play copy, Data Safety & IARC launch kit
+│   │   ├── feature-graphic-1024x500.png                                  # Official 1024x500 Google Play Feature Graphic
+│   │   └── screenshots/{tr,en,de}/                                       # 1080x1920 framed Google Play showcase screenshots
 │   ├── reviews/
 │   │   ├── phase02_cleancode_overcode_review.md
 │   │   └── v040_clean_code_solid_review.md                               # 34/34 Clean Code & SOLID audit register (all Resolved)

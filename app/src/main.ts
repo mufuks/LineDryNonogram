@@ -135,12 +135,21 @@ async function bootstrap(): Promise<void> {
     });
 
     let activeIntro: LaunchIntroHandle | null = null;
-    const playLaunchIntro = () => {
+    let adsPreloadStarted = false;
+    const triggerAdsPreloadOnce = () => {
+      if (adsPreloadStarted || !ads.isAvailable()) return;
+      adsPreloadStarted = true;
+      void ads.preload();
+    };
+    const playLaunchIntro = (preloadAfter: boolean = false) => {
       activeIntro?.destroy();
       activeIntro = mountLaunchIntro(frame, {
         onSkipGesture: () => audio.unlock(),
         onFinish: () => {
           activeIntro = null;
+          if (preloadAfter) {
+            triggerAdsPreloadOnce();
+          }
         },
       });
     };
@@ -158,7 +167,7 @@ async function bootstrap(): Promise<void> {
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),
-      replayLaunchIntro: playLaunchIntro,
+      replayLaunchIntro: () => playLaunchIntro(false),
       modals: null as unknown as ReturnType<typeof createOverlayController>,
     };
     ctx.modals = createOverlayController(ctx, router);
@@ -167,12 +176,10 @@ async function bootstrap(): Promise<void> {
 
     const activePieceId = getActivePieceId(manifest, initialSave);
     router.navigate({ screen: 'home', focusPieceId: activePieceId });
-    playLaunchIntro();
+    // Defer AdMob UMP consent & preload until right after the launch intro completes so no GDPR modal interrupts the intro
+    playLaunchIntro(true);
     registerWebOnlyServiceWorker();
     void hideNativeSplash();
-    if (ads.isAvailable()) {
-      void ads.preload();
-    }
 
     void initPlatformLifecycle({
       onBack: () => router.goBack(),

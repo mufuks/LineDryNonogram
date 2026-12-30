@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RewardAdPluginEvents } from '@capacitor-community/admob';
+import { AdmobConsentStatus, RewardAdPluginEvents } from '@capacitor-community/admob';
 import { initPlatformLifecycle } from '../platform/lifecycle';
 import { createRewardedAdService, type RewardedAdBridge } from '../platform/rewardedAds';
 
@@ -171,6 +171,66 @@ describe('rewarded ad service native bridge & retry hygiene (SC-16)', () => {
   it('returns unavailable non-native service in production web mode', async () => {
     const ads = createRewardedAdService({ isNative: false, isDev: false });
     expect(ads.isAvailable()).toBe(false);
+    expect(ads.isPrivacyOptionsRequired()).toBe(false);
+    expect(await ads.showPrivacyOptions()).toBe(false);
     expect(await ads.showRewardedAd()).toBe('unavailable');
+  });
+
+  it('runs UMP GDPR consent flow before initializing AdMob and exposes EEA privacy options', async () => {
+    const { bridge } = createMockAdMob();
+    bridge.requestConsentInfo = vi.fn().mockResolvedValue({
+      status: AdmobConsentStatus.REQUIRED,
+      isConsentFormAvailable: true,
+      canRequestAds: false,
+      privacyOptionsRequirementStatus: 'REQUIRED',
+    });
+    bridge.showConsentForm = vi.fn().mockResolvedValue({
+      status: AdmobConsentStatus.OBTAINED,
+      isConsentFormAvailable: true,
+      canRequestAds: true,
+      privacyOptionsRequirementStatus: 'REQUIRED',
+    });
+    bridge.showPrivacyOptionsForm = vi.fn().mockResolvedValue(undefined);
+
+    const ads = createRewardedAdService({
+      isNative: true,
+      platform: 'android',
+      adMob: bridge,
+      safetyTimeoutMs: 5000,
+    });
+
+    expect(ads.isPrivacyOptionsRequired()).toBe(false);
+    await ads.preload();
+
+    expect(bridge.requestConsentInfo).toHaveBeenCalledTimes(1);
+    expect(bridge.showConsentForm).toHaveBeenCalledTimes(1);
+    expect(bridge.initialize).toHaveBeenCalledTimes(1);
+    expect(bridge.prepareRewardVideoAd).toHaveBeenCalledTimes(1);
+    expect(ads.isPrivacyOptionsRequired()).toBe(true);
+
+    expect(await ads.showPrivacyOptions()).toBe(true);
+    expect(bridge.showPrivacyOptionsForm).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks ad requests cleanly when UMP reports canRequestAds === false', async () => {
+    const { bridge } = createMockAdMob();
+    bridge.requestConsentInfo = vi.fn().mockResolvedValue({
+      status: AdmobConsentStatus.REQUIRED,
+      isConsentFormAvailable: false,
+      canRequestAds: false,
+      privacyOptionsRequirementStatus: 'NOT_REQUIRED',
+    });
+
+    const ads = createRewardedAdService({
+      isNative: true,
+      platform: 'android',
+      adMob: bridge,
+      safetyTimeoutMs: 5000,
+    });
+
+    expect(await ads.showRewardedAd()).toBe('unavailable');
+    expect(bridge.initialize).not.toHaveBeenCalled();
+    expect(bridge.prepareRewardVideoAd).not.toHaveBeenCalled();
+    expect(ads.isPrivacyOptionsRequired()).toBe(false);
   });
 });

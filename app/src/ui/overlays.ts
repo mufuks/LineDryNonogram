@@ -9,6 +9,8 @@ import type { LanguagePreference, MusicMood } from '../types/save';
 import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
 import type { AppContext, OverlayStack } from './router';
 
+const PRIVACY_POLICY_URL = 'https://mufuks.github.io/LineDryNonogram/privacy.html';
+
 export interface OutOfLivesOptions {
   isSingleTile?: boolean;
   gridDims?: string;
@@ -282,6 +284,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     const lang = resolveLanguage(settings.language);
     const season = ctx.manifest.season;
     const showDebugTools = isDebugBuildEnabled();
+    const showAdPrivacy = ctx.ads.isPrivacyOptionsRequired();
     const totalPieces = ctx.manifest.pieces.length;
     const totalSecrets = ctx.manifest.secrets?.length ?? 0;
     renderedLang = lang;
@@ -368,6 +371,14 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
                 </div>`
               : ''
           }
+          <div class="settings-legal-links">
+            <a class="settings-legal-link" href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer">${escapeHtml(t(lang, 'btnPrivacyPolicy'))}</a>
+            ${
+              showAdPrivacy
+                ? `<span class="settings-legal-sep" aria-hidden="true">·</span><button type="button" class="settings-legal-link" id="btn-ad-privacy">${escapeHtml(t(lang, 'btnAdPrivacyOptions'))}</button>`
+                : ''
+            }
+          </div>
           <p class="settings-version">${escapeHtml(t(lang, 'appName'))} · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
         </div>
       </div>
@@ -459,6 +470,14 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     backdrop.querySelector('#btn-reset-cancel')?.addEventListener('click', () => {
       confirmReset = false;
       syncControlsInPlace();
+    });
+
+    backdrop.querySelector('#btn-ad-privacy')?.addEventListener('click', () => {
+      ctx.haptics.tapLight();
+      ctx.audio.setPaused(true, 'ad');
+      void ctx.ads.showPrivacyOptions().finally(() => {
+        ctx.audio.setPaused(false, 'ad');
+      });
     });
 
     backdrop.querySelector('#btn-reset-confirm')?.addEventListener('click', () => {

@@ -216,6 +216,36 @@
   transform: scale(0.99);
 }
 
+.settings-legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.settings-legal-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: transparent;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+.settings-legal-link:active {
+  color: var(--ink);
+}
+
+.settings-legal-sep {
+  color: var(--muted);
+  opacity: 0.55;
+  font-size: 12px;
+}
+
 .settings-version {
   margin: 4px 0 0;
   text-align: center;

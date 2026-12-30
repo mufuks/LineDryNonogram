@@ -1,14 +1,24 @@
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import {
   AdMob,
+  AdmobConsentStatus,
   MaxAdContentRating,
   RewardAdPluginEvents,
 } from '@capacitor-community/admob';
 
 export type RewardedAdOutcome = 'rewarded' | 'dismissed' | 'unavailable';
 
+export interface ConsentInfoSnapshot {
+  status: AdmobConsentStatus | string;
+  isConsentFormAvailable?: boolean;
+  canRequestAds?: boolean;
+  privacyOptionsRequirementStatus?: 'REQUIRED' | 'NOT_REQUIRED' | 'UNKNOWN' | string;
+}
+
 export interface RewardedAdService {
   isAvailable(): boolean;
+  isPrivacyOptionsRequired(): boolean;
+  showPrivacyOptions(): Promise<boolean>;
   preload(): Promise<void>;
   showRewardedAd(onProgress?: (secondsRemaining: number) => void): Promise<RewardedAdOutcome>;
 }
@@ -25,6 +35,9 @@ export interface RewardedAdBridge {
     immersiveMode: boolean;
   }): Promise<unknown>;
   showRewardVideoAd(): Promise<unknown>;
+  requestConsentInfo?(options?: { tagForUnderAgeOfConsent?: boolean }): Promise<ConsentInfoSnapshot>;
+  showConsentForm?(): Promise<ConsentInfoSnapshot>;
+  showPrivacyOptionsForm?(): Promise<void>;
   addListener(
     eventName: RewardAdPluginEvents,
     listenerFunc: () => void,
@@ -80,16 +93,63 @@ function createNativeAdMobService(env?: RewardedAdEnv): RewardedAdService {
   const { adId, isTesting } = resolveAdConfig(env);
   const adMob: RewardedAdBridge = env?.adMob ?? (AdMob as unknown as RewardedAdBridge);
   const safetyTimeoutMs = env?.safetyTimeoutMs ?? 90000;
+  let consentChecked = false;
+  let consentPromise: Promise<boolean> | null = null;
+  let canRequestAds = true;
+  let privacyOptionsRequired = false;
   let initialized = false;
   let initPromise: Promise<boolean> | null = null;
   let prepared = false;
   let preparePromise: Promise<boolean> | null = null;
+
+  async function ensureConsentGathered(): Promise<boolean> {
+    if (consentChecked) return canRequestAds;
+    if (consentPromise) return consentPromise;
+
+    consentPromise = (async () => {
+      if (typeof adMob.requestConsentInfo !== 'function') {
+        consentChecked = true;
+        canRequestAds = true;
+        privacyOptionsRequired = false;
+        return true;
+      }
+
+      try {
+        let info = await withTimeout(
+          adMob.requestConsentInfo({ tagForUnderAgeOfConsent: false }),
+          6000,
+        );
+        if (
+          info.isConsentFormAvailable &&
+          info.status === AdmobConsentStatus.REQUIRED &&
+          typeof adMob.showConsentForm === 'function'
+        ) {
+          info = await withTimeout(adMob.showConsentForm(), 60000);
+        }
+        privacyOptionsRequired = info.privacyOptionsRequirementStatus === 'REQUIRED';
+        canRequestAds = info.canRequestAds !== false;
+        consentChecked = true;
+        return canRequestAds;
+      } catch {
+        // Offline or UMP unconfigured during local testing: stay resilient without blocking play
+        privacyOptionsRequired = false;
+        canRequestAds = true;
+        return true;
+      } finally {
+        consentPromise = null;
+      }
+    })();
+
+    return consentPromise;
+  }
 
   async function ensureInitialized(): Promise<boolean> {
     if (initialized) return true;
     if (initPromise) return initPromise;
 
     initPromise = (async () => {
+      const allowed = await ensureConsentGathered();
+      if (!allowed) return false;
       try {
         await withTimeout(
           adMob.initialize({
@@ -144,6 +204,19 @@ function createNativeAdMobService(env?: RewardedAdEnv): RewardedAdService {
 
   return {
     isAvailable: () => true,
+    isPrivacyOptionsRequired: () => privacyOptionsRequired,
+    async showPrivacyOptions(): Promise<boolean> {
+      if (typeof adMob.showPrivacyOptionsForm !== 'function') return false;
+      try {
+        await withTimeout(adMob.showPrivacyOptionsForm(), 60000);
+        // Refresh consent status after user updates their EEA ad privacy choice
+        consentChecked = false;
+        await ensureConsentGathered();
+        return true;
+      } catch {
+        return false;
+      }
+    },
     async preload(): Promise<void> {
       await ensurePrepared();
     },
@@ -248,6 +321,10 @@ function createDevWebPreviewAdService(): RewardedAdService {
   let activeShowPromise: Promise<RewardedAdOutcome> | null = null;
   return {
     isAvailable: () => true,
+    isPrivacyOptionsRequired: () => false,
+    async showPrivacyOptions(): Promise<boolean> {
+      return false;
+    },
     async preload(): Promise<void> {
       // No-op in local web preview
     },
@@ -279,6 +356,10 @@ export function createRewardedAdService(env?: RewardedAdEnv): RewardedAdService 
   }
   return {
     isAvailable: () => false,
+    isPrivacyOptionsRequired: () => false,
+    async showPrivacyOptions(): Promise<boolean> {
+      return false;
+    },
     async preload(): Promise<void> {},
     async showRewardedAd(): Promise<RewardedAdOutcome> {
       return 'unavailable';
