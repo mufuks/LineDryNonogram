@@ -191,29 +191,49 @@ body {
   text-align: center;
 }
 
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+  min-width: 0;
+}
+
 .brand-wordmark {
   position: relative;
   display: inline-block;
   font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: 19.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
+  line-height: 1.05;
   color: var(--ink);
   text-shadow: 0 1px 0 rgba(255, 251, 240, 0.9);
   margin: 0;
-  padding-bottom: 2px;
+  padding-bottom: 3px;
 }
 
 .brand-wordmark::after {
   content: '';
   position: absolute;
-  left: 2px;
-  right: 2px;
-  bottom: -1px;
-  height: 3px;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  height: 2.5px;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(168, 60, 44, 0.72), rgba(212, 158, 70, 0.85), rgba(86, 109, 100, 0.72));
   opacity: 0.78;
+}
+
+.brand-studio-byline {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  color: var(--muted);
+  opacity: 0.86;
+  white-space: nowrap;
 }
 
 .screen-title {
@@ -437,7 +457,11 @@ button {
   }
 
   .brand-wordmark {
-    font-size: 18.5px;
+    font-size: 17.5px;
+  }
+
+  .brand-studio-byline {
+    font-size: 9px;
   }
 
   .progress-pill {

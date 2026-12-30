@@ -1,6 +1,6 @@
 # Preserve Capacitor core bridge, reflection-loaded plugins, and WebView JS bridge under R8
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
--keep class com.mufuks.linedry.** { *; }
+-keep class com.cervocraft.linedry.** { *; }
 -keep class com.getcapacitor.** { *; }
 -keep class com.getcapacitor.community.admob.** { *; }
 -keep class com.capacitorjs.** { *; }

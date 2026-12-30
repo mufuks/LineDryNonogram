@@ -91,7 +91,7 @@ describe('Android release build & splash screen invariants', () => {
       'utf-8',
     );
     const mainActivity = fs.readFileSync(
-      path.join(APP_ROOT, 'android/app/src/main/java/com/mufuks/linedry/MainActivity.java'),
+      path.join(APP_ROOT, 'android/app/src/main/java/com/cervocraft/linedry/MainActivity.java'),
       'utf-8',
     );
 
@@ -138,5 +138,46 @@ describe('Android release build & splash screen invariants', () => {
     expect(rewardedAds).toContain('RewardAdPluginEvents.Rewarded');
     expect(rewardedAds).toContain('RewardAdPluginEvents.Dismissed');
     expect(rewardedAds).toContain('RewardAdPluginEvents.FailedToShow');
+  });
+
+  it('uses CervoCraft package identifier com.cervocraft.linedry consistently across Android, Capacitor, and ProGuard', () => {
+    const capConfig = fs.readFileSync(path.join(APP_ROOT, 'capacitor.config.ts'), 'utf-8');
+    const buildGradle = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/build.gradle'),
+      'utf-8',
+    );
+    const proguard = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/proguard-rules.pro'),
+      'utf-8',
+    );
+    const mainActivityPath = path.join(
+      APP_ROOT,
+      'android/app/src/main/java/com/cervocraft/linedry/MainActivity.java',
+    );
+    const legacyJavaDir = path.join(APP_ROOT, 'android/app/src/main/java/com/mufuks');
+
+    expect(capConfig).toMatch(/appId:\s*'com\.cervocraft\.linedry'/);
+    expect(buildGradle).toContain('namespace "com.cervocraft.linedry"');
+    expect(buildGradle).toContain('applicationId "com.cervocraft.linedry"');
+    expect(proguard).toContain('-keep class com.cervocraft.linedry.**');
+    expect(proguard).not.toContain('com.mufuks.linedry');
+
+    expect(fs.existsSync(mainActivityPath)).toBe(true);
+    expect(fs.readFileSync(mainActivityPath, 'utf-8')).toContain('package com.cervocraft.linedry;');
+    expect(fs.existsSync(legacyJavaDir)).toBe(false);
+
+    for (const rel of [
+      'android/app/src/main/res/values/strings.xml',
+      'android/app/src/main/res/values-tr/strings.xml',
+      'android/app/src/main/res/values-de/strings.xml',
+    ]) {
+      const xml = fs.readFileSync(path.join(APP_ROOT, rel), 'utf-8');
+      expect(xml, `${rel} package_name`).toContain(
+        '<string name="package_name">com.cervocraft.linedry</string>',
+      );
+      expect(xml, `${rel} custom_url_scheme`).toContain(
+        '<string name="custom_url_scheme">com.cervocraft.linedry</string>',
+      );
+    }
   });
 });

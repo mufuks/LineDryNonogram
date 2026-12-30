@@ -265,5 +265,7 @@ describe('iOS readiness, privacy manifest, and turnkey Xcode configuration', () 
     expect(yml).toContain('APP_STORE_CONNECT_API_KEY_ID');
     expect(yml).toContain('ADMOB_IOS_APP_ID');
     expect(yml).toContain('ADMOB_IOS_REWARDED_UNIT_ID');
+    expect(yml).toContain('<key>com.cervocraft.linedry</key>');
+    expect(yml).not.toContain('com.mufuks.linedry');
   });
 });

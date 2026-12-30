@@ -1,3 +1,4 @@
+import { CERVOCRAFT_BRAND, cervoCraftSealImg } from '../brand/cervoCraft';
 import { MAX_TILE_MISTAKES } from '../engine/nonogram';
 import { computeRooftopJournalStats, isPiecePerfect } from '../engine/progression';
 import { resolveLanguage, t, type StringKey } from '../i18n/strings';
@@ -371,15 +372,24 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
                 </div>`
               : ''
           }
-          <div class="settings-legal-links">
-            <a class="settings-legal-link" href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer">${escapeHtml(t(lang, 'btnPrivacyPolicy'))}</a>
-            ${
-              showAdPrivacy
-                ? `<span class="settings-legal-sep" aria-hidden="true">·</span><button type="button" class="settings-legal-link" id="btn-ad-privacy">${escapeHtml(t(lang, 'btnAdPrivacyOptions'))}</button>`
-                : ''
-            }
+          <div class="settings-studio-colophon">
+            ${cervoCraftSealImg({ size: 70, className: 'settings-studio-seal' })}
+            <p class="settings-studio-signature">
+              <strong>${escapeHtml(t(lang, 'appName'))}</strong>
+              <span>· ${escapeHtml(CERVOCRAFT_BRAND.byline)}</span>
+            </p>
+            <div class="settings-legal-links">
+              <a class="settings-legal-link" href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer">${escapeHtml(t(lang, 'btnPrivacyPolicy'))}</a>
+              <span class="settings-legal-sep" aria-hidden="true">·</span>
+              <a class="settings-legal-link" href="${CERVOCRAFT_BRAND.mailtoHref}" aria-label="${escapeHtml(t(lang, 'btnContactSupport'))}">${escapeHtml(CERVOCRAFT_BRAND.email)}</a>
+              ${
+                showAdPrivacy
+                  ? `<span class="settings-legal-sep" aria-hidden="true">·</span><button type="button" class="settings-legal-link" id="btn-ad-privacy">${escapeHtml(t(lang, 'btnAdPrivacyOptions'))}</button>`
+                  : ''
+              }
+            </div>
+            <p class="settings-version">v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
           </div>
-          <p class="settings-version">${escapeHtml(t(lang, 'appName'))} · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
         </div>
       </div>
     `;

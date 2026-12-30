@@ -167,7 +167,7 @@ jobs:
               "  <string>" + esc(process.env.IOS_TEAM_ID) + "</string>",
               "  <key>provisioningProfiles</key>",
               "  <dict>",
-              "    <key>com.mufuks.linedry</key>",
+              "    <key>com.cervocraft.linedry</key>",
               "    <string>" + esc(process.env.IOS_PROFILE_UUID) + "</string>",
               "  </dict>",
               "  <key>stripSwiftSymbols</key>",

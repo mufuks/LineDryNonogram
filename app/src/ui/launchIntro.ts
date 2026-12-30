@@ -1,3 +1,4 @@
+import { CERVOCRAFT_BRAND, cervoCraftMonogramImg } from '../brand/cervoCraft';
 import {
   computeLaunchIntroAnchors,
   evaluateLaunchIntroFrame,
@@ -6,6 +7,7 @@ import {
   type LaunchIntroAnchors,
 } from '../render/launchIntroTimeline';
 import { POLE_CATALOG } from '../render/rooftopAssets';
+import { escapeHtml } from './html';
 
 export interface LaunchIntroOptions {
   reducedMotion?: boolean;
@@ -157,6 +159,24 @@ export function mountLaunchIntro(
   const canvas = document.createElement('canvas');
   canvas.className = 'launch-intro-canvas';
   overlay.appendChild(canvas);
+
+  const studioCard = document.createElement('div');
+  studioCard.className = 'launch-intro-studio';
+  studioCard.style.opacity = '1';
+
+  const studioInner = document.createElement('div');
+  studioInner.className = 'launch-intro-studio-inner';
+  studioInner.style.opacity = '0';
+  studioInner.style.transform = 'scale(0.97)';
+  studioInner.innerHTML = `
+    ${cervoCraftMonogramImg({ variant: 'ink-gold', size: 88, className: 'launch-intro-studio-logo', eager: true })}
+    <span class="launch-intro-studio-name">${escapeHtml(CERVOCRAFT_BRAND.name)}</span>
+    <span class="launch-intro-studio-tagline">${escapeHtml(CERVOCRAFT_BRAND.tagline)}</span>
+    <span class="launch-intro-studio-rule" aria-hidden="true"></span>
+  `;
+  studioCard.appendChild(studioInner);
+  overlay.appendChild(studioCard);
+
   host.appendChild(overlay);
 
   const sprites: IntroSprites = {
@@ -283,14 +303,25 @@ export function mountLaunchIntro(
 
     overlay.style.opacity = effectiveAlpha.toFixed(3);
 
-    const dpr = canvas.width / Math.max(1, width);
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, width, height);
+    if (frame.studioBackdropAlpha <= 0.005) {
+      studioCard.style.display = 'none';
+    } else {
+      studioCard.style.display = '';
+      studioCard.style.opacity = frame.studioBackdropAlpha.toFixed(3);
+      studioInner.style.opacity = frame.studioContentAlpha.toFixed(3);
+      studioInner.style.transform = `scale(${frame.studioContentScale.toFixed(4)})`;
+    }
 
-    // Smoothly unveil real HomeScreen topbar & bottom folio card as camera finishes pulling back (1.35s -> 2.25s)
-    // so there are ZERO stretched edge pixels and ZERO UI pop at the end!
-    const chromeRaw = Math.max(0, Math.min(1, (elapsedMs - 1350) / 900));
+    // Skip painting the occluded rooftop canvas while the cream studio backdrop is 100% opaque
+    if (frame.studioBackdropAlpha < 0.995) {
+      const dpr = canvas.width / Math.max(1, width);
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      // Smoothly unveil real HomeScreen topbar & bottom folio card as camera finishes pulling back (2.35s -> 3.25s)
+      // so there are ZERO stretched edge pixels and ZERO UI pop at the end!
+      const chromeRaw = Math.max(0, Math.min(1, (elapsedMs - 2350) / 900));
     const chromeReveal =
       chromeRaw < 0.5
         ? 4 * chromeRaw * chromeRaw * chromeRaw
@@ -434,9 +465,10 @@ export function mountLaunchIntro(
       ctx.restore();
     }
 
-    ctx.restore(); // end camera transform
-    ctx.restore(); // end smooth stage clip
-    ctx.restore();
+      ctx.restore(); // end camera transform
+      ctx.restore(); // end smooth stage clip
+      ctx.restore();
+    }
 
     if (elapsedMs < LAUNCH_INTRO_DURATION_MS) {
       rafId = requestAnimationFrame(drawFrame);

@@ -1,3 +1,4 @@
+import { CERVOCRAFT_BRAND } from '../brand/cervoCraft';
 import {
   computeSeasonSummary,
   computeSecretSummary,
@@ -66,7 +67,10 @@ export class HomeScreen implements ScreenView {
     screen.innerHTML = `
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="brand-wordmark" id="home-brand"></h1>
+          <div class="brand-lockup">
+            <h1 class="brand-wordmark" id="home-brand"></h1>
+            <span class="brand-studio-byline" id="home-studio-byline">${escapeHtml(CERVOCRAFT_BRAND.byline)}</span>
+          </div>
         </div>
         <div class="topbar-right">
           <button type="button" class="progress-pill progress-pill-btn" id="home-progress-pill"></button>

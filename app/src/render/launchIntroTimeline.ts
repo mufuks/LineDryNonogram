@@ -1,14 +1,20 @@
 import { SLOT_SPACING } from './rooftopCarouselPhysics';
 
-export const LAUNCH_INTRO_DURATION_MS = 4350;
+export const LAUNCH_INTRO_DURATION_MS = 5350;
 
-const HOLD_ZOOM_END_MS = 750;
-const PULLBACK_END_MS = 2250;
-const CROUCH_START_MS = 2150;
-const FLIGHT_START_MS = 2350;
-const FLIGHT_END_MS = 3300;
-const SETTLE_END_MS = 3520;
-const OVERLAY_FADE_START_MS = 3800;
+const STUDIO_FADE_IN_END_MS = 320;
+const STUDIO_CONTENT_OUT_START_MS = 900;
+const STUDIO_CONTENT_OUT_END_MS = 1250;
+const STUDIO_BACKDROP_OUT_START_MS = 950;
+const STUDIO_BACKDROP_OUT_END_MS = 1350;
+
+const HOLD_ZOOM_END_MS = 1750;
+const PULLBACK_END_MS = 3250;
+const CROUCH_START_MS = 3150;
+const FLIGHT_START_MS = 3350;
+const FLIGHT_END_MS = 4300;
+const SETTLE_END_MS = 4520;
+const OVERLAY_FADE_START_MS = 4800;
 
 const START_CAMERA_ZOOM = 4.2;
 const KILIM_ASPECT_H_OVER_W = 552 / 480;
@@ -52,6 +58,9 @@ export interface LaunchIntroAnchors {
 }
 
 export interface LaunchIntroFrameState {
+  readonly studioBackdropAlpha: number;
+  readonly studioContentAlpha: number;
+  readonly studioContentScale: number;
   readonly cameraZoom: number;
   readonly cameraCenterX: number;
   readonly cameraCenterY: number;
@@ -151,7 +160,7 @@ export function computeLaunchIntroAnchors(
   };
 }
 
-/** Pure deterministic kinematics evaluator for the unhurried ~4.35s pure-visual Ghibli launch intro. */
+/** Pure deterministic kinematics evaluator for the unhurried ~5.35s CervoCraft bumper + Ghibli launch intro. */
 export function evaluateLaunchIntroFrame(
   elapsedMs: number,
   width: number,
@@ -160,6 +169,24 @@ export function evaluateLaunchIntroFrame(
 ): LaunchIntroFrameState {
   const t = Math.max(0, elapsedMs);
   const done = t >= LAUNCH_INTRO_DURATION_MS;
+
+  // 0. Zero-flash CervoCraft studio bumper: backdrop stays opaque at t=0 so kilim never peeks before fade-in
+  const contentFadeIn = easeInOutCubic(clamp01(t / STUDIO_FADE_IN_END_MS));
+  const contentFadeOut = easeInOutCubic(
+    clamp01(
+      (t - STUDIO_CONTENT_OUT_START_MS) /
+        (STUDIO_CONTENT_OUT_END_MS - STUDIO_CONTENT_OUT_START_MS),
+    ),
+  );
+  const backdropFadeOut = easeInOutCubic(
+    clamp01(
+      (t - STUDIO_BACKDROP_OUT_START_MS) /
+        (STUDIO_BACKDROP_OUT_END_MS - STUDIO_BACKDROP_OUT_START_MS),
+    ),
+  );
+  const studioContentAlpha = t < STUDIO_CONTENT_OUT_START_MS ? contentFadeIn : 1 - contentFadeOut;
+  const studioBackdropAlpha = 1 - backdropFadeOut;
+  const studioContentScale = lerp(0.97, 1, contentFadeIn);
 
   // 1. Unhurried camera pull-back (woven medallion close-up -> exact 1:1 HomeScreen scale)
   const pullT = easeInOutCubic(
@@ -213,6 +240,9 @@ export function evaluateLaunchIntroFrame(
   const overlayAlpha = done ? 0 : 1 - easeInOutCubic(fadeOut);
 
   return {
+    studioBackdropAlpha,
+    studioContentAlpha,
+    studioContentScale,
     cameraZoom,
     cameraCenterX,
     cameraCenterY,

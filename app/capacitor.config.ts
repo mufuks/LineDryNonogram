@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.mufuks.linedry',
+  appId: 'com.cervocraft.linedry',
   appName: 'Line Dry',
   webDir: 'dist',
   backgroundColor: '#efe9dd',

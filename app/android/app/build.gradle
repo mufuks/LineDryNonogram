@@ -23,10 +23,10 @@ def hasReleaseKeystore = releaseStorePath && file(releaseStorePath).exists() && 
 def admobAppId = System.getenv('ADMOB_APP_ID') ?: 'ca-app-pub-3940256099942544~3347511713'
 
 android {
-    namespace "com.mufuks.linedry"
+    namespace "com.cervocraft.linedry"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.mufuks.linedry"
+        applicationId "com.cervocraft.linedry"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

@@ -59,18 +59,20 @@ LineDryNonogram/
 ├── viewer/                       # Zero-server offline HTML portfolio viewer & play-tester (viewer/index.html)
 ├── app/                          # Phase 2: Vite 6 + TypeScript 5 + Canvas + Web Audio + Capacitor 7 runtime
 │   ├── src/
+│   │   ├── brand/                # Portable zero-dependency CervoCraft studio brand kit (NokoNotes-ready)
 │   │   ├── engine/               # Pure nonogram rules, draft solver, progression & Rooftop Journal stats
 │   │   ├── render/               # Canvas rooftop carousel physics, textile weave, rinse wave & launch intro
 │   │   ├── ui/                   # Home, Piece, Solve screens, modals, Launch Intro & modular CSS
 │   │   ├── audio/                # Dual-mood acoustic music engine + Web Audio procedural foley
 │   │   ├── platform/             # Storage, Haptics, Lifecycle, Debug bridge & AdMob UMP rewarded ads
 │   │   ├── i18n/                 # Complete EN / TR / DE string dictionary & device locale resolver
-│   │   └── tests/                # 78 Vitest unit, contract & Android/iOS release-config tests
+│   │   └── tests/                # Vitest unit, brand, contract & Android/iOS release-config tests
 │   ├── ios-templates/            # Apple PrivacyInfo.xcprivacy manifest template (UserDefaults CA92.1)
 │   ├── scripts/                  # Automated iOS Info.plist & Xcode project.pbxproj patcher
-│   ├── public/                   # Ghibli art assets, acoustic MP3 tracks, PWA manifest & icons
-│   └── android/                  # Capacitor 7 Android project (com.mufuks.linedry, portrait lock, signing)
+│   ├── public/                   # Ghibli art assets, CervoCraft brand WebPs, acoustic MP3s, PWA manifest & icons
+│   └── android/                  # Capacitor 7 Android project (com.cervocraft.linedry, portrait lock, signing)
 ├── docs/
+│   ├── brand/                    # Canonical CervoCraft 1024×1024 studio logos, terracotta seal & 16:9 Play banner
 │   ├── walkthrough_master.md     # Full architecture, rendering & data-contract walkthrough
 │   ├── mobile_packaging.md       # Android (.apk / .aab) & iOS (Simulator / TestFlight .ipa) packaging guide
 │   ├── privacy.html              # Standalone trilingual (TR / EN / DE) Privacy Policy (GitHub Pages ready)
@@ -154,4 +156,4 @@ cd android
 
 ## License & Copyright
 
-All rights reserved — © MUFUKS. Source code, original puzzle recipes, artwork, and audio assets in this repository are proprietary unless explicitly licensed otherwise.
+All rights reserved — © CervoCraft (`cervocraft@gmail.com`). Source code, original puzzle recipes, artwork, and audio assets in this repository are proprietary unless explicitly licensed otherwise.

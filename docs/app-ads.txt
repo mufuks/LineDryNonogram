@@ -1,4 +1,4 @@
-# Google AdMob app-ads.txt template for Line Dry: Nonogram (com.mufuks.linedry)
+# Google AdMob app-ads.txt template for Line Dry: Nonogram by CervoCraft (com.cervocraft.linedry)
 # Replace [YOUR_ADMOB_PUBLISHER_ID] with your real AdMob publisher ID (e.g. pub-1234567890123456)
 # and host this file at the root of your developer website (e.g. https://mufuks.github.io/app-ads.txt).
 # google.com, [YOUR_ADMOB_PUBLISHER_ID], DIRECT, f08c47fec0942fa0

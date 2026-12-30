@@ -1,6 +1,6 @@
 # Line Dry: Nonogram — Google Play Store Listing & Launch Kit (`TR / EN / DE`)
 
-Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide, and step-by-step **Google Play Console** launch checklist for **`com.mufuks.linedry`**.
+Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide, and step-by-step **Google Play Console** launch checklist for **`com.cervocraft.linedry`** (published by **CervoCraft**).
 
 ---
 
@@ -13,6 +13,8 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
 | **Phone Screenshots (TR)** | `1080×1920` PNG (5 spoiler-free cards) | `docs/store/screenshots/tr/01..05.png` |
 | **Phone Screenshots (EN)** | `1080×1920` PNG (5 spoiler-free cards) | `docs/store/screenshots/en/01..05.png` |
 | **Phone Screenshots (DE)** | `1080×1920` PNG (5 spoiler-free cards) | `docs/store/screenshots/de/01..05.png` |
+| **Developer Profile Icon** | `512×512` PNG (from `1024×1024`) | `docs/brand/cervocraft-monogram-forest.png` |
+| **Developer Header Banner** | `4096×2304` (`16:9`) PNG | `docs/brand/cervocraft-play-banner.png` |
 | **Privacy Policy (Live URL)** | Trilingual static HTML | `docs/privacy.html` → enable GitHub Pages (`https://mufuks.github.io/LineDryNonogram/privacy.html`) |
 | **AdMob Verification** | `app-ads.txt` | `docs/app-ads.txt` (replace `[YOUR_ADMOB_PUBLISHER_ID]`) |
 
@@ -20,10 +22,12 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
 
 ## 2. Store Metadata & Localized Copy
 
+- **Developer / Studio Name:** `CervoCraft`
+- **Contact / Support Email:** `cervocraft@gmail.com`
 - **App Category:** Games → **Puzzle**
 - **Tags (max 5):** `Nonogram`, `Logic`, `Puzzle`, `Relaxing`, `Offline`
 - **Pricing:** Free (with optional Rewarded Ads only — NO In-App Purchases, NO forced banner/interstitial ads)
-- **Package ID:** `com.mufuks.linedry`
+- **Package ID:** `com.cervocraft.linedry`
 
 ### Turkish (`tr-TR`)
 - **App Name (`<= 30` chars):** `Line Dry: Nonogram` *(18 chars)*

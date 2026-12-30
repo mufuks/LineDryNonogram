@@ -1,4 +1,4 @@
-package com.mufuks.linedry;
+package com.cervocraft.linedry;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;

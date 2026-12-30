@@ -1,6 +1,6 @@
 # Line Dry: Nonogram — Android & iOS Mobile Store Packaging Guide
 
-This guide explains how to package **Line Dry: Nonogram** (`com.mufuks.linedry`) into native **Android (`.apk` / Google Play `.aab`)** and **iOS (App Store `.ipa`)** builds using **Capacitor 7** and **GitHub Actions**.
+This guide explains how to package **Line Dry: Nonogram** (`com.cervocraft.linedry` · **CervoCraft**) into native **Android (`.apk` / Google Play `.aab`)** and **iOS (App Store `.ipa`)** builds using **Capacitor 7** and **GitHub Actions**.
 
 `app/android/` (portrait-locked, pre-populated with Ghibli adaptive launcher icons + `#efe9dd` splash screens, and env-driven release signing) and `.github/workflows/android-apk.yml` + `.github/workflows/release-android.yml` are already wired into the repository. `app/ios/` is added on macOS (or macOS CI) when preparing the App Store build.
 
@@ -21,7 +21,7 @@ This guide explains how to package **Line Dry: Nonogram** (`com.mufuks.linedry`)
 
 ## 2. Bundle ID & GitHub Actions Secrets
 
-`app/capacitor.config.ts` and `app/android/app/build.gradle` are configured with `com.mufuks.linedry` (`Line Dry`).
+`app/capacitor.config.ts` and `app/android/app/build.gradle` are configured with `com.cervocraft.linedry` (`Line Dry`).
 
 For automated signed Release APKs and Google Play `.aab` bundles via `.github/workflows/android-apk.yml` (and automatic GitHub Releases on `v*` tags via `release-android.yml`), add these 4 Repository Secrets in GitHub (**Settings → Secrets and variables → Actions**):
 
@@ -105,7 +105,7 @@ Add these GitHub Actions Secrets (**Settings → Secrets and variables → Actio
 
 - `IOS_TEAM_ID`: 10-character Apple Developer Team ID
 - `IOS_P12_BASE64` & `IOS_P12_PASSWORD`: Base64-encoded Apple Distribution `.p12` certificate & export password
-- `IOS_PROVISIONING_PROFILE_BASE64`: Base64-encoded App Store distribution `.mobileprovision` for `com.mufuks.linedry`
+- `IOS_PROVISIONING_PROFILE_BASE64`: Base64-encoded App Store distribution `.mobileprovision` for `com.cervocraft.linedry`
 - `ADMOB_IOS_APP_ID` (`ca-app-pub-XXXX~YYYY`) & `ADMOB_IOS_REWARDED_UNIT_ID` (`ca-app-pub-XXXX/ZZZZ`)
 - *(For automatic TestFlight upload)* `APP_STORE_CONNECT_API_KEY_ID`, `APP_STORE_CONNECT_API_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY_P8_BASE64`
 

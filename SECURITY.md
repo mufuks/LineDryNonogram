@@ -2,7 +2,7 @@
 
 ## Offline-First Architecture
 
-**Line Dry: Nonogram** (`com.mufuks.linedry`) is designed as an **offline-first** game with a minimal attack surface:
+**Line Dry: Nonogram** by **CervoCraft** (`com.cervocraft.linedry`) is designed as an **offline-first** game with a minimal attack surface:
 
 - **No user accounts or login:** No usernames, passwords, emails, or custom backend servers exist.
 - **Local-only save data:** Puzzle progress, settings, and Flawless badges are stored exclusively on the user's device via Capacitor `Preferences` / `localStorage`.
@@ -29,4 +29,4 @@ Security fixes are applied to the latest commit on `master` and included in the 
 
 If you discover a security issue (such as unsafe WebView handling, accidental credential exposure, or a dependency vulnerability), please **do not** open a public issue with exploit details.
 
-Instead, report it privately via **GitHub Security Advisories** (`Security → Advisories → Report a vulnerability`) on [`mufuks/LineDryNonogram`](https://github.com/mufuks/LineDryNonogram/security/advisories). Please include steps to reproduce and affected files so we can investigate and patch promptly.
+Instead, report it privately via email at **[cervocraft@gmail.com](mailto:cervocraft@gmail.com)** or via **GitHub Security Advisories** (`Security → Advisories → Report a vulnerability`) on [`mufuks/LineDryNonogram`](https://github.com/mufuks/LineDryNonogram/security/advisories). Please include steps to reproduce and affected files so we can investigate and patch promptly.
