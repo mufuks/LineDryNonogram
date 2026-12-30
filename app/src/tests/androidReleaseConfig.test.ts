@@ -82,6 +82,8 @@ describe('Android release build & splash screen invariants', () => {
     expect(deStrings).toContain('Line Dry');
     expect(mainActivity).toContain('LineDryNative');
     expect(mainActivity).toContain('@JavascriptInterface');
+    expect(mainActivity).toContain('isDebugBuild()');
+    expect(mainActivity).toContain('ApplicationInfo.FLAG_DEBUGGABLE');
     // Must attach JS bridge inside load() BEFORE super.load() so index.html sees it on first page load
     expect(mainActivity.indexOf('addJavascriptInterface')).toBeGreaterThan(-1);
     expect(mainActivity.indexOf('addJavascriptInterface')).toBeLessThan(

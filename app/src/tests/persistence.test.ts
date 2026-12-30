@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getSecretAccessState } from '../engine/progression';
 import { detectDeviceLanguage, resolveLanguage, t } from '../i18n/strings';
+import { isDebugBuildEnabled } from '../platform/debugMode';
 import { GameStore } from '../state/gameStore';
 import type { ManifestData, PieceData } from '../types/portfolio';
 import {
@@ -529,5 +530,46 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(t('tr', 'outOfLivesKicker', { max: 5 })).toContain('5');
     expect(t('de', 'outOfLivesKicker', { max: 5 })).toContain('5');
     expect(t('tr', 'outOfLivesKicker', { max: 4 })).toContain('4');
+  });
+
+  it('supports debug-only detection and one-shot completeAllForDebug across all 28 pieces + 9 secrets', async () => {
+    // Release builds & production web never expose debug tools
+    expect(isDebugBuildEnabled(false, undefined)).toBe(false);
+    expect(isDebugBuildEnabled(false, { isDebugBuild: () => false })).toBe(false);
+    expect(isDebugBuildEnabled(false, { isDebugBuild: () => true })).toBe(true);
+    expect(isDebugBuildEnabled(true, undefined)).toBe(true);
+
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const allPieces: PieceData[] = [
+      ...manifest.pieces.map((p) =>
+        JSON.parse(fs.readFileSync(path.join(PORTFOLIO_ROOT, p.file), 'utf-8')) as PieceData,
+      ),
+      ...(manifest.secrets ?? []).map((s) =>
+        JSON.parse(fs.readFileSync(path.join(PORTFOLIO_ROOT, s.file), 'utf-8')) as PieceData,
+      ),
+    ];
+
+    const initial = createDefaultSaveState('tr');
+    initial.settings.musicMood = 'lively';
+    const store = new GameStore(manifest, initial, adapter);
+
+    await store.completeAllForDebug(allPieces);
+    const reloaded = await loadSaveState(adapter, 'tr');
+
+    expect(reloaded.settings.musicMood).toBe('lively');
+    for (const p of manifest.pieces) {
+      const rec = reloaded.pieces[p.id];
+      expect(rec?.completed).toBe(true);
+      expect(rec?.solvedTiles).toHaveLength(p.tileCount);
+    }
+    for (const s of manifest.secrets ?? []) {
+      const rec = reloaded.pieces[s.id];
+      expect(rec?.completed).toBe(true);
+      expect(rec?.solvedTiles).toHaveLength(s.tileCount);
+      expect(reloaded.unlockedSecrets).toContain(s.id);
+    }
   });
 });

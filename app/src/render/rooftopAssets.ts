@@ -12,7 +12,9 @@ export type PoleStyle =
   | 'pole-lamp-post'
   | 'pole-scroll-iron'
   | 'pole-weathervane'
-  | 'pole-timber-pouch';
+  | 'pole-timber-pouch'
+  | 'pole-windchime'
+  | 'pole-birdhouse-end';
 
 export type PoleMountKind = 'coping' | 'wall-clamp';
 
@@ -99,6 +101,22 @@ export const POLE_CATALOG: Record<PoleStyle, PoleCatalogEntry> = {
     needsBaseFlange: false,
     fallbackStyle: 'pole-wood',
   },
+  'pole-windchime': {
+    url: './art/poles/pole-windchime.png',
+    mastXRatio: 0.6,
+    wireYRatio: 0.2,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-iron',
+  },
+  'pole-birdhouse-end': {
+    url: './art/poles/pole-birdhouse-end.png',
+    mastXRatio: 0.51,
+    wireYRatio: 0.227,
+    mount: 'coping',
+    needsBaseFlange: false,
+    fallbackStyle: 'pole-scroll-iron',
+  },
 };
 
 export interface PolePlacement {
@@ -112,6 +130,7 @@ export interface RooftopThemeConfig {
   readonly lockedBundleUrl: string;
   readonly secretArtDir: string;
   readonly endPoleStyle: PoleStyle;
+  readonly rightEndPoleStyle?: PoleStyle;
   readonly intermediatePoles: readonly PolePlacement[];
   readonly poleStartSlot: number;
   readonly poleCadenceSlots: number;
@@ -126,7 +145,8 @@ export const DEFAULT_ROOFTOP_THEME: RooftopThemeConfig = {
   lockedBundleUrl: './art/props/locked-bundle.png',
   secretArtDir: './art/secrets',
   endPoleStyle: 'antenna-bird',
-  // 8 unique intermediate Mediterranean poles across Season 1 (zero visual repetition)
+  rightEndPoleStyle: 'pole-birdhouse-end',
+  // 9 unique intermediate Mediterranean poles across Season 1 (11/11 total poles, zero repetition)
   intermediatePoles: [
     { style: 'pole-iron', flipX: false },
     { style: 'pole-wood', flipX: false },
@@ -136,6 +156,7 @@ export const DEFAULT_ROOFTOP_THEME: RooftopThemeConfig = {
     { style: 'pole-scroll-iron', flipX: false },
     { style: 'pole-weathervane', flipX: false },
     { style: 'pole-timber-pouch', flipX: false },
+    { style: 'pole-windchime', flipX: false },
   ],
   poleStartSlot: 2.5,
   poleCadenceSlots: 3,
@@ -220,7 +241,12 @@ export function resolvePolePlacement(
   theme: RooftopThemeConfig,
 ): PolePlacement {
   if (poleIndex === 0) return { style: theme.endPoleStyle, flipX: false };
-  if (poleIndex === totalPoles - 1) return { style: theme.endPoleStyle, flipX: true };
+  if (poleIndex === totalPoles - 1) {
+    if (theme.rightEndPoleStyle) {
+      return { style: theme.rightEndPoleStyle, flipX: false };
+    }
+    return { style: theme.endPoleStyle, flipX: true };
+  }
   return theme.intermediatePoles[(poleIndex - 1) % theme.intermediatePoles.length]!;
 }
 

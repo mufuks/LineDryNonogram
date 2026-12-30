@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  buildPoleSlots,
   buildRooftopLayout,
   DEFAULT_ROOFTOP_THEME,
   POLE_CATALOG,
@@ -57,19 +56,36 @@ describe('RooftopCarouselPhysics (SC-05)', () => {
 });
 
 describe('POLE_CATALOG & RooftopThemeConfig (SC-06)', () => {
-  it('produces 8 unique intermediate poles across Season 1 without repetition', () => {
-    const slots = buildPoleSlots(28, DEFAULT_ROOFTOP_THEME);
-    expect(slots.length).toBe(10); // 2 end antennas + 8 interior poles
-    const interiorStyles = new Set<string>();
-    for (let i = 1; i < slots.length - 1; i++) {
-      const placement = resolvePolePlacement(i, slots.length, DEFAULT_ROOFTOP_THEME);
-      expect(POLE_CATALOG[placement.style]).toBeDefined();
-      interiorStyles.add(placement.style);
+  it('produces 11/11 completely unique poles across Season 1 (start, 9 interior, distinct sunset end)', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const ordered = [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
+    const layout = buildRooftopLayout(ordered, DEFAULT_ROOFTOP_THEME);
+
+    expect(layout.poleSlots.length).toBe(11); // start + 9 interior + distinct sunset end
+    const placements = layout.poleSlots.map((_, i) =>
+      resolvePolePlacement(i, layout.poleSlots.length, DEFAULT_ROOFTOP_THEME),
+    );
+    const styles = placements.map((p) => p.style);
+    expect(new Set(styles).size).toBe(11);
+    expect(placements[0]).toEqual({ style: 'antenna-bird', flipX: false });
+    expect(placements[9]).toEqual({ style: 'pole-windchime', flipX: false });
+    expect(placements[10]).toEqual({ style: 'pole-birdhouse-end', flipX: false });
+
+    const publicArtRoot = path.resolve(__dirname, '../../public');
+    for (const style of styles) {
+      const entry = POLE_CATALOG[style];
+      expect(entry).toBeDefined();
+      const assetPath = path.join(publicArtRoot, entry.url.replace(/^\.\//, ''));
+      expect(fs.existsSync(assetPath)).toBe(true);
     }
-    expect(interiorStyles.size).toBe(8);
+
     expect(POLE_CATALOG['pole-wood'].mount).toBe('wall-clamp');
     expect(POLE_CATALOG['pole-timber-pouch'].mount).toBe('wall-clamp');
     expect(POLE_CATALOG['pole-iron'].mount).toBe('coping');
+    expect(POLE_CATALOG['pole-windchime'].mount).toBe('coping');
+    expect(POLE_CATALOG['pole-birdhouse-end'].mount).toBe('coping');
   });
 
   it('gives the panoramic Season 1 finale (#28) its own symmetric bay between two poles', () => {

@@ -10,8 +10,10 @@ interface ImportMeta {
 }
 
 interface Window {
-  LineDryNative?: { getLocale?: () => string };
+  LineDryNative?: { getLocale?: () => string; isDebugBuild?: () => boolean };
 }
 
-declare var LineDryNative: { getLocale?: () => string } | undefined;
+declare var LineDryNative:
+  | { getLocale?: () => string; isDebugBuild?: () => boolean }
+  | undefined;
 declare const __APP_VERSION__: string;

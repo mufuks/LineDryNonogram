@@ -1,6 +1,7 @@
 package com.mufuks.linedry;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.os.Build;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -39,6 +40,11 @@ public class MainActivity extends BridgeActivity {
                 locale = Locale.getDefault();
             }
             return locale != null ? locale.toLanguageTag() : "";
+        }
+
+        @JavascriptInterface
+        public boolean isDebugBuild() {
+            return (appContext.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         }
     }
 }

@@ -1,5 +1,6 @@
 import { MAX_TILE_MISTAKES } from '../engine/nonogram';
 import { resolveLanguage, t, type StringKey } from '../i18n/strings';
+import { isDebugBuildEnabled } from '../platform/debugMode';
 import type { RewardedAdOutcome } from '../platform/rewardedAds';
 import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCanvas';
 import type { Language, PaletteData, PieceData, PieceKind } from '../types/portfolio';
@@ -277,6 +278,9 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     const settings = ctx.store.getState().settings;
     const lang = resolveLanguage(settings.language);
     const season = ctx.manifest.season;
+    const showDebugTools = isDebugBuildEnabled();
+    const totalPieces = ctx.manifest.pieces.length;
+    const totalSecrets = ctx.manifest.secrets?.length ?? 0;
     renderedLang = lang;
 
     backdrop.innerHTML = `
@@ -351,6 +355,15 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
             <button class="danger-btn" id="btn-reset-confirm">${escapeHtml(t(lang, 'settingResetConfirm', { season }))}</button>
             <button class="secondary-btn" id="btn-reset-cancel">${escapeHtml(t(lang, 'settingResetCancel'))}</button>
           </div>
+          ${
+            showDebugTools
+              ? `<div class="debug-tools-box">
+                  <p class="debug-tools-label">${escapeHtml(t(lang, 'debugSectionLabel'))}</p>
+                  <button class="secondary-btn" style="width:100%;" id="btn-debug-solve-all">${escapeHtml(t(lang, 'btnDebugSolveAll', { pieces: totalPieces, secrets: totalSecrets }))}</button>
+                  <button class="secondary-btn" style="width:100%;" id="btn-debug-reset-all">${escapeHtml(t(lang, 'btnDebugResetAll'))}</button>
+                </div>`
+              : ''
+          }
           <p class="settings-version">${escapeHtml(t(lang, 'appName'))} · v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
         </div>
       </div>
@@ -450,6 +463,53 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
         ctx.navigate({ screen: 'home' });
       });
     });
+
+    if (showDebugTools) {
+      const solveAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-solve-all');
+      const resetAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-reset-all');
+
+      solveAllBtn?.addEventListener('click', () => {
+        if (solveAllBtn.disabled) return;
+        solveAllBtn.disabled = true;
+        if (resetAllBtn) resetAllBtn.disabled = true;
+        solveAllBtn.textContent = t(lang, 'btnDebugSolving');
+        ctx.haptics.tapLight();
+
+        const allIds = [
+          ...ctx.manifest.pieces.map((p) => p.id),
+          ...(ctx.manifest.secrets ?? []).map((s) => s.id),
+        ];
+        void Promise.allSettled(allIds.map((id) => ctx.loader.loadPiece(id)))
+          .then((settled) => {
+            const loaded = settled
+              .filter(
+                (r): r is PromiseFulfilledResult<PieceData> => r.status === 'fulfilled',
+              )
+              .map((r) => r.value);
+            return ctx.store.completeAllForDebug(loaded);
+          })
+          .then(() => {
+            close();
+            ctx.navigate({ screen: 'home' });
+          })
+          .catch(() => {
+            solveAllBtn.disabled = false;
+            if (resetAllBtn) resetAllBtn.disabled = false;
+            solveAllBtn.textContent = t(lang, 'btnDebugSolveAll', {
+              pieces: totalPieces,
+              secrets: totalSecrets,
+            });
+          });
+      });
+
+      resetAllBtn?.addEventListener('click', () => {
+        ctx.haptics.tapLight();
+        void ctx.store.resetAllProgress({ includeSecrets: true }).then(() => {
+          close();
+          ctx.navigate({ screen: 'home' });
+        });
+      });
+    }
   };
 
   renderFull();

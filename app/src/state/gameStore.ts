@@ -336,6 +336,40 @@ export class GameStore {
     await this.enqueueImmediateSave();
   }
 
+  async completeAllForDebug(loadedPieces?: readonly PieceData[]): Promise<void> {
+    const pieceMap = new Map<string, PieceData>();
+    for (const piece of loadedPieces ?? []) {
+      pieceMap.set(piece.id, piece);
+    }
+
+    const nowIso = new Date().toISOString();
+    const nextPieces: Record<string, PieceSaveRecord> = { ...this.state.pieces };
+    const allEntries = [...this.manifest.pieces, ...(this.manifest.secrets ?? [])];
+    for (const entry of allEntries) {
+      const loaded = pieceMap.get(entry.id);
+      const tileCount = loaded ? loaded.tiles.length : entry.tileCount;
+      const storyCount = loaded ? loaded.storyDetails.length : 0;
+      nextPieces[entry.id] = {
+        checksum: loaded?.checksum ?? entry.checksum,
+        solvedTiles: Array.from({ length: tileCount }, (_, i) => i),
+        discoveredStories: Array.from({ length: storyCount }, (_, i) => i),
+        completed: true,
+        completedAt: nowIso,
+        drafts: {},
+      };
+    }
+
+    const allSecretIds = (this.manifest.secrets ?? []).map((s) => s.id);
+    this.state = {
+      ...this.state,
+      updatedAt: nowIso,
+      pieces: nextPieces,
+      ...(allSecretIds.length > 0 ? { unlockedSecrets: allSecretIds } : {}),
+    };
+    this.emit();
+    await this.enqueueImmediateSave();
+  }
+
   async resetAllProgress(options?: { includeSecrets?: boolean }): Promise<void> {
     const keepSettings = this.state.settings;
     const includeSecrets = options?.includeSecrets ?? false;
