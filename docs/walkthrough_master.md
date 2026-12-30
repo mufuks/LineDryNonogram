@@ -13,6 +13,9 @@
 
 ```text
 C:\MUFUKS\Code\LineDryNonogram\
+├── README.md                                                             # Studio showcase, architecture overview & developer quick start
+├── CHANGELOG.md                                                          # Release & milestone changelog
+├── SECURITY.md                                                           # Offline-first security posture & responsible disclosure policy
 ├── .github/workflows/
 │   ├── android-apk.yml                                                   # CI: Phase 1/2 verify + Capacitor Android APK/AAB + optional Release
 │   └── release-android.yml                                               # Auto-publishes naked .apk to GitHub Releases on v* tags
@@ -67,8 +70,9 @@ C:\MUFUKS\Code\LineDryNonogram\
 │       └── test_portfolio.py
 ├── portfolio/
 │   ├── palette.json                                                      # Canonical 20-code Classic Wool palette export
-│   ├── manifest.json                                                     # Ordered Season 1 catalog index (28 pieces / 276 tiles)
-│   └── season-01/*.json                                                  # 28 engine-agnostic bilingual piece JSON files
+│   ├── manifest.json                                                     # Ordered Season 1 catalog index (28 pieces / 299 tiles + 9 secrets)
+│   ├── season-01/*.json                                                  # 28 engine-agnostic trilingual piece JSON files
+│   └── secrets/*.json                                                    # 9 engine-agnostic trilingual 15x15 balcony secret JSON files
 ├── viewer/
 │   ├── index.html                                                        # Zero-server offline Portfolio Viewer & 10x10 Play-Tester
 │   └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/

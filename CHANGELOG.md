@@ -1,0 +1,92 @@
+# Changelog
+
+All notable changes to **Line Dry: Nonogram** (`com.mufuks.linedry`) are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses semantic versioning synced directly from [`app/package.json`](app/package.json) into the Android Gradle build.
+
+---
+
+## [Unreleased]
+
+### Added
+- **Google Play Store Launch Kit (`docs/store/`):** Unified Studio Ghibli `1024×500` Feature Graphic, `512×512` hi-res icon, trilingual (`TR / EN / DE`) store listing copy, Data Safety & IARC guide, operator checklist, and 15 spoiler-free `1080×1920` Play Store phone screenshots showcasing both Ghibli illustrations and completed Classic Wool Pixel Weave.
+- **Google AdMob UMP GDPR Consent & Privacy Policy:** Integrated `@capacitor-community/admob` consent flow (`requestConsentInfo` → `showConsentForm` → `Settings → Ad Privacy Options`), deferred ad preloading until after the launch intro, standalone trilingual [`docs/privacy.html`](docs/privacy.html), [`docs/app-ads.txt`](docs/app-ads.txt) template, and in-app Privacy Policy link.
+- **Pure-Visual 4.35s Launch Intro Cinema:** One-shot Studio Ghibli opening sequence zooming smoothly from woven kilim fibers onto the live rooftop clothesline while the morning robin flies onto Pole `#0` with a `0px`-jump dissolve (tap-to-skip, `reducedMotion`-safe, WebView `rAF` failsafes).
+- **Live Rooftop Micro-Animations, Flawless Badges & Rooftop Journal:** Distant gliding swallows, copper weathervane yaw/tremble, breathing Edison lamp halo, swaying wind chime, hopping morning robin, Season 1 Homecoming Robin on Pole `#10`, zero-mistake `✦ Flawless` (`Kusursuz` / `Makellos`) badges, and the clickable **Rooftop Journal** modal.
+- **11/11 Unique Rooftop Poles & Debug-Only Solve All:** Added Pole `#9` copper wind chime and Pole `#10` sunset birdhouse end-post, plus `FLAG_DEBUGGABLE`-gated Debug Tools (stripped from signed release builds).
+- **Grid-Scaled Mistake Hearts:** Balanced per-tile mistake allowances by puzzle grid size (`3` hearts on `10×10`, `4` on `10×15`/`15×10`, `5` on `15×15`).
+- **28/28 Hand-Painted Ghibli Illustrations & Grand Finale (`#28`):** Added `90×60` Stag Wall Tapestry Grand Finale (`24 × 15×15` tiles) in its own dedicated bay, hand-painted watercolor `completedArt` across all 28 Season 1 pieces with Pixel Weave ↔ Illustration toggle, symmetric `• ■ •` clothesline ordering, and late rectangular `10×15` / `15×10` memories.
+- **Repository Documentation Suite:** Added root `README.md`, `CHANGELOG.md`, and `SECURITY.md`.
+
+### Changed
+- Completed Waves 0–3 Clean Code & SOLID architecture audit (`34/34` findings resolved; modularized CSS, audio backends, carousel physics, overlay controllers, and Open-Closed Season config).
+- Improved physical perspective on `mem-10` Wooden Clothespin and `caput-kilim-09` artwork.
+
+---
+
+## [0.4.0] — 2026-12-29
+
+### Added
+- **9 Hidden `15×15` Balcony Secrets (`secret-01`..`secret-09`):** Discoverable parapet wall silhouettes unlocked via optional rewarded ads, verified by the exact `line_logic` solver, with bespoke hand-painted Ghibli parapet sprites.
+- **Expanded Rooftop Poles:** Added 5 additional hand-painted Ghibli clothesline poles (`pole-wood-post`, `pole-iron-pipe`, `pole-timber-prop`, `pole-weathervane`, `pole-lamp-post`).
+- **Calm & Lively Rooftop Music Selector:** Added dual-mood acoustic soundtrack selector (`Terrace_at_Noon.mp3` and `Paper_Planes_at_Dawn.mp3`) alongside procedural fallback.
+
+---
+
+## [0.3.1] — 2026-12-29
+
+### Fixed & Polished
+- Added repeat-mistake guard so tapping an already-errored cell never drains extra hearts.
+- Refined hint targeting, optional `autoCross` behavior, and visual row/column guide strip.
+- Resolved pre-release QA audit findings (`QA-01`..`QA-19`), grounded rooftop poles, added hold-to-glide arrowhead navigation, floating solve toolbar, and 1 free hint + rewarded ad modal.
+
+---
+
+## [0.3.0] — 2026-12-29
+
+### Added
+- Per-tile lives system with optional AdMob rewarded extra-life recovery.
+- Immediate per-clue segment dimming upon valid run completion (without waiting for manual `×` marks).
+- Hybrid thematic rooftop music engine (`AudioFileMusicBackend` + generative Web Audio fallback) and simplified Settings sheet.
+
+---
+
+## [0.2.3] — 2026-12-28
+
+### Changed
+- Restyled menus, sheets, and controls in the warm Studio Ghibli watercolor atelier aesthetic with offline `Fraunces` & `Nunito` typography.
+
+---
+
+## [0.2.2] — 2026-12-28
+
+### Added
+- Full **German (`de`)** localization across the Season 1 portfolio, UI strings, and Android `locales_config.xml`.
+
+---
+
+## [0.2.1] — 2026-12-28
+
+### Added
+- `Auto | TR | EN` device locale detection with custom Android `LineDryNative.getLocale()` Capacitor bridge.
+
+---
+
+## [0.2.0] — 2026-12-28
+
+### Added
+- Expanded Season 1 portfolio to **28 handcrafted pieces** with giant empty-line quality gate, wind-rippled clothesline canvas, and refined soft-check feedback.
+
+---
+
+## [0.1.1] — 2026-12-28
+
+### Fixed
+- Preserved Capacitor bridge classes under Android R8 minification and resolved Android splash-screen handoff hang.
+
+---
+
+## [0.1.0] — 2026-12-28
+
+### Added
+- Initial **Line Dry: Nonogram** Phase 1 exact `line_logic` portfolio compiler, offline portfolio viewer, Phase 2 Vite + TypeScript + Canvas mobile game runtime, Capacitor 7 Android project, Studio Ghibli app icons, and GitHub Actions APK/AAB CI workflows.
