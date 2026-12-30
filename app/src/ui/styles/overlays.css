@@ -344,6 +344,23 @@
   font-weight: 600;
 }
 
+/* One-Shot Studio Ghibli Launch Intro Cinema Overlay */
+.launch-intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: transparent;
+  overflow: hidden;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.launch-intro-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Story Discovery Sheet */
 .story-crop-stage {
   display: flex;

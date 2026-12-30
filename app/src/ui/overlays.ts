@@ -363,6 +363,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
               ? `<div class="debug-tools-box">
                   <p class="debug-tools-label">${escapeHtml(t(lang, 'debugSectionLabel'))}</p>
                   <button class="secondary-btn" style="width:100%;" id="btn-debug-solve-all">${escapeHtml(t(lang, 'btnDebugSolveAll', { pieces: totalPieces, secrets: totalSecrets }))}</button>
+                  <button class="secondary-btn" style="width:100%;" id="btn-debug-replay-intro">${escapeHtml(t(lang, 'btnDebugReplayIntro'))}</button>
                   <button class="secondary-btn" style="width:100%;" id="btn-debug-reset-all">${escapeHtml(t(lang, 'btnDebugResetAll'))}</button>
                 </div>`
               : ''
@@ -469,7 +470,14 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
 
     if (showDebugTools) {
       const solveAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-solve-all');
+      const replayIntroBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-replay-intro');
       const resetAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-reset-all');
+
+      replayIntroBtn?.addEventListener('click', () => {
+        ctx.haptics.tapLight();
+        close();
+        ctx.replayLaunchIntro?.();
+      });
 
       solveAllBtn?.addEventListener('click', () => {
         if (solveAllBtn.disabled) return;

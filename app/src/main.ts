@@ -28,6 +28,7 @@ import { GameStore } from './state/gameStore';
 import { loadSaveState } from './state/persistence';
 import { HomeScreen } from './ui/homeScreen';
 import { escapeHtml } from './ui/html';
+import { mountLaunchIntro, type LaunchIntroHandle } from './ui/launchIntro';
 import { createOverlayController } from './ui/overlays';
 import { PieceScreen } from './ui/pieceScreen';
 import { AppRouter, type AppContext } from './ui/router';
@@ -133,6 +134,17 @@ async function bootstrap(): Promise<void> {
       return new HomeScreen(ctx, route.focusPieceId, route.focusSlotX);
     });
 
+    let activeIntro: LaunchIntroHandle | null = null;
+    const playLaunchIntro = () => {
+      activeIntro?.destroy();
+      activeIntro = mountLaunchIntro(frame, {
+        onSkipGesture: () => audio.unlock(),
+        onFinish: () => {
+          activeIntro = null;
+        },
+      });
+    };
+
     const ctx: AppContext = {
       loader,
       palette,
@@ -146,6 +158,7 @@ async function bootstrap(): Promise<void> {
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),
+      replayLaunchIntro: playLaunchIntro,
       modals: null as unknown as ReturnType<typeof createOverlayController>,
     };
     ctx.modals = createOverlayController(ctx, router);
@@ -154,6 +167,7 @@ async function bootstrap(): Promise<void> {
 
     const activePieceId = getActivePieceId(manifest, initialSave);
     router.navigate({ screen: 'home', focusPieceId: activePieceId });
+    playLaunchIntro();
     registerWebOnlyServiceWorker();
     void hideNativeSplash();
     if (ads.isAvailable()) {

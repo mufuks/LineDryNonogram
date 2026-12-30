@@ -45,6 +45,7 @@ export interface AppContext {
   navigate(route: RouteState): void;
   goBack(): boolean;
   hasActiveOverlay(): boolean;
+  replayLaunchIntro?(): void;
   modals: OverlayController;
 }
 
