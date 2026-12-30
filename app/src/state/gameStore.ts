@@ -49,6 +49,7 @@ function pieceRecordsEqual(a: PieceSaveRecord, b: PieceSaveRecord): boolean {
     a.completed === b.completed &&
     a.completedAt === b.completedAt &&
     arraysEqual(a.solvedTiles, b.solvedTiles) &&
+    arraysEqual(a.perfectTiles ?? [], b.perfectTiles ?? []) &&
     arraysEqual(a.discoveredStories, b.discoveredStories) &&
     numberRecordEqual(a.drafts, b.drafts) &&
     numberRecordEqual(a.tileMistakes, b.tileMistakes) &&
@@ -243,25 +244,45 @@ export class GameStore {
     this.commitPiece(piece.id, updatedRecord, 'debounced');
   }
 
-  markTileSolved(piece: PieceData, tileIndex: number, isReplay: boolean): TileSolvedOutcome {
-    if (isReplay || !Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) {
-      return {
-        newlyDiscoveredStories: [],
-        pieceJustCompleted: false,
-        nextUnlockedPieceId: null,
-      };
+  markTileSolved(
+    piece: PieceData,
+    tileIndex: number,
+    isReplay: boolean,
+    options?: { mistakes?: number },
+  ): TileSolvedOutcome {
+    const emptyOutcome: TileSolvedOutcome = {
+      newlyDiscoveredStories: [],
+      pieceJustCompleted: false,
+      nextUnlockedPieceId: null,
+    };
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= piece.tiles.length) {
+      return emptyOutcome;
     }
 
+    const isFlawless = (options?.mistakes ?? 0) === 0;
     const record = this.ensurePieceReconciled(piece);
+
+    if (isReplay) {
+      // Allow players to earn the zero-mistake badge on replay without revoking earned badges or re-triggering ceremonies
+      const alreadySolved = record.completed || record.solvedTiles.includes(tileIndex);
+      const existingPerfect = record.perfectTiles ?? [];
+      if (isFlawless && alreadySolved && !existingPerfect.includes(tileIndex)) {
+        const nextPerfect = [...existingPerfect, tileIndex].sort((a, b) => a - b);
+        this.commitPiece(piece.id, { ...record, perfectTiles: nextPerfect }, 'immediate');
+      }
+      return emptyOutcome;
+    }
+
     if (record.completed || record.solvedTiles.includes(tileIndex)) {
-      return {
-        newlyDiscoveredStories: [],
-        pieceJustCompleted: false,
-        nextUnlockedPieceId: null,
-      };
+      return emptyOutcome;
     }
 
     const nextSolved = [...record.solvedTiles, tileIndex].sort((a, b) => a - b);
+    const existingPerfect = record.perfectTiles ?? [];
+    const nextPerfect =
+      isFlawless && !existingPerfect.includes(tileIndex)
+        ? [...existingPerfect, tileIndex].sort((a, b) => a - b)
+        : existingPerfect;
     const newlyDiscoveredStories = getNewlyDiscoveredStories(
       piece,
       nextSolved,
@@ -284,6 +305,7 @@ export class GameStore {
     const nextRecord: PieceSaveRecord = {
       checksum: piece.checksum,
       solvedTiles: nextSolved,
+      ...(nextPerfect.length > 0 ? { perfectTiles: nextPerfect } : {}),
       discoveredStories: nextDiscovered,
       completed: pieceJustCompleted,
       ...(pieceJustCompleted ? { completedAt: nowIso } : {}),
@@ -352,6 +374,7 @@ export class GameStore {
       nextPieces[entry.id] = {
         checksum: loaded?.checksum ?? entry.checksum,
         solvedTiles: Array.from({ length: tileCount }, (_, i) => i),
+        perfectTiles: Array.from({ length: tileCount }, (_, i) => i),
         discoveredStories: Array.from({ length: storyCount }, (_, i) => i),
         completed: true,
         completedAt: nowIso,

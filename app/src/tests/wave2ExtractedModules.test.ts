@@ -86,6 +86,12 @@ describe('POLE_CATALOG & RooftopThemeConfig (SC-06)', () => {
     expect(POLE_CATALOG['pole-iron'].mount).toBe('coping');
     expect(POLE_CATALOG['pole-windchime'].mount).toBe('coping');
     expect(POLE_CATALOG['pole-birdhouse-end'].mount).toBe('coping');
+
+    const robinPath = path.join(
+      publicArtRoot,
+      DEFAULT_ROOFTOP_THEME.homecomingRobinUrl.replace(/^\.\//, ''),
+    );
+    expect(fs.existsSync(robinPath)).toBe(true);
   });
 
   it('gives the panoramic Season 1 finale (#28) its own symmetric bay between two poles', () => {

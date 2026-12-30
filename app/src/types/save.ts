@@ -16,6 +16,7 @@ export interface UserSettings {
 export interface PieceSaveRecord {
   checksum: string;
   solvedTiles: number[];
+  perfectTiles?: number[];
   discoveredStories: number[];
   completed: boolean;
   completedAt?: string;

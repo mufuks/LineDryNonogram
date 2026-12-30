@@ -1,6 +1,6 @@
 import { extractDraftTileIndices } from '../engine/drafts';
 import { formatGridDims } from '../engine/nonogram';
-import { findManifestEntry, pickNextUnsolvedTile } from '../engine/progression';
+import { findManifestEntry, isPiecePerfect, pickNextUnsolvedTile } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
 import { renderTextileCanvas } from '../render/textileCanvas';
 import type { Language, PieceData } from '../types/portfolio';
@@ -368,7 +368,16 @@ export class PieceScreen implements ScreenView {
     const titleEl = this.root.querySelector('#piece-title');
     if (titleEl) titleEl.textContent = meta.title;
     const subEl = this.root.querySelector('#piece-sub');
-    if (subEl) subEl.textContent = t(lang, 'tilesCount', { solved: solvedSet.size, total: piece.tiles.length });
+    if (subEl) {
+      const baseSub = t(lang, 'tilesCount', {
+        solved: solvedSet.size,
+        total: piece.tiles.length,
+      });
+      const pieceIsPerfect = isPiecePerfect({ tileCount: piece.tiles.length }, rec);
+      subEl.innerHTML = pieceIsPerfect
+        ? `${escapeHtml(baseSub)} · <span class="piece-perfect-inline">✦ ${escapeHtml(t(lang, 'perfectBadge'))}</span>`
+        : escapeHtml(baseSub);
+    }
 
     const zoomBtn = this.root.querySelector<HTMLButtonElement>('#btn-piece-zoom');
     if (zoomBtn) {
@@ -401,11 +410,12 @@ export class PieceScreen implements ScreenView {
           const linkedStory = piece.storyDetails.find(
             (sd, idx) => discoveredSet.has(idx) && sd.tiles.includes(tile.index),
           );
+          const isTilePerfect = Boolean(rec?.perfectTiles?.includes(tile.index));
           popoverSlot.innerHTML = `
             <div class="tile-popover">
               <div class="tile-popover-text">
-                <p class="tile-popover-title">${escapeHtml(t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 }))}</p>
-                <p class="tile-popover-desc">${escapeHtml(linkedStory ? linkedStory.label[lang] : t(lang, 'tilePopoverNoStory'))}</p>
+                <p class="tile-popover-title">${escapeHtml(t(lang, 'tileCoord', { col: tile.tx + 1, row: tile.ty + 1 }))}${isTilePerfect ? ` <span class="piece-perfect-inline">✦</span>` : ''}</p>
+                <p class="tile-popover-desc">${escapeHtml(linkedStory ? linkedStory.label[lang] : isTilePerfect ? t(lang, 'perfectTileNote') : t(lang, 'tilePopoverNoStory'))}</p>
               </div>
               <button class="secondary-btn" id="btn-popover-replay">${escapeHtml(t(lang, 'btnReplayTile'))}</button>
             </div>

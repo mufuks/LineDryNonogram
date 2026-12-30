@@ -12,6 +12,16 @@ export interface SeasonSummary {
   isSeasonComplete: boolean;
 }
 
+export interface RooftopJournalStats extends SeasonSummary {
+  solvedSecrets: number;
+  totalSecrets: number;
+  discoveredStories: number;
+  totalStories: number;
+  perfectTiles: number;
+  perfectPieces: number;
+  perfectSecrets: number;
+}
+
 export function getOrderedPieces(manifest: ManifestData): ManifestPieceEntry[] {
   return [...manifest.pieces].sort((a, b) => a.orderIndex - b.orderIndex);
 }
@@ -174,5 +184,58 @@ export function computeSeasonSummary(manifest: ManifestData, save: SaveStateV1):
     solvedTiles,
     totalTiles: manifest.totalTiles,
     isSeasonComplete: completedPieces >= manifest.totalPieces && manifest.totalPieces > 0,
+  };
+}
+
+export function isPiecePerfect(
+  entry: Pick<ManifestPieceEntry, 'tileCount'>,
+  record?: PieceSaveRecord,
+): boolean {
+  if (!record?.completed || entry.tileCount <= 0) return false;
+  return (record.perfectTiles?.length ?? 0) >= entry.tileCount;
+}
+
+export function computeRooftopJournalStats(
+  manifest: ManifestData,
+  save: SaveStateV1,
+  storyCountsByPieceId?: ReadonlyMap<string, number>,
+): RooftopJournalStats {
+  const season = computeSeasonSummary(manifest, save);
+  const secrets = computeSecretSummary(manifest, save);
+
+  let discoveredStories = 0;
+  let totalStories = 0;
+  let perfectTiles = 0;
+  let perfectPieces = 0;
+  let perfectSecrets = 0;
+
+  for (const entry of manifest.pieces) {
+    const rec = save.pieces[entry.id];
+    const storyTotal = storyCountsByPieceId?.get(entry.id) ?? 0;
+    totalStories += storyTotal;
+    if (!rec) continue;
+
+    const rawFound = rec.discoveredStories.length;
+    discoveredStories += storyTotal > 0 ? Math.min(rawFound, storyTotal) : rawFound;
+    perfectTiles += Math.min(rec.perfectTiles?.length ?? 0, entry.tileCount);
+    if (isPiecePerfect(entry, rec)) {
+      perfectPieces += 1;
+    }
+  }
+
+  for (const secret of manifest.secrets ?? []) {
+    if (isPiecePerfect(secret, save.pieces[secret.id])) {
+      perfectSecrets += 1;
+    }
+  }
+
+  return {
+    ...season,
+    ...secrets,
+    discoveredStories,
+    totalStories,
+    perfectTiles,
+    perfectPieces,
+    perfectSecrets,
   };
 }

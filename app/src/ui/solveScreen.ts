@@ -633,7 +633,9 @@ export class SolveScreen implements ScreenView {
 
     const piece = this.piece;
     const tile = this.tile;
-    const outcome = this.ctx.store.markTileSolved(piece, tile.index, this.isReplay);
+    const outcome = this.ctx.store.markTileSolved(piece, tile.index, this.isReplay, {
+      mistakes: this.mistakes,
+    });
 
     this.ctx.audio.playRinseWave();
     this.ctx.haptics.success();

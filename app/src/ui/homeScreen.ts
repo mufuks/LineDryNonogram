@@ -6,6 +6,7 @@ import {
   getOrderedPieces,
   getPieceAccessState,
   getSecretAccessState,
+  isPiecePerfect,
 } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
 import { RooftopScene, type SecretHitRect } from '../render/rooftopScene';
@@ -38,6 +39,7 @@ export class HomeScreen implements ScreenView {
 
   // Cached focus-card DOM refs for zero-teardown in-place swipe updates
   private cardTitleEl: HTMLElement | null = null;
+  private cardPerfectEl: HTMLElement | null = null;
   private cardOrderEl: HTMLElement | null = null;
   private cardSubEl: HTMLElement | null = null;
   private cardProgressTrackEl: HTMLElement | null = null;
@@ -67,7 +69,7 @@ export class HomeScreen implements ScreenView {
           <h1 class="brand-wordmark" id="home-brand"></h1>
         </div>
         <div class="topbar-right">
-          <span class="progress-pill" id="home-progress-pill"></span>
+          <button type="button" class="progress-pill progress-pill-btn" id="home-progress-pill"></button>
           <button class="icon-btn bordered" id="btn-home-settings" aria-label="Settings">
             <img class="ui-icon" src="./art/icons/icon-settings.png" alt="" aria-hidden="true" />
           </button>
@@ -77,7 +79,7 @@ export class HomeScreen implements ScreenView {
       <div class="home-stage-wrap">
         <canvas class="rooftop-canvas" id="rooftop-canvas"></canvas>
         <div class="home-secret-hits" id="home-secret-hits"></div>
-        <div class="secret-counter-pill" id="home-secrets-pill" role="status"></div>
+        <button type="button" class="secret-counter-pill" id="home-secrets-pill"></button>
         <div id="season-banner-slot"></div>
         <div class="home-nav-bar">
           <button type="button" class="rooftop-nav-btn prev" id="btn-rooftop-prev" aria-label="Previous">
@@ -94,7 +96,10 @@ export class HomeScreen implements ScreenView {
         <img class="home-card-pin" src="./art/props/clothespin.png" alt="" aria-hidden="true" />
         <div class="home-card-head">
           <h2 class="home-card-title" id="home-card-title"></h2>
-          <span class="home-order" id="home-card-order"></span>
+          <div class="home-card-meta-right">
+            <span class="perfect-stitch-badge" id="home-card-perfect" hidden></span>
+            <span class="home-order" id="home-card-order"></span>
+          </div>
         </div>
         <p class="home-card-subtitle" id="home-card-subtitle"></p>
         <div class="progress-track" id="home-card-progress-track">
@@ -110,6 +115,7 @@ export class HomeScreen implements ScreenView {
     this.root = screen;
 
     this.cardTitleEl = screen.querySelector('#home-card-title');
+    this.cardPerfectEl = screen.querySelector('#home-card-perfect');
     this.cardOrderEl = screen.querySelector('#home-card-order');
     this.cardSubEl = screen.querySelector('#home-card-subtitle');
     this.cardProgressTrackEl = screen.querySelector('#home-card-progress-track');
@@ -129,6 +135,18 @@ export class HomeScreen implements ScreenView {
     this.cardCtaBtn?.addEventListener('click', () => {
       this.ctx.audio.unlock();
       this.openFocusedPiece(this.focusedPieceId);
+    });
+
+    screen.querySelector('#home-progress-pill')?.addEventListener('click', () => {
+      this.ctx.audio.unlock();
+      this.ctx.haptics.tapLight();
+      this.ctx.modals.openRooftopJournal();
+    });
+
+    screen.querySelector('#home-secrets-pill')?.addEventListener('click', () => {
+      this.ctx.audio.unlock();
+      this.ctx.haptics.tapLight();
+      this.ctx.modals.openRooftopJournal();
     });
 
     screen.querySelector('#btn-home-settings')?.addEventListener('click', () => {
@@ -474,6 +492,7 @@ export class HomeScreen implements ScreenView {
         tiles: summary.solvedTiles,
         totalTiles: summary.totalTiles,
       });
+      pillEl.setAttribute('aria-label', t(lang, 'journalOpenAria'));
     }
 
     const secretPillEl = this.root.querySelector<HTMLElement>('#home-secrets-pill');
@@ -601,6 +620,13 @@ export class HomeScreen implements ScreenView {
           : 'primary-btn';
 
     if (this.cardTitleEl) this.cardTitleEl.textContent = meta.title;
+    if (this.cardPerfectEl) {
+      const showPerfect = isPiecePerfect(entry, rec);
+      this.cardPerfectEl.hidden = !showPerfect;
+      if (showPerfect) {
+        this.cardPerfectEl.textContent = `✦ ${t(lang, 'perfectBadge')}`;
+      }
+    }
     if (this.cardOrderEl) {
       this.cardOrderEl.textContent = `#${entry.orderIndex} / ${this.ctx.manifest.totalPieces}`;
     }

@@ -1,4 +1,5 @@
 import { MAX_TILE_MISTAKES } from '../engine/nonogram';
+import { computeRooftopJournalStats, isPiecePerfect } from '../engine/progression';
 import { resolveLanguage, t, type StringKey } from '../i18n/strings';
 import { isDebugBuildEnabled } from '../platform/debugMode';
 import type { RewardedAdOutcome } from '../platform/rewardedAds';
@@ -34,6 +35,7 @@ export interface SecretUnlockOptions {
 export interface OverlayController {
   openSettings(): void;
   openHowToPlay(): void;
+  openRooftopJournal(): void;
   openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
   openPieceHang(piece: PieceData, onHang: () => void): void;
   openOutOfLives(options: OutOfLivesOptions): void;
@@ -219,6 +221,7 @@ export function createOverlayController(ctx: AppContext, stack: OverlayStack): O
   return {
     openSettings: () => openSettingsSheet(ctx, stack),
     openHowToPlay: () => openHowToPlayModal(ctx, stack),
+    openRooftopJournal: () => openRooftopJournalModal(ctx, stack),
     openStoryDiscovery: (piece, indices, onContinue) =>
       openStoryDiscoverySheet(ctx, stack, piece, indices, onContinue),
     openPieceHang: (piece, onHang) => openPieceHangModal(ctx, stack, piece, onHang),
@@ -570,6 +573,101 @@ export function openHowToPlayModal(ctx: AppContext, stack: OverlayStack): void {
     close();
   });
   ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openRooftopJournalModal(ctx: AppContext, stack: OverlayStack): void {
+  const overlay = mountOverlay(stack, { centered: true });
+  if (!overlay) return;
+  const { backdrop, close, isClosed } = overlay;
+  const save = ctx.store.getState();
+  const lang = resolveLanguage(save.settings.language);
+
+  const buildStoryCounts = (): Map<string, number> => {
+    const counts = new Map<string, number>();
+    for (const p of ctx.manifest.pieces) {
+      const cached = ctx.loader.getCachedPiece(p.id);
+      if (cached) counts.set(p.id, cached.storyDetails.length);
+    }
+    return counts;
+  };
+
+  const renderBody = (storyCounts: ReadonlyMap<string, number>) => {
+    const stats = computeRooftopJournalStats(ctx.manifest, save, storyCounts);
+    const allStoriesKnown = storyCounts.size >= ctx.manifest.pieces.length;
+    const storiesValue = allStoriesKnown
+      ? `${stats.discoveredStories} / ${stats.totalStories}`
+      : `${stats.discoveredStories}`;
+    const perfectSub =
+      stats.perfectSecrets > 0
+        ? t(lang, 'journalPerfectSubWithSecrets', {
+            tiles: stats.perfectTiles,
+            secrets: stats.perfectSecrets,
+          })
+        : t(lang, 'journalPerfectSub', { tiles: stats.perfectTiles });
+    const robinNote = stats.isSeasonComplete
+      ? t(lang, 'journalRobinHomeNote')
+      : t(lang, 'journalRobinWaitingNote');
+
+    backdrop.innerHTML = `
+      <div class="ceremony-card journal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'journalTitle'))}">
+        ${ghibliCrestSvg()}
+        <p class="ceremony-kicker">${escapeHtml(t(lang, 'journalKicker', { season: ctx.manifest.season }))}</p>
+        <h2 class="ceremony-title">${escapeHtml(t(lang, 'journalTitle'))}</h2>
+
+        <div class="journal-grid">
+          <div class="journal-stat">
+            <span class="journal-stat-value">${stats.completedPieces} / ${stats.totalPieces}</span>
+            <span class="journal-stat-label">${escapeHtml(t(lang, 'journalPiecesLabel'))}</span>
+          </div>
+          <div class="journal-stat">
+            <span class="journal-stat-value">${stats.solvedTiles} / ${stats.totalTiles}</span>
+            <span class="journal-stat-label">${escapeHtml(t(lang, 'journalTilesLabel'))}</span>
+          </div>
+          <div class="journal-stat">
+            <span class="journal-stat-value">✦ ${stats.solvedSecrets} / ${stats.totalSecrets}</span>
+            <span class="journal-stat-label">${escapeHtml(t(lang, 'journalSecretsLabel'))}</span>
+          </div>
+          <div class="journal-stat perfect">
+            <span class="journal-stat-value">✦ ${stats.perfectPieces} / ${stats.totalPieces}</span>
+            <span class="journal-stat-label">${escapeHtml(t(lang, 'journalPerfectLabel'))}</span>
+            <span class="journal-stat-sub">${escapeHtml(perfectSub)}</span>
+          </div>
+        </div>
+
+        <div class="journal-stories-row">
+          <span class="journal-stories-label">${escapeHtml(t(lang, 'journalStoriesLabel'))}</span>
+          <span class="journal-stories-value" id="journal-stories-value">${escapeHtml(storiesValue)}</span>
+        </div>
+
+        <p class="journal-robin-note ${stats.isSeasonComplete ? 'home' : ''}">${escapeHtml(robinNote)}</p>
+
+        <button class="primary-btn sage" id="btn-journal-close">${escapeHtml(t(lang, 'btnClose'))}</button>
+      </div>
+    `;
+
+    backdrop.querySelector('#btn-journal-close')?.addEventListener('click', () => {
+      ctx.haptics.tapLight();
+      close();
+    });
+  };
+
+  const initialCounts = buildStoryCounts();
+  renderBody(initialCounts);
+  ctx.overlayRoot.appendChild(backdrop);
+
+  if (initialCounts.size < ctx.manifest.pieces.length) {
+    void Promise.allSettled(ctx.manifest.pieces.map((p) => ctx.loader.loadPiece(p.id))).then(
+      () => {
+        if (isClosed()) return;
+        const fullCounts = buildStoryCounts();
+        const stats = computeRooftopJournalStats(ctx.manifest, save, fullCounts);
+        const storiesEl = backdrop.querySelector<HTMLElement>('#journal-stories-value');
+        if (storiesEl && fullCounts.size >= ctx.manifest.pieces.length) {
+          storiesEl.textContent = `${stats.discoveredStories} / ${stats.totalStories}`;
+        }
+      },
+    );
+  }
 }
 
 export function openStoryDiscoverySheet(
@@ -953,6 +1051,10 @@ export function openSecretInspectModal(
   if (!overlay) return;
   const { backdrop, close } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const isPerfect = isPiecePerfect(
+    { tileCount: piece.tiles.length },
+    ctx.store.getState().pieces[piece.id],
+  );
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(piece.title[lang])}">
@@ -960,6 +1062,7 @@ export function openSecretInspectModal(
       <p class="ceremony-kicker">${escapeHtml(t(lang, 'secretCompleteKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(piece.title[lang])}</h2>
       <p class="ceremony-subtitle">${escapeHtml(piece.subtitle[lang])}</p>
+      ${isPerfect ? `<span class="perfect-stitch-badge">✦ ${escapeHtml(t(lang, 'perfectBadge'))}</span>` : ''}
       <div class="secret-reveal-stage">
         <img class="secret-reveal-ghibli" src="./art/secrets/${escapeHtml(piece.id)}.png" alt="" aria-hidden="true" />
         <canvas id="secret-inspect-canvas" class="pixel-canvas secret-reveal-pixel"></canvas>

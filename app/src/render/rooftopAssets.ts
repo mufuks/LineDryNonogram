@@ -128,6 +128,7 @@ export interface RooftopThemeConfig {
   readonly panoramaUrl: string;
   readonly clothespinUrl: string;
   readonly lockedBundleUrl: string;
+  readonly homecomingRobinUrl: string;
   readonly secretArtDir: string;
   readonly endPoleStyle: PoleStyle;
   readonly rightEndPoleStyle?: PoleStyle;
@@ -143,6 +144,7 @@ export const DEFAULT_ROOFTOP_THEME: RooftopThemeConfig = {
   panoramaUrl: './art/backgrounds/rooftop-panorama.webp',
   clothespinUrl: './art/props/clothespin.png',
   lockedBundleUrl: './art/props/locked-bundle.png',
+  homecomingRobinUrl: './art/props/robin-homecoming.png',
   secretArtDir: './art/secrets',
   endPoleStyle: 'antenna-bird',
   rightEndPoleStyle: 'pole-birdhouse-end',
@@ -268,6 +270,7 @@ export class RooftopAssetStore {
   panorama: HTMLImageElement | null = null;
   clothespin: HTMLImageElement | null = null;
   lockedBundle: HTMLImageElement | null = null;
+  homecomingRobin: HTMLImageElement | null = null;
   private readonly poleSprites = new Map<PoleStyle, HTMLImageElement>();
   private readonly secretSprites = new Map<string, HTMLImageElement>();
   private readonly secretSilhouettes = new Map<string, HTMLCanvasElement>();
@@ -278,6 +281,7 @@ export class RooftopAssetStore {
   private readonly unsolvedClothCache = new Map<string, HTMLCanvasElement>();
   private cloudPuffSprite: HTMLCanvasElement | null = null;
   private moteHaloSprite: HTMLCanvasElement | null = null;
+  private lampGlowSprite: HTMLCanvasElement | null = null;
 
   constructor(
     theme: RooftopThemeConfig,
@@ -312,6 +316,9 @@ export class RooftopAssetStore {
     });
     this.loadImage(this.theme.lockedBundleUrl, (img) => {
       this.lockedBundle = img;
+    });
+    this.loadImage(this.theme.homecomingRobinUrl, (img) => {
+      this.homecomingRobin = img;
     });
 
     for (const [style, entry] of Object.entries(POLE_CATALOG) as Array<
@@ -513,11 +520,35 @@ export class RooftopAssetStore {
     return this.moteHaloSprite;
   }
 
+  /** Pre-baked radial warm Edison bulb glow (eliminates per-frame CanvasGradient allocations). */
+  getLampGlowSprite(): HTMLCanvasElement {
+    if (!this.lampGlowSprite) {
+      const size = 96;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const g = c.getContext('2d');
+      if (g) {
+        const half = size / 2;
+        const grad = g.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, 'rgba(255, 248, 212, 0.95)');
+        grad.addColorStop(0.28, 'rgba(255, 216, 128, 0.62)');
+        grad.addColorStop(0.62, 'rgba(246, 182, 86, 0.22)');
+        grad.addColorStop(1, 'rgba(246, 182, 86, 0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+      }
+      this.lampGlowSprite = c;
+    }
+    return this.lampGlowSprite;
+  }
+
   destroy(): void {
     this.destroyed = true;
     this.panorama = null;
     this.clothespin = null;
     this.lockedBundle = null;
+    this.homecomingRobin = null;
     this.poleSprites.clear();
     this.secretSprites.clear();
     this.secretSilhouettes.clear();
@@ -528,5 +559,6 @@ export class RooftopAssetStore {
     this.unsolvedClothCache.clear();
     this.cloudPuffSprite = null;
     this.moteHaloSprite = null;
+    this.lampGlowSprite = null;
   }
 }

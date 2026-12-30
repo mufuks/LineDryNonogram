@@ -131,7 +131,24 @@
   font-weight: 800;
   color: var(--ink);
   z-index: 6;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 90ms ease, background 120ms ease;
+}
+
+.secret-counter-pill:active {
+  transform: scale(0.95);
+  background: rgba(246, 234, 210, 0.96);
+}
+
+.progress-pill-btn {
+  cursor: pointer;
+  transition: transform 90ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.progress-pill-btn:active {
+  transform: scale(0.96);
+  border-color: var(--ochre-burnished);
 }
 
 .season-banner {
@@ -308,6 +325,34 @@
   justify-content: space-between;
   gap: 8px;
   padding-right: 22px;
+}
+
+.home-card-meta-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.perfect-stitch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fae8be 0%, #ecc982 100%);
+  border: 1px solid #b58435;
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.75);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #5b3b12;
+  white-space: nowrap;
+}
+
+.piece-perfect-inline {
+  color: #9e6b1d;
+  font-weight: 800;
 }
 
 .home-order {

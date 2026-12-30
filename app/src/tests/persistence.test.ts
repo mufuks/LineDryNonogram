@@ -564,12 +564,25 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
       const rec = reloaded.pieces[p.id];
       expect(rec?.completed).toBe(true);
       expect(rec?.solvedTiles).toHaveLength(p.tileCount);
+      expect(rec?.perfectTiles).toHaveLength(p.tileCount);
     }
     for (const s of manifest.secrets ?? []) {
       const rec = reloaded.pieces[s.id];
       expect(rec?.completed).toBe(true);
       expect(rec?.solvedTiles).toHaveLength(s.tileCount);
+      expect(rec?.perfectTiles).toHaveLength(s.tileCount);
       expect(reloaded.unlockedSecrets).toContain(s.id);
     }
+
+    // Sanitization strips unsolved & out-of-bounds indices from perfectTiles while keeping solved ones
+    const sanitized = reconcilePieceRecord(runner01, {
+      checksum: runner01.checksum,
+      solvedTiles: [0, 2],
+      perfectTiles: [0, 2, 5, 999, -1],
+      discoveredStories: [],
+      completed: false,
+      drafts: {},
+    });
+    expect(sanitized.perfectTiles).toEqual([0, 2]);
   });
 });

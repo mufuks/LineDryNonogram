@@ -128,9 +128,11 @@ export function reconcilePieceRecord(
   if (existing.completed) {
     const allTileIndices = Array.from({ length: tileCount }, (_, i) => i);
     const allStoryIndices = Array.from({ length: storyCount }, (_, i) => i);
+    const perfectTiles = sanitizeUniqueIndices(existing.perfectTiles, tileCount);
     return {
       checksum: piece.checksum,
       solvedTiles: allTileIndices,
+      ...(perfectTiles.length > 0 ? { perfectTiles } : {}),
       discoveredStories: checksumMatches
         ? sanitizeUniqueIndices(existing.discoveredStories, storyCount)
         : allStoryIndices,
@@ -142,6 +144,9 @@ export function reconcilePieceRecord(
 
   const solvedTiles = sanitizeUniqueIndices(existing.solvedTiles, tileCount);
   const solvedSet = new Set(solvedTiles);
+  const perfectTiles = sanitizeUniqueIndices(existing.perfectTiles, tileCount).filter((idx) =>
+    solvedSet.has(idx),
+  );
   const isNowComplete = tileCount > 0 && solvedTiles.length >= tileCount;
   const discoveredStories = isNowComplete
     ? Array.from({ length: storyCount }, (_, i) => i)
@@ -168,6 +173,7 @@ export function reconcilePieceRecord(
   return {
     checksum: piece.checksum,
     solvedTiles,
+    ...(perfectTiles.length > 0 ? { perfectTiles } : {}),
     discoveredStories,
     completed: isNowComplete,
     ...(isNowComplete && existing.completedAt ? { completedAt: existing.completedAt } : {}),
@@ -207,6 +213,9 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
   const solvedTiles = sanitizeUniqueIndices(obj.solvedTiles, Number.MAX_SAFE_INTEGER);
   const discoveredStories = sanitizeUniqueIndices(obj.discoveredStories, Number.MAX_SAFE_INTEGER);
   const solvedSet = new Set(solvedTiles);
+  const perfectTiles = sanitizeUniqueIndices(obj.perfectTiles, Number.MAX_SAFE_INTEGER).filter(
+    (idx) => obj.completed === true || solvedSet.has(idx),
+  );
   const drafts = sanitizeDrafts(obj.drafts, Number.MAX_SAFE_INTEGER, solvedSet);
   const tileMistakes = sanitizeTileCounts(
     obj.tileMistakes,
@@ -224,6 +233,7 @@ function sanitizeRawPieceRecord(raw: unknown): PieceSaveRecord | null {
   return {
     checksum: obj.checksum,
     solvedTiles,
+    ...(perfectTiles.length > 0 ? { perfectTiles } : {}),
     discoveredStories,
     completed: obj.completed === true,
     ...(typeof obj.completedAt === 'string' ? { completedAt: obj.completedAt } : {}),

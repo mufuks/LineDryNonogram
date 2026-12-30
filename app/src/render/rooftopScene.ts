@@ -1,4 +1,5 @@
 import {
+  computeSeasonSummary,
   computeUnlockedPieceIds,
   getPieceAccessState,
   getSecretAccessState,
@@ -42,6 +43,12 @@ const SUNLIT_MOTES = [
   { fx: 0.81, fy: 0.62, r: 1.25, vx: 3.9, phase: 1.1 },
 ] as const;
 
+const DISTANT_SWALLOWS = [
+  { baseX: 0.14, yRatio: 0.115, scale: 1.0, speed: 12.2, phase: 0.3, alpha: 0.42 },
+  { baseX: 0.21, yRatio: 0.15, scale: 0.78, speed: 11.1, phase: 1.9, alpha: 0.33 },
+  { baseX: 0.72, yRatio: 0.088, scale: 0.88, speed: 13.8, phase: 3.7, alpha: 0.36 },
+] as const;
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
@@ -76,6 +83,7 @@ export class RooftopScene {
 
   private save: SaveStateV1 | null = null;
   private unlockedIds: ReadonlySet<string> = new Set();
+  private isSeasonComplete = false;
   private getLoadedPiece: (id: string) => PieceData | undefined = () => undefined;
   private focusedPieceId: string;
   private preferPixelArt = false;
@@ -341,6 +349,7 @@ export class RooftopScene {
   ): void {
     this.save = save;
     this.unlockedIds = computeUnlockedPieceIds(this.manifest, save);
+    this.isSeasonComplete = computeSeasonSummary(this.manifest, save).isSeasonComplete;
     this.getLoadedPiece = getLoadedPiece;
     this.focusedPieceId = focusedPieceId;
     this.requestDraw();
@@ -481,6 +490,7 @@ export class RooftopScene {
 
     this.drawBackdrop(ctx, w, h, progressU);
     this.drawWatercolorClouds(ctx, w, h, progressU, tSec);
+    this.drawDistantSwallows(ctx, w, h, progressU, tSec);
 
     const parapetTopY = Math.round(h * 0.888);
     const wallClampY = Math.round(h * 0.936);
@@ -491,7 +501,7 @@ export class RooftopScene {
       const postX = centerScreenX + this.poleSlots[pIdx]! * SLOT_SPACING - scrollX;
       if (postX < -130 || postX > w + 130) continue;
       const placement = resolvePolePlacement(pIdx, this.poleSlots.length, this.theme);
-      this.drawRooftopPole(ctx, postX, lineBaseY, parapetTopY, wallClampY, h, placement);
+      this.drawRooftopPole(ctx, postX, lineBaseY, parapetTopY, wallClampY, h, placement, tSec);
     }
 
     this.drawClotheslineWire(ctx, w, centerScreenX, lineBaseY, scrollX, tSec);
@@ -864,6 +874,41 @@ export class RooftopScene {
     ctx.restore();
   }
 
+  private drawDistantSwallows(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    progressU: number,
+    tSec: number,
+  ): void {
+    if (this.reducedMotion) return;
+    const span = w + 120;
+    const parallax = progressU * 34;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const b of DISTANT_SWALLOWS) {
+      const rawX = b.baseX * span + tSec * b.speed - parallax;
+      const bx = (((rawX % span) + span) % span) - 60;
+      const by = h * b.yRatio + Math.sin(tSec * 0.68 + b.phase) * 5.2;
+
+      const cycle = (tSec * 0.36 + b.phase) % 1;
+      const flap = cycle < 0.56 ? Math.sin(cycle * Math.PI * 6) : -0.2;
+      const spanW = 7.4 * b.scale;
+      const liftY = flap * 3.4 * b.scale;
+
+      ctx.strokeStyle = `rgba(76, 57, 46, ${b.alpha.toFixed(2)})`;
+      ctx.lineWidth = Math.max(1.05, 1.35 * b.scale);
+      ctx.beginPath();
+      ctx.moveTo(bx - spanW, by - liftY);
+      ctx.quadraticCurveTo(bx - spanW * 0.45, by - liftY * 0.55 - 1.6 * b.scale, bx, by + 0.5 * b.scale);
+      ctx.quadraticCurveTo(bx + spanW * 0.45, by - liftY * 0.55 - 1.6 * b.scale, bx + spanW, by - liftY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   private drawSunlitMotes(
     ctx: CanvasRenderingContext2D,
     w: number,
@@ -1018,6 +1063,7 @@ export class RooftopScene {
     wallClampY: number,
     canvasH: number,
     config: PolePlacement,
+    tSec: number,
   ): void {
     const visual = this.assets.getPoleVisual(config.style);
 
@@ -1068,7 +1114,230 @@ export class RooftopScene {
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
+
+      if (config.style === 'pole-windchime' && !this.reducedMotion) {
+        // Animate the hanging wind chime around its exact upper-left brass hook pivot
+        const chimeSrcW = Math.round(sprite.naturalWidth * (38 / 105));
+        const chimeSrcY = Math.round(sprite.naturalHeight * (43 / 560));
+        const chimeSrcH = Math.round(sprite.naturalHeight * (129 / 560));
+        const chimeDrawW = Math.round(mastWidth * (38 / 105));
+        const chimeDrawY = drawY + Math.round(mastHeight * (43 / 560));
+        const chimeDrawH = Math.round(mastHeight * (129 / 560));
+
+        // 1. Draw pole body & pulley excluding the hanging chime rect
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(localDrawX - 2, drawY - 2, mastWidth + 4, mastHeight + 4);
+        ctx.rect(localDrawX, chimeDrawY, chimeDrawW, chimeDrawH);
+        ctx.clip('evenodd');
+        ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
+        ctx.restore();
+
+        // 2. Draw hanging chime rotated gently in the rooftop breeze
+        const pivotX = localDrawX + mastWidth * (16.5 / 105);
+        const pivotY = drawY + mastHeight * (44 / 560);
+        const gust = 0.55 + 0.45 * Math.sin(tSec * 0.62 - 0.9);
+        const swayAngle = gust * (Math.sin(tSec * 1.55) * 0.068 + Math.sin(tSec * 2.9) * 0.02);
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(swayAngle);
+        ctx.drawImage(
+          sprite,
+          0,
+          chimeSrcY,
+          chimeSrcW,
+          chimeSrcH,
+          localDrawX - pivotX,
+          chimeDrawY - pivotY,
+          chimeDrawW,
+          chimeDrawH,
+        );
+        ctx.restore();
+      } else if (config.style === 'pole-weathervane' && !this.reducedMotion) {
+        // Split cleanly on the 5px vertical spindle at y=58/560 so compass crossbars stay fixed
+        // while the verdigris rooster + arrow gently yaw and tremble in the rooftop breeze.
+        const splitRatio = 58 / 560;
+        const vaneSrcH = Math.round(sprite.naturalHeight * splitRatio);
+        const vaneDrawH = Math.round(mastHeight * splitRatio);
+        const lowerSrcH = sprite.naturalHeight - vaneSrcH;
+        const lowerDrawH = mastHeight - vaneDrawH;
+
+        ctx.drawImage(
+          sprite,
+          0,
+          vaneSrcH,
+          sprite.naturalWidth,
+          lowerSrcH,
+          localDrawX,
+          drawY + vaneDrawH,
+          mastWidth,
+          lowerDrawH,
+        );
+
+        const pivotX = localDrawX + mastWidth * (40 / 79);
+        const pivotY = drawY + vaneDrawH;
+        const gust = 0.52 + 0.48 * Math.sin(tSec * 0.62 - 2.1);
+
+        // Combined 1A + 2B: realistic 3D yaw + metallic gust tremble + occasional smooth left/right direction swings
+        const cycle = (tSec % 11.6) / 11.6;
+        let baseYaw: number;
+        if (cycle < 0.44) {
+          baseYaw = 0; // Facing right
+        } else if (cycle < 0.54) {
+          const u = (cycle - 0.44) / 0.1;
+          baseYaw = Math.PI * (0.5 - 0.5 * Math.cos(u * Math.PI)); // Smooth turn right -> left
+        } else if (cycle < 0.9) {
+          baseYaw = Math.PI; // Facing left
+        } else {
+          const u = (cycle - 0.9) / 0.1;
+          baseYaw = Math.PI * (1 + 0.5 - 0.5 * Math.cos(u * Math.PI)); // Smooth turn left -> right
+        }
+        const yawFlutter = (0.28 + 0.26 * Math.sin(tSec * 0.92)) * gust;
+        const rawScaleX = Math.cos(baseYaw + yawFlutter);
+        const vaneScaleX =
+          Math.abs(rawScaleX) < 0.06 ? (rawScaleX < 0 ? -0.06 : 0.06) : rawScaleX;
+        const tremble = gust * (Math.sin(tSec * 7.8) * 0.026 + Math.sin(tSec * 12.6) * 0.013);
+
+        // Keep vertical spindle visually solid even at the exact 90° profile crossing
+        ctx.strokeStyle = '#6f6c68';
+        ctx.lineWidth = Math.max(1.4, mastWidth * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(pivotX, drawY + vaneDrawH * 0.65);
+        ctx.lineTo(pivotX, pivotY + 1);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(tremble);
+        ctx.scale(vaneScaleX, 1);
+        ctx.drawImage(
+          sprite,
+          0,
+          0,
+          sprite.naturalWidth,
+          vaneSrcH,
+          localDrawX - pivotX,
+          drawY - pivotY,
+          mastWidth,
+          vaneDrawH,
+        );
+        ctx.restore();
+      } else if (
+        config.style === 'antenna-bird' &&
+        !this.reducedMotion &&
+        this.assets.getExactPoleSprite('antenna-plain') &&
+        this.assets.homecomingRobin &&
+        this.assets.homecomingRobin.naturalWidth > 0
+      ) {
+        // Draw bird-free antenna base, then animate the perched morning robin with hops & left/right turns
+        const plainAntenna = this.assets.getExactPoleSprite('antenna-plain')!;
+        const robin = this.assets.homecomingRobin;
+        ctx.drawImage(plainAntenna, localDrawX, drawY, mastWidth, mastHeight);
+
+        const robinW = mastWidth * (robin.naturalWidth / sprite.naturalWidth);
+        const robinH = mastHeight * (robin.naturalHeight / sprite.naturalHeight);
+        const footX = localDrawX + mastWidth * (150 / 241);
+        const footY = drawY + mastHeight * (40 / 560);
+
+        // 9.4s organic morning bird cycle: look left -> hop & turn right -> joyful hop -> hop & turn left -> chirp bob
+        const cyc = tSec % 9.4;
+        let facing = 1; // +1 = original left-facing, -1 = turned right toward the clothesline
+        let hopY = 0;
+        let tilt = 0;
+
+        if (cyc >= 1.2 && cyc < 1.56) {
+          const u = (cyc - 1.2) / 0.36;
+          hopY = -Math.sin(u * Math.PI) * 4.2;
+          tilt = Math.sin(u * Math.PI) * 0.09;
+          facing = u < 0.5 ? 1 : -1;
+        } else if (cyc >= 1.56 && cyc < 5.4) {
+          facing = -1;
+          if (cyc >= 3.25 && cyc < 3.55) {
+            const u = (cyc - 3.25) / 0.3;
+            hopY = -Math.sin(u * Math.PI) * 2.8;
+            tilt = -Math.sin(u * Math.PI) * 0.07;
+          }
+        } else if (cyc >= 5.4 && cyc < 5.76) {
+          const u = (cyc - 5.4) / 0.36;
+          hopY = -Math.sin(u * Math.PI) * 4.2;
+          tilt = -Math.sin(u * Math.PI) * 0.09;
+          facing = u < 0.5 ? -1 : 1;
+        } else if (cyc >= 7.5 && cyc < 7.78) {
+          const u = (cyc - 7.5) / 0.28;
+          hopY = -Math.sin(u * Math.PI) * 2.2;
+          tilt = Math.sin(u * Math.PI) * 0.06;
+        }
+        const breatheY = Math.sin(tSec * 2.6) * 0.4;
+
+        ctx.save();
+        ctx.translate(footX, footY + hopY + breatheY);
+        ctx.rotate(tilt);
+        ctx.scale(facing, 1);
+        ctx.drawImage(robin, -robinW * (19 / 46), -robinH * (40 / 41), robinW, robinH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(sprite, localDrawX, drawY, mastWidth, mastHeight);
+      }
+
+      if (config.style === 'pole-lamp-post') {
+        // Warm vintage Edison bulb glow breathing gently beneath the green enamel shade
+        const glowSprite = this.assets.getLampGlowSprite();
+        const bulbX = localDrawX + mastWidth * 0.288;
+        const bulbY = drawY + mastHeight * 0.108;
+        let intensity = 0.56;
+        if (!this.reducedMotion) {
+          const breath = 0.5 + 0.5 * Math.sin(tSec * 1.42);
+          const shimmer = 0.045 * Math.sin(tSec * 6.3) + 0.025 * Math.sin(tSec * 11.1);
+          intensity = Math.max(0.22, Math.min(0.98, 0.30 + breath * 0.60 + shimmer));
+        }
+        const outerRad = mastWidth * (0.46 + intensity * 0.24);
+        const innerRad = mastWidth * (0.18 + intensity * 0.08);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = intensity * 0.62;
+        ctx.drawImage(
+          glowSprite,
+          bulbX - outerRad,
+          bulbY + mastHeight * 0.01 - outerRad,
+          outerRad * 2,
+          outerRad * 2,
+        );
+        ctx.globalAlpha = intensity * 0.88;
+        ctx.drawImage(
+          glowSprite,
+          bulbX - innerRad,
+          bulbY - innerRad,
+          innerRad * 2,
+          innerRad * 2,
+        );
+        ctx.restore();
+      }
+
+      if (config.style === 'pole-birdhouse-end' && this.isSeasonComplete) {
+        const robin = this.assets.homecomingRobin;
+        if (robin && robin.naturalWidth > 0) {
+          const robinW = Math.round(mastWidth * 0.48);
+          const robinH = Math.round(robinW * (robin.naturalHeight / robin.naturalWidth));
+          const footX = localDrawX + mastWidth * 0.42;
+          const footY = drawY + mastHeight * 0.019;
+          let bobY = 0;
+          let tilt = 0;
+          if (!this.reducedMotion) {
+            bobY = Math.sin(tSec * 2.35) * 0.45;
+            const hopPhase = (tSec % 5.6) / 0.45;
+            if (hopPhase < 1) {
+              const arc = Math.sin(hopPhase * Math.PI);
+              bobY -= arc * 2.5;
+              tilt = arc * 0.065;
+            }
+          }
+          ctx.save();
+          ctx.translate(footX, footY + bobY);
+          ctx.rotate(tilt);
+          ctx.drawImage(robin, -robinW * 0.44, -robinH + 1, robinW, robinH);
+          ctx.restore();
+        }
+      }
 
       const extendTargetY = isWallClamped
         ? canvasH + 4

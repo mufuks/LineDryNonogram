@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ManifestData, PieceData } from '../types/portfolio';
 import {
+  computeRooftopJournalStats,
   computeSeasonSummary,
   computeUnlockedPieceIds,
   getActivePieceId,
   getNewlyDiscoveredStories,
   getPieceAccessState,
+  isPiecePerfect,
   pickNextUnsolvedTile,
 } from '../engine/progression';
 import { getDisplayMetadata } from '../ui/pieceDisplay';
@@ -243,5 +245,65 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     const badRes = store.markTileSolved(catRug02, 999, false);
     expect(badRes.pieceJustCompleted).toBe(false);
     expect(store.getState().pieces['cat-rug-02']?.solvedTiles ?? []).toEqual([]);
+  });
+
+  it('tracks zero-mistake perfect tiles/pieces and computes Rooftop Journal statistics cleanly', () => {
+    const mem10 = loadRealPiece('mem-10');
+    const runner01 = loadRealPiece('runner-01');
+    const mem01 = loadRealPiece('mem-01');
+    const secret01 = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'secrets/secret-01.json'), 'utf-8'),
+    ) as PieceData;
+
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), createMemoryStorage());
+
+    // Solve mem-10 with 0 mistakes -> earns perfect tile + perfect piece!
+    store.markTileSolved(mem10, 0, false, { mistakes: 0 });
+    expect(isPiecePerfect(manifest.pieces[0]!, store.getState().pieces['mem-10'])).toBe(true);
+
+    // Solve runner-01 tile 0 with 1 mistake (not perfect), tile 1 with 0 mistakes (perfect)
+    store.markTileSolved(runner01, 0, false, { mistakes: 1 });
+    store.markTileSolved(runner01, 1, false, { mistakes: 0 });
+    expect(store.getState().pieces['runner-01']?.perfectTiles).toEqual([1]);
+
+    // Replay runner-01 tile 0 cleanly with 0 mistakes -> upgrades tile 0 into perfectTiles!
+    const upgradeRes = store.markTileSolved(runner01, 0, true, { mistakes: 0 });
+    expect(upgradeRes.pieceJustCompleted).toBe(false);
+    expect(store.getState().pieces['runner-01']?.perfectTiles).toEqual([0, 1]);
+
+    // Replaying an already-perfect tile with mistakes must NEVER revoke its earned perfect badge
+    store.markTileSolved(mem10, 0, true, { mistakes: 2 });
+    expect(store.getState().pieces['mem-10']?.perfectTiles).toEqual([0]);
+
+    // Solve mem-01 with 1 mistake -> completed, NOT perfect
+    store.markTileSolved(mem01, 0, false, { mistakes: 1 });
+    const mem01Entry = manifest.pieces.find((p) => p.id === 'mem-01')!;
+    expect(isPiecePerfect(mem01Entry, store.getState().pieces['mem-01'])).toBe(false);
+
+    // Solve secret-01 with 0 mistakes -> perfect secret!
+    store.unlockSecret('secret-01');
+    store.markTileSolved(secret01, 0, false, { mistakes: 0 });
+
+    const storyCounts = new Map<string, number>([
+      ['mem-10', mem10.storyDetails.length],
+      ['runner-01', runner01.storyDetails.length],
+      ['mem-01', mem01.storyDetails.length],
+    ]);
+    const stats = computeRooftopJournalStats(manifest, store.getState(), storyCounts);
+    expect(stats.completedPieces).toBe(2);
+    expect(stats.totalPieces).toBe(28);
+    expect(stats.solvedTiles).toBe(4);
+    expect(stats.totalTiles).toBe(299);
+    expect(stats.solvedSecrets).toBe(1);
+    expect(stats.totalSecrets).toBe(9);
+    expect(stats.perfectTiles).toBe(3); // mem-10[0] + runner-01[0,1]
+    expect(stats.perfectPieces).toBe(1); // mem-10 only (mem-01 had 1 mistake)
+    expect(stats.perfectSecrets).toBe(1); // secret-01
+    const runnerStories = store.getState().pieces['runner-01']?.discoveredStories.length ?? 0;
+    expect(stats.discoveredStories).toBe(2 + runnerStories); // mem-10 + mem-01 + any story uncovered on runner-01 tiles 0..1
+    expect(stats.totalStories).toBe(
+      mem10.storyDetails.length + runner01.storyDetails.length + mem01.storyDetails.length,
+    );
+    expect(stats.isSeasonComplete).toBe(false);
   });
 });
