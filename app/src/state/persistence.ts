@@ -33,6 +33,8 @@ export function createDefaultSettings(lang: LanguagePreference = 'auto'): UserSe
     breezeEnabled: true,
     hapticsEnabled: true,
     autoCross: true,
+    whispersEnabled: false,
+    whisperPromptShown: false,
   };
 }
 
@@ -203,6 +205,12 @@ function sanitizeSettings(raw: unknown, fallbackLang?: LanguagePreference): User
     breezeEnabled: typeof obj.breezeEnabled === 'boolean' ? obj.breezeEnabled : defaults.breezeEnabled,
     hapticsEnabled: typeof obj.hapticsEnabled === 'boolean' ? obj.hapticsEnabled : defaults.hapticsEnabled,
     autoCross: typeof obj.autoCross === 'boolean' ? obj.autoCross : defaults.autoCross,
+    whispersEnabled:
+      typeof obj.whispersEnabled === 'boolean' ? obj.whispersEnabled : defaults.whispersEnabled,
+    whisperPromptShown:
+      typeof obj.whisperPromptShown === 'boolean'
+        ? obj.whisperPromptShown
+        : defaults.whisperPromptShown,
   };
 }
 

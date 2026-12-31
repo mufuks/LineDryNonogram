@@ -40,6 +40,10 @@ const config: CapacitorConfig = {
       style: 'LIGHT',
       hidden: false,
     },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_linedry',
+      iconColor: '#C86B45',
+    },
   },
 };
 

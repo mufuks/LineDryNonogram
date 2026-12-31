@@ -30,6 +30,7 @@ import { resolvePostRinseBackRoute } from './navigation';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 import { computeBoardLayout, isMajorSeparatorIndex } from './solveLayout';
+import { shouldOfferWhisperInvite } from './whisperCoordinator';
 import {
   applyPanDelta,
   applyPinchZoom,
@@ -1007,6 +1008,15 @@ export class SolveScreen implements ScreenView {
           if (piece.kind === 'secret') {
             this.ctx.navigate({ screen: 'home', focusSlotX: piece.slotPosition });
             return;
+          }
+          if (
+            shouldOfferWhisperInvite(
+              this.ctx.notifications.isSupported(),
+              this.ctx.manifest,
+              this.ctx.store.getState(),
+            )
+          ) {
+            this.ctx.session.pendingWhisperInvite = true;
           }
           const nextFocus = outcome.nextUnlockedPieceId ?? piece.id;
           this.ctx.navigate({ screen: 'home', focusPieceId: nextFocus });

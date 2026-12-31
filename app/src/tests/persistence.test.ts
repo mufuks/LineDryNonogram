@@ -585,4 +585,50 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     });
     expect(sanitized.perfectTiles).toEqual([0, 2]);
   });
+
+  it('defaults whispersEnabled and whisperPromptShown to false for fresh & legacy v0.4.0 saves and preserves them across normal reset', async () => {
+    const fresh = createDefaultSaveState('tr');
+    expect(fresh.settings.whispersEnabled).toBe(false);
+    expect(fresh.settings.whisperPromptShown).toBe(false);
+
+    const legacyRaw = JSON.stringify({
+      schemaVersion: 1,
+      updatedAt: '2026-12-30T10:00:00.000Z',
+      settings: {
+        language: 'tr',
+        musicEnabled: true,
+        musicMood: 'calm',
+        soundEnabled: true,
+        breezeEnabled: true,
+        hapticsEnabled: true,
+        autoCross: true,
+      },
+      pieces: {},
+    });
+    const migrated = await loadSaveState(createMemoryStorage({ [SAVE_STORAGE_KEY]: legacyRaw }));
+    expect(migrated.settings.whispersEnabled).toBe(false);
+    expect(migrated.settings.whisperPromptShown).toBe(false);
+
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+    await store.updateSettings({ whispersEnabled: true, whisperPromptShown: true });
+    await store.flush();
+
+    const reloaded = await loadSaveState(adapter, 'en');
+    expect(reloaded.settings.whispersEnabled).toBe(true);
+    expect(reloaded.settings.whisperPromptShown).toBe(true);
+
+    // Normal Season 1 reset preserves user whisper preference and prompt history
+    await store.resetAllProgress();
+    expect(store.getState().settings.whispersEnabled).toBe(true);
+    expect(store.getState().settings.whisperPromptShown).toBe(true);
+
+    // Debug full reset can explicitly clear whisperPromptShown for re-testing the one-shot invite
+    await store.resetAllProgress({ includeSecrets: true, resetWhisperPrompt: true });
+    expect(store.getState().settings.whispersEnabled).toBe(true);
+    expect(store.getState().settings.whisperPromptShown).toBe(false);
+  });
 });

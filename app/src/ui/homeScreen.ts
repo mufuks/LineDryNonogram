@@ -15,6 +15,7 @@ import type { ManifestPieceEntry } from '../types/portfolio';
 import { escapeHtml, leafArrowSvg } from './html';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
+import { shouldOfferWhisperInvite } from './whisperCoordinator';
 
 export class HomeScreen implements ScreenView {
   private readonly ctx: AppContext;
@@ -37,6 +38,7 @@ export class HomeScreen implements ScreenView {
   private holdStartPieceId = '';
   private holdStartX = 0;
   private holdStartY = 0;
+  private whisperInviteTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Cached focus-card DOM refs for zero-teardown in-place swipe updates
   private cardTitleEl: HTMLElement | null = null;
@@ -199,6 +201,23 @@ export class HomeScreen implements ScreenView {
     this.syncFocusCard();
     void this.preloadUnlockedPieces();
 
+    if (this.ctx.session.pendingWhisperInvite) {
+      this.ctx.session.pendingWhisperInvite = false;
+      this.whisperInviteTimer = setTimeout(() => {
+        this.whisperInviteTimer = null;
+        if (!this.mounted || this.ctx.hasActiveOverlay()) return;
+        if (
+          shouldOfferWhisperInvite(
+            this.ctx.notifications.isSupported(),
+            this.ctx.manifest,
+            this.ctx.store.getState(),
+          )
+        ) {
+          this.ctx.modals.openWhisperInvite();
+        }
+      }, 450);
+    }
+
     this.unsubscribe = this.ctx.store.subscribe(() => {
       if (!this.mounted) return;
       const nextSave = this.ctx.store.getState();
@@ -216,6 +235,10 @@ export class HomeScreen implements ScreenView {
 
   unmount(): void {
     this.mounted = false;
+    if (this.whisperInviteTimer !== null) {
+      clearTimeout(this.whisperInviteTimer);
+      this.whisperInviteTimer = null;
+    }
     this.cancelHoldGlide();
     window.removeEventListener('blur', this.cancelHoldGlide);
     this.unsubscribe?.();

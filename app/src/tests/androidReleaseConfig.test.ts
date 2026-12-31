@@ -290,4 +290,30 @@ describe('Android release build & splash screen invariants', () => {
       );
     }
   });
+
+  it('declares POST_NOTIFICATIONS, strips SCHEDULE_EXACT_ALARM via tools:node="remove", and ships monochrome whisper icon (Review Focus #4)', () => {
+    const manifest = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/AndroidManifest.xml'),
+      'utf-8',
+    );
+    const capConfig = fs.readFileSync(path.join(APP_ROOT, 'capacitor.config.ts'), 'utf-8');
+    const smallIconPath = path.join(
+      APP_ROOT,
+      'android/app/src/main/res/drawable/ic_stat_linedry.xml',
+    );
+
+    expect(manifest).toContain('xmlns:tools="http://schemas.android.com/tools"');
+    expect(manifest).toContain('android.permission.POST_NOTIFICATIONS');
+    expect(manifest).toMatch(
+      /<uses-permission\s+android:name="android\.permission\.SCHEDULE_EXACT_ALARM"\s+tools:node="remove"\s*\/>/,
+    );
+    expect(fs.existsSync(smallIconPath)).toBe(true);
+    const iconXml = fs.readFileSync(smallIconPath, 'utf-8');
+    expect(iconXml).toContain('<vector');
+    expect(iconXml).toContain('#FFFFFFFF');
+
+    expect(capConfig).toContain('LocalNotifications:');
+    expect(capConfig).toMatch(/smallIcon:\s*'ic_stat_linedry'/);
+    expect(capConfig).toMatch(/iconColor:\s*'#C86B45'/);
+  });
 });

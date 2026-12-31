@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AdmobConsentStatus, RewardAdPluginEvents } from '@capacitor-community/admob';
+import { WHISPER_ID_CLOSING, WHISPER_ID_DEBUG, WHISPER_ID_FIRST } from '../engine/whispers';
 import { initPlatformLifecycle } from '../platform/lifecycle';
+import {
+  createNotificationService,
+  WHISPER_CHANNEL_ID,
+  type LocalNotificationsBridge,
+} from '../platform/notifications';
 import { createRewardedAdService, type RewardedAdBridge } from '../platform/rewardedAds';
 
 describe('platform lifecycle coalescing (SC-01)', () => {
@@ -232,5 +238,236 @@ describe('rewarded ad service native bridge & retry hygiene (SC-16)', () => {
     expect(bridge.initialize).not.toHaveBeenCalled();
     expect(bridge.prepareRewardVideoAd).not.toHaveBeenCalled();
     expect(ads.isPrivacyOptionsRequired()).toBe(false);
+  });
+});
+
+describe('local notification service seam (Rooftop Whispers)', () => {
+  function createMockLocalNotifications(displayPermission: string = 'granted') {
+    let tapListener: ((action: { notification: { extra?: unknown } }) => void) | null = null;
+    const removeListener = vi.fn().mockResolvedValue(undefined);
+    const plugin: LocalNotificationsBridge = {
+      checkPermissions: vi.fn().mockResolvedValue({ display: displayPermission }),
+      requestPermissions: vi.fn().mockResolvedValue({ display: displayPermission }),
+      createChannel: vi.fn().mockResolvedValue(undefined),
+      schedule: vi.fn().mockResolvedValue({ notifications: [] }),
+      cancel: vi.fn().mockResolvedValue(undefined),
+      getPending: vi.fn().mockResolvedValue({ notifications: [] }),
+      getDeliveredNotifications: vi.fn().mockResolvedValue({ notifications: [] }),
+      removeDeliveredNotifications: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn().mockImplementation(async (_event, cb) => {
+        tapListener = cb;
+        return { remove: removeListener };
+      }),
+    };
+    return {
+      plugin,
+      removeListener,
+      fireTap(extra: unknown) {
+        tapListener?.({ notification: { extra } });
+      },
+    };
+  }
+
+  it('returns unsupported safe no-ops in non-native web runtime', async () => {
+    const svc = createNotificationService({ isNative: false, platform: 'web' });
+    expect(svc.isSupported()).toBe(false);
+    expect(await svc.checkPermission()).toBe('unsupported');
+    expect(await svc.requestPermission()).toBe('unsupported');
+    await expect(svc.ensureChannel()).resolves.toBeUndefined();
+    await expect(svc.syncWhispers([])).resolves.toBeUndefined();
+    await expect(svc.cancelAll()).resolves.toBeUndefined();
+    const unsub = await svc.onNotificationTap(() => {});
+    unsub();
+  });
+
+  it('creates Android channel, cancels managed IDs first, and schedules inexact notifications without allowWhileIdle', async () => {
+    const { plugin } = createMockLocalNotifications('granted');
+    plugin.getDeliveredNotifications = vi.fn().mockResolvedValue({
+      notifications: [
+        { id: WHISPER_ID_FIRST, title: 'old', body: 'old' },
+        { id: 9999, title: 'foreign', body: 'foreign' },
+      ],
+    });
+    const svc = createNotificationService({
+      isNative: true,
+      platform: 'android',
+      plugin,
+    });
+
+    const future1 = new Date(Date.now() + 86_400_000);
+    const future2 = new Date(Date.now() + 86_400_000 * 3);
+    await svc.syncWhispers(
+      [
+        {
+          id: WHISPER_ID_FIRST,
+          at: future1,
+          title: 'Whisper 1',
+          body: 'Body 1',
+          targetKind: 'piece',
+          pieceId: 'runner-01',
+        },
+        {
+          id: WHISPER_ID_CLOSING,
+          at: future2,
+          title: 'Whisper 2',
+          body: 'Body 2',
+          targetKind: 'piece',
+          pieceId: 'runner-01',
+        },
+      ],
+      { name: 'Rooftop Whispers', description: 'Gentle reminders' },
+    );
+
+    expect(plugin.createChannel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: WHISPER_CHANNEL_ID,
+        name: 'Rooftop Whispers',
+        importance: 3,
+      }),
+    );
+    expect(plugin.cancel).toHaveBeenCalledWith({
+      notifications: [
+        { id: WHISPER_ID_FIRST },
+        { id: WHISPER_ID_CLOSING },
+        { id: WHISPER_ID_DEBUG },
+      ],
+    });
+    // Removes only managed Line Dry delivered notifications, leaving foreign IDs untouched
+    expect(plugin.removeDeliveredNotifications).toHaveBeenCalledWith({
+      notifications: [{ id: WHISPER_ID_FIRST, title: 'old', body: 'old' }],
+    });
+
+    expect(plugin.schedule).toHaveBeenCalledTimes(1);
+    const scheduledArgs = vi.mocked(plugin.schedule).mock.calls[0]![0];
+    expect(scheduledArgs.notifications).toHaveLength(2);
+    for (const n of scheduledArgs.notifications) {
+      expect(n.channelId).toBe(WHISPER_CHANNEL_ID);
+      expect(n.smallIcon).toBe('ic_stat_linedry');
+      expect(n.iconColor).toBe('#C86B45');
+      expect(n.isExactNotification).toBe(false);
+      expect(n.schedule?.allowWhileIdle).toBeUndefined();
+    }
+    expect(scheduledArgs.notifications[0]?.extra).toEqual({
+      targetKind: 'piece',
+      pieceId: 'runner-01',
+    });
+  });
+
+  it('cancels pending whispers and never calls schedule when OS permission is revoked (Review Focus #3)', async () => {
+    const { plugin } = createMockLocalNotifications('denied');
+    const svc = createNotificationService({
+      isNative: true,
+      platform: 'android',
+      plugin,
+    });
+
+    await expect(
+      svc.syncWhispers([
+        {
+          id: WHISPER_ID_FIRST,
+          at: new Date(Date.now() + 60_000),
+          title: 'T',
+          body: 'B',
+          targetKind: 'rooftop',
+        },
+      ]),
+    ).resolves.toBeUndefined();
+
+    expect(plugin.cancel).toHaveBeenCalledTimes(1);
+    expect(plugin.schedule).not.toHaveBeenCalled();
+  });
+
+  it('parses notification tap extras safely, dispatches targets, and cleans up listener (Review Focus #2)', async () => {
+    const { plugin, removeListener, fireTap } = createMockLocalNotifications('granted');
+    const svc = createNotificationService({
+      isNative: true,
+      platform: 'ios',
+      plugin,
+    });
+
+    const received: unknown[] = [];
+    const cleanup = await svc.onNotificationTap((target) => {
+      received.push(target);
+    });
+
+    fireTap({ targetKind: 'secret', pieceId: 'secret-01', focusSlotX: 1.5 });
+    fireTap({ targetKind: 'piece', pieceId: 'runner-01' });
+    fireTap('corrupt-non-object');
+    fireTap(null);
+
+    expect(received).toEqual([
+      { targetKind: 'secret', pieceId: 'secret-01', focusSlotX: 1.5 },
+      { targetKind: 'piece', pieceId: 'runner-01' },
+      { targetKind: 'rooftop' },
+      { targetKind: 'rooftop' },
+    ]);
+
+    cleanup();
+    expect(removeListener).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts in-flight syncWhispers when cancelAll interleaves on rapid background->foreground transition (Review Fix #4)', async () => {
+    const { plugin } = createMockLocalNotifications('granted');
+    let resolvePerm!: (val: { display: 'granted' }) => void;
+    plugin.checkPermissions = vi.fn(
+      () =>
+        new Promise<{ display: 'granted' }>((resolve) => {
+          resolvePerm = resolve;
+        }),
+    );
+
+    const svc = createNotificationService({
+      isNative: true,
+      platform: 'android',
+      plugin,
+    });
+
+    const syncPromise = svc.syncWhispers([
+      {
+        id: WHISPER_ID_FIRST,
+        at: new Date(Date.now() + 60_000),
+        title: 'T',
+        body: 'B',
+        targetKind: 'rooftop',
+      },
+    ]);
+
+    // Foreground clear races ahead while syncWhispers is awaiting checkPermissions
+    await svc.cancelAll();
+    resolvePerm({ display: 'granted' });
+    await syncPromise;
+
+    expect(plugin.schedule).not.toHaveBeenCalled();
+  });
+
+  it('preserves debug whisper ID 1099 during routine background sync when includeDebug is false (Review Fix #3)', async () => {
+    const { plugin } = createMockLocalNotifications('granted');
+    const svc = createNotificationService({
+      isNative: true,
+      platform: 'android',
+      plugin,
+    });
+
+    await svc.cancelAll({ includeDebug: false });
+    expect(plugin.cancel).toHaveBeenLastCalledWith({
+      notifications: [{ id: WHISPER_ID_FIRST }, { id: WHISPER_ID_CLOSING }],
+    });
+
+    await svc.syncWhispers(
+      [
+        {
+          id: WHISPER_ID_FIRST,
+          at: new Date(Date.now() + 60_000),
+          title: 'T',
+          body: 'B',
+          targetKind: 'rooftop',
+        },
+      ],
+      undefined,
+      { includeDebug: false },
+    );
+    expect(plugin.cancel).toHaveBeenLastCalledWith({
+      notifications: [{ id: WHISPER_ID_FIRST }, { id: WHISPER_ID_CLOSING }],
+    });
   });
 });

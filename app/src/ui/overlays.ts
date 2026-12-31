@@ -44,6 +44,7 @@ export interface OverlayController {
   openSettings(): void;
   openHowToPlay(): void;
   openRooftopJournal(): void;
+  openWhisperInvite(): void;
   openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
   openPieceHang(piece: PieceData, onHang: () => void): void;
   openOutOfLives(options: OutOfLivesOptions): void;
@@ -230,6 +231,7 @@ export function createOverlayController(ctx: AppContext, stack: OverlayStack): O
     openSettings: () => openSettingsSheet(ctx, stack),
     openHowToPlay: () => openHowToPlayModal(ctx, stack),
     openRooftopJournal: () => openRooftopJournalModal(ctx, stack),
+    openWhisperInvite: () => openWhisperInviteModal(ctx, stack),
     openStoryDiscovery: (piece, indices, onContinue) =>
       openStoryDiscoverySheet(ctx, stack, piece, indices, onContinue),
     openPieceHang: (piece, onHang) => openPieceHangModal(ctx, stack, piece, onHang),
@@ -243,9 +245,12 @@ export function createOverlayController(ctx: AppContext, stack: OverlayStack): O
 export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
   const overlay = mountOverlay(stack);
   if (!overlay) return;
-  const { backdrop, close } = overlay;
+  const { backdrop, close, isClosed } = overlay;
   let confirmReset = false;
   let renderedLang: Language | null = null;
+  let whispersOn = ctx.store.getState().settings.whispersEnabled;
+  let whispersOsDenied = false;
+  let whisperToggleBusy = false;
 
   const syncControlsInPlace = () => {
     const settings = ctx.store.getState().settings;
@@ -278,6 +283,12 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     syncToggle('#toggle-breeze', settings.breezeEnabled);
     syncToggle('#toggle-haptics', settings.hapticsEnabled);
     syncToggle('#toggle-autocross', settings.autoCross);
+    syncToggle('#toggle-whispers', whispersOn);
+
+    const osDeniedHint = backdrop.querySelector<HTMLElement>('#setting-whispers-os-denied');
+    if (osDeniedHint) {
+      osDeniedHint.hidden = !whispersOsDenied;
+    }
 
     const resetArmBtn = backdrop.querySelector<HTMLButtonElement>('#btn-reset-arm');
     const resetConfirmGroup = backdrop.querySelector<HTMLElement>('#reset-confirm-group');
@@ -290,6 +301,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     const lang = resolveLanguage(settings.language);
     const season = ctx.manifest.season;
     const showDebugTools = isDebugBuildEnabled();
+    const showWhispersSetting = ctx.notifications.isSupported();
     const showAdPrivacy = ctx.ads.isPrivacyOptionsRequired();
     const totalPieces = ctx.manifest.pieces.length;
     const totalSecrets = ctx.manifest.secrets?.length ?? 0;
@@ -369,6 +381,19 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
           <button class="toggle-switch ${settings.autoCross ? 'on' : ''}" id="toggle-autocross" aria-pressed="${settings.autoCross}" aria-label="${escapeHtml(t(lang, 'settingAutoCross'))}"></button>
         </div>
 
+        ${
+          showWhispersSetting
+            ? `<div class="setting-row">
+                <div class="setting-info">
+                  <p class="setting-label">${escapeHtml(t(lang, 'settingWhispers'))}</p>
+                  <p class="setting-hint">${escapeHtml(t(lang, 'settingWhispersHint'))}</p>
+                  <p class="setting-hint setting-hint-warn" id="setting-whispers-os-denied" ${whispersOsDenied ? '' : 'hidden'}>${escapeHtml(t(lang, 'settingWhispersOsDeniedHint'))}</p>
+                </div>
+                <button class="toggle-switch ${whispersOn ? 'on' : ''}" id="toggle-whispers" aria-pressed="${whispersOn}" aria-label="${escapeHtml(t(lang, 'settingWhispers'))}"></button>
+              </div>`
+            : ''
+        }
+
         <div style="padding-top: 6px; display: flex; flex-direction: column; gap: 8px;">
           <button class="secondary-btn" style="width:100%;" id="btn-settings-howto">${escapeHtml(t(lang, 'btnHowToPlay'))}</button>
           <button class="danger-btn" id="btn-reset-arm" ${confirmReset ? 'hidden' : ''}>${escapeHtml(t(lang, 'settingReset', { season }))}</button>
@@ -382,6 +407,11 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
                   <p class="debug-tools-label">${escapeHtml(t(lang, 'debugSectionLabel'))}</p>
                   <button class="secondary-btn" style="width:100%;" id="btn-debug-solve-all">${escapeHtml(t(lang, 'btnDebugSolveAll', { pieces: totalPieces, secrets: totalSecrets }))}</button>
                   <button class="secondary-btn" style="width:100%;" id="btn-debug-replay-intro">${escapeHtml(t(lang, 'btnDebugReplayIntro'))}</button>
+                  ${
+                    showWhispersSetting
+                      ? `<button class="secondary-btn" style="width:100%;" id="btn-debug-test-whisper">${escapeHtml(t(lang, 'btnDebugTestWhisper'))}</button>`
+                      : ''
+                  }
                   <button class="secondary-btn" style="width:100%;" id="btn-debug-reset-all">${escapeHtml(t(lang, 'btnDebugResetAll'))}</button>
                 </div>`
               : ''
@@ -486,6 +516,32 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
       void savePromise;
     });
 
+    if (showWhispersSetting) {
+      backdrop.querySelector('#toggle-whispers')?.addEventListener('click', () => {
+        if (whisperToggleBusy) return;
+        whisperToggleBusy = true;
+        ctx.haptics.tapLight();
+        void ctx.whispers
+          .toggleInSettings(whispersOn)
+          .then((outcome) => {
+            if (isClosed()) return;
+            whispersOn = outcome.enabled;
+            whispersOsDenied = outcome.osDenied;
+            syncControlsInPlace();
+          })
+          .finally(() => {
+            whisperToggleBusy = false;
+          });
+      });
+
+      void ctx.whispers.resolveSettingsViewState().then((viewState) => {
+        if (isClosed()) return;
+        whispersOn = viewState.on;
+        whispersOsDenied = viewState.osDenied;
+        syncControlsInPlace();
+      });
+    }
+
     backdrop.querySelector('#btn-reset-arm')?.addEventListener('click', () => {
       confirmReset = true;
       syncControlsInPlace();
@@ -514,12 +570,34 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     if (showDebugTools) {
       const solveAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-solve-all');
       const replayIntroBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-replay-intro');
+      const testWhisperBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-test-whisper');
       const resetAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-reset-all');
 
       replayIntroBtn?.addEventListener('click', () => {
         ctx.haptics.tapLight();
         close();
         ctx.replayLaunchIntro?.();
+      });
+
+      testWhisperBtn?.addEventListener('click', () => {
+        if (testWhisperBtn.disabled) return;
+        testWhisperBtn.disabled = true;
+        ctx.haptics.tapLight();
+        void ctx.whispers
+          .scheduleDebugTest()
+          .then((outcome) => {
+            if (isClosed()) return;
+            const curLang = resolveLanguage(ctx.store.getState().settings.language);
+            testWhisperBtn.textContent = t(
+              curLang,
+              outcome === 'scheduled' ? 'debugTestWhisperScheduled' : 'debugTestWhisperDenied',
+            );
+          })
+          .finally(() => {
+            if (!isClosed()) {
+              testWhisperBtn.disabled = false;
+            }
+          });
       });
 
       solveAllBtn?.addEventListener('click', () => {
@@ -558,10 +636,13 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
 
       resetAllBtn?.addEventListener('click', () => {
         ctx.haptics.tapLight();
-        void ctx.store.resetAllProgress({ includeSecrets: true }).then(() => {
-          close();
-          ctx.navigate({ screen: 'home' });
-        });
+        void ctx.notifications.cancelAll();
+        void ctx.store
+          .resetAllProgress({ includeSecrets: true, resetWhisperPrompt: true })
+          .then(() => {
+            close();
+            ctx.navigate({ screen: 'home' });
+          });
       });
     }
   };
@@ -1143,6 +1224,87 @@ export function openSecretInspectModal(
   backdrop.querySelector('#btn-secret-close')?.addEventListener('click', () => {
     ctx.haptics.tapLight();
     close();
+  });
+
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openWhisperInviteModal(ctx: AppContext, stack: OverlayStack): void {
+  let busy = false;
+  let handled = false;
+  const overlay = mountOverlay(stack, {
+    centered: true,
+    canClose: () => !busy,
+    onClose: () => {
+      if (!handled) {
+        handled = true;
+        void ctx.whispers.dismissInvite();
+      }
+    },
+  });
+  if (!overlay) return;
+  const { backdrop, close, isClosed } = overlay;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'whisperInviteTitle'))}">
+      ${ghibliCrestSvg()}
+      <div class="whisper-invite-emblem" aria-hidden="true">
+        <img class="whisper-invite-pin" src="./art/props/clothespin.png" alt="" />
+      </div>
+      <p class="ceremony-kicker">${escapeHtml(t(lang, 'whisperInviteKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(t(lang, 'whisperInviteTitle'))}</h2>
+      <p class="ceremony-subtitle">${escapeHtml(t(lang, 'whisperInviteBody'))}</p>
+      <p class="modal-ad-status" id="whisper-invite-status"></p>
+      <div class="modal-action-stack">
+        <button class="primary-btn sage" id="btn-whisper-accept">${escapeHtml(t(lang, 'btnWhisperInviteAccept'))}</button>
+        <button class="secondary-btn" style="width:100%;" id="btn-whisper-decline">${escapeHtml(t(lang, 'btnWhisperInviteDecline'))}</button>
+      </div>
+    </div>
+  `;
+
+  const acceptBtn = backdrop.querySelector<HTMLButtonElement>('#btn-whisper-accept');
+  const declineBtn = backdrop.querySelector<HTMLButtonElement>('#btn-whisper-decline');
+  const statusEl = backdrop.querySelector<HTMLElement>('#whisper-invite-status');
+
+  acceptBtn?.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    handled = true;
+    ctx.haptics.tapLight();
+    acceptBtn.disabled = true;
+    if (declineBtn) declineBtn.disabled = true;
+
+    void ctx.whispers
+      .acceptInvite()
+      .then((outcome) => {
+        if (isClosed()) return;
+        busy = false;
+        if (outcome === 'granted') {
+          close(true);
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = t(lang, 'whisperInviteDeniedNote');
+        }
+        if (declineBtn) {
+          declineBtn.disabled = false;
+          declineBtn.textContent = t(lang, 'btnClose');
+        }
+      })
+      .catch(() => {
+        if (isClosed()) return;
+        busy = false;
+        close(true);
+      });
+  });
+
+  declineBtn?.addEventListener('click', () => {
+    if (busy) return;
+    handled = true;
+    ctx.haptics.tapLight();
+    void ctx.whispers.dismissInvite();
+    close(true);
   });
 
   ctx.overlayRoot.appendChild(backdrop);

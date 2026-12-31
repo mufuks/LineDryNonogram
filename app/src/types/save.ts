@@ -11,6 +11,8 @@ export interface UserSettings {
   breezeEnabled: boolean;
   hapticsEnabled: boolean;
   autoCross: boolean;
+  whispersEnabled: boolean;
+  whisperPromptShown: boolean;
 }
 
 export interface PieceSaveRecord {

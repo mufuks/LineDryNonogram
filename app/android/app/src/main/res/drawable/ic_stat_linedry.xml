@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Clothesline gentle arc -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,11.6C5.6,12.8 8.3,13.1 10,13.1V14.6C8,14.6 5.2,14.2 1.6,13L2,11.6ZM14,13.1C15.7,13.1 18.4,12.8 22,11.6L22.4,13C18.8,14.2 16,14.6 14,14.6V13.1Z" />
+    <!-- Wooden clothespin silhouette clipped onto the line -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.6,3.2C9.6,2.5 10.2,2 10.9,2H13.1C13.8,2 14.4,2.5 14.4,3.2L14.1,10.2L15.1,10.2C15.5,10.2 15.8,10.5 15.8,10.9V12.2C15.8,12.6 15.5,12.9 15.1,12.9H14.1L14.7,20.8C14.7,21.5 14.2,22 13.5,22H12.9C12.5,22 12.2,21.7 12.2,21.3L12,15.4L11.8,21.3C11.8,21.7 11.5,22 11.1,22H10.5C9.8,22 9.3,21.5 9.3,20.8L9.9,12.9H8.9C8.5,12.9 8.2,12.6 8.2,12.2V10.9C8.2,10.5 8.5,10.2 8.9,10.2H9.9L9.6,3.2ZM11.3,10.6C11.3,11.1 11.6,11.5 12,11.5C12.4,11.5 12.7,11.1 12.7,10.6C12.7,10.1 12.4,9.7 12,9.7C11.6,9.7 11.3,10.1 11.3,10.6Z" />
+</vector>

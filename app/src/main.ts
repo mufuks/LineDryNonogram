@@ -22,6 +22,7 @@ import { getActivePieceId } from './engine/progression';
 import { detectDeviceLanguage, resolveLanguage, t } from './i18n/strings';
 import { createHapticsService } from './platform/haptics';
 import { hideNativeSplash, initPlatformLifecycle } from './platform/lifecycle';
+import { createNotificationService } from './platform/notifications';
 import { createRewardedAdService } from './platform/rewardedAds';
 import { createPlatformStorageAdapter } from './platform/storage';
 import { GameStore } from './state/gameStore';
@@ -33,6 +34,7 @@ import { createOverlayController } from './ui/overlays';
 import { PieceScreen } from './ui/pieceScreen';
 import { AppRouter, type AppContext } from './ui/router';
 import { SolveScreen } from './ui/solveScreen';
+import { createWhisperCoordinator, resolveWhisperTapRoute } from './ui/whisperCoordinator';
 
 const DEFAULT_ROOFTOP_TRACK_URL = './audio/Terrace_at_Noon.mp3';
 const AUDIO_TRACKS = {
@@ -108,9 +110,12 @@ async function bootstrap(): Promise<void> {
     window.addEventListener('keydown', unlockOnGesture, { capture: true, passive: true });
     const haptics = createHapticsService(initialSave.settings.hapticsEnabled);
     const ads = createRewardedAdService();
+    const notifications = createNotificationService();
+    const whispers = createWhisperCoordinator({ manifest, store, notifications });
 
-    // Reactively sync HTML lang, audio settings, and haptics from the store
+    // Reactively sync HTML lang, audio settings, haptics, and whisper disable cleanup from the store
     let activeResolvedLang = resolveLanguage(initialSave.settings.language);
+    let prevWhispersEnabled = initialSave.settings.whispersEnabled;
     document.documentElement.lang = activeResolvedLang;
     store.subscribe((state) => {
       activeResolvedLang = resolveLanguage(state.settings.language);
@@ -122,6 +127,10 @@ async function bootstrap(): Promise<void> {
         musicMood: state.settings.musicMood,
       });
       haptics.setEnabled(state.settings.hapticsEnabled);
+      if (prevWhispersEnabled && !state.settings.whispersEnabled) {
+        void notifications.cancelAll();
+      }
+      prevWhispersEnabled = state.settings.whispersEnabled;
     });
 
     const router = new AppRouter(screenHost, (route, ctx) => {
@@ -162,8 +171,14 @@ async function bootstrap(): Promise<void> {
       audio,
       haptics,
       ads,
+      notifications,
+      whispers,
       overlayRoot,
-      session: { seasonBannerDismissed: false, preferPixelArt: false },
+      session: {
+        seasonBannerDismissed: false,
+        preferPixelArt: false,
+        pendingWhisperInvite: false,
+      },
       navigate: (route) => router.navigate(route),
       goBack: () => router.goBack(),
       hasActiveOverlay: () => router.hasActiveOverlay(),
@@ -176,6 +191,19 @@ async function bootstrap(): Promise<void> {
 
     const activePieceId = getActivePieceId(manifest, initialSave);
     router.navigate({ screen: 'home', focusPieceId: activePieceId });
+    void whispers.clearOnForeground();
+    void notifications.onNotificationTap((target) => {
+      void whispers.clearOnForeground();
+      const nextRoute = resolveWhisperTapRoute(
+        target,
+        router.getRoute(),
+        manifest,
+        store.getState(),
+      );
+      if (nextRoute) {
+        router.navigate(nextRoute);
+      }
+    });
     // Defer AdMob UMP consent & preload until right after the launch intro completes so no GDPR modal interrupts the intro
     playLaunchIntro(true);
     registerWebOnlyServiceWorker();
@@ -186,9 +214,11 @@ async function bootstrap(): Promise<void> {
       onBackground: () => {
         audio.setPaused(true, 'lifecycle');
         void store.flush();
+        void whispers.syncForBackground();
       },
       onForeground: () => {
         audio.setPaused(false, 'lifecycle');
+        void whispers.clearOnForeground();
         const nextResolved = resolveLanguage(store.getState().settings.language);
         if (nextResolved !== activeResolvedLang) {
           activeResolvedLang = nextResolved;

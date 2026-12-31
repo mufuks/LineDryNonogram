@@ -1,12 +1,14 @@
 import type { AudioEngine } from '../audio/audioEngine';
 import type { PortfolioLoader } from '../data/portfolioLoader';
 import type { HapticsService } from '../platform/haptics';
+import type { NotificationService } from '../platform/notifications';
 import type { RewardedAdService } from '../platform/rewardedAds';
 import type { GameStore } from '../state/gameStore';
 import type { ManifestData, PaletteData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
 import { resolveAppBackRoute } from './navigation';
 import type { OverlayController } from './overlays';
+import type { WhisperCoordinator } from './whisperCoordinator';
 
 export type RouteState =
   | { screen: 'home'; focusPieceId?: string; focusSlotX?: number }
@@ -30,6 +32,7 @@ export interface ScreenView {
 export interface AppSessionState {
   seasonBannerDismissed: boolean;
   preferPixelArt: boolean;
+  pendingWhisperInvite: boolean;
 }
 
 export interface AppContext {
@@ -40,6 +43,8 @@ export interface AppContext {
   audio: AudioEngine;
   haptics: HapticsService;
   ads: RewardedAdService;
+  notifications: NotificationService;
+  whispers: WhisperCoordinator;
   overlayRoot: HTMLElement;
   session: AppSessionState;
   navigate(route: RouteState): void;

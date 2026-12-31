@@ -393,8 +393,13 @@ export class GameStore {
     await this.enqueueImmediateSave();
   }
 
-  async resetAllProgress(options?: { includeSecrets?: boolean }): Promise<void> {
-    const keepSettings = this.state.settings;
+  async resetAllProgress(options?: {
+    includeSecrets?: boolean;
+    resetWhisperPrompt?: boolean;
+  }): Promise<void> {
+    const keepSettings: UserSettings = options?.resetWhisperPrompt
+      ? { ...this.state.settings, whisperPromptShown: false }
+      : this.state.settings;
     const includeSecrets = options?.includeSecrets ?? false;
     const fresh = createDefaultSaveState(keepSettings.language);
     if (includeSecrets) {
