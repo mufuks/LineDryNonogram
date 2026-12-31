@@ -22,7 +22,7 @@ import { getActivePieceId } from './engine/progression';
 import { detectDeviceLanguage, resolveLanguage, t } from './i18n/strings';
 import { createHapticsService } from './platform/haptics';
 import { hideNativeSplash, initPlatformLifecycle } from './platform/lifecycle';
-import { createNotificationService } from './platform/notifications';
+import { createNotificationService, type WhisperTapTarget } from './platform/notifications';
 import { createPurchaseService } from './platform/purchases';
 import { createRewardedAdService } from './platform/rewardedAds';
 import { createPlatformStorageAdapter } from './platform/storage';
@@ -84,10 +84,24 @@ async function bootstrap(): Promise<void> {
   try {
     const loader = new PortfolioLoader(window.fetch.bind(window), './portfolio');
     const storage = createPlatformStorageAdapter();
+    const notifications = createNotificationService();
+
+    // Register cold-start notification tap listener before loading assets so HomeScreen mounts once on the tapped target
+    let pendingColdTapTarget: WhisperTapTarget | null = null;
+    let liveTapHandler: ((target: WhisperTapTarget) => void) | null = null;
+    const tapListenerReady = notifications.onNotificationTap((target) => {
+      if (liveTapHandler) {
+        liveTapHandler(target);
+      } else {
+        pendingColdTapTarget = target;
+      }
+    });
+
     const [palette, manifest, initialSave] = await Promise.all([
       loader.loadPalette(),
       loader.loadManifest(),
       loadSaveState(storage, 'auto'),
+      tapListenerReady,
     ]);
 
     const store = new GameStore(manifest, initialSave, storage);
@@ -114,7 +128,6 @@ async function bootstrap(): Promise<void> {
     const ads = createRewardedAdService();
     const purchaseService = createPurchaseService();
     const purchases = createPurchaseCoordinator({ store, purchases: purchaseService });
-    const notifications = createNotificationService();
     const whispers = createWhisperCoordinator({ manifest, store, notifications });
 
     // Start silent store entitlement sync first, then fetch live price only if still unowned (avoids Android BillingClient contention)
@@ -205,9 +218,19 @@ async function bootstrap(): Promise<void> {
     router.attachContext(ctx);
 
     const activePieceId = getActivePieceId(manifest, initialSave);
-    router.navigate({ screen: 'home', focusPieceId: activePieceId });
+    const defaultHomeRoute = { screen: 'home' as const, focusPieceId: activePieceId };
+    const initialRoute = pendingColdTapTarget
+      ? (resolveWhisperTapRoute(
+          pendingColdTapTarget,
+          defaultHomeRoute,
+          manifest,
+          initialSave,
+        ) ?? defaultHomeRoute)
+      : defaultHomeRoute;
+    pendingColdTapTarget = null;
+    router.navigate(initialRoute);
     void whispers.clearOnForeground();
-    void notifications.onNotificationTap((target) => {
+    liveTapHandler = (target) => {
       void whispers.clearOnForeground();
       const nextRoute = resolveWhisperTapRoute(
         target,
@@ -218,7 +241,7 @@ async function bootstrap(): Promise<void> {
       if (nextRoute) {
         router.navigate(nextRoute);
       }
-    });
+    };
     // Defer AdMob UMP consent & preload until right after the launch intro completes so no GDPR modal interrupts the intro
     playLaunchIntro(true);
     registerWebOnlyServiceWorker();

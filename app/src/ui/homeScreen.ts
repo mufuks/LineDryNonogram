@@ -475,10 +475,12 @@ export class HomeScreen implements ScreenView {
     }
 
     const canOfferAd = this.ctx.ads.isAvailable();
-    const openSecretAfterUnlock = () => {
+    const openSecretAfterUnlock = (playFeedback: boolean) => {
       if (!this.mounted) return;
-      this.ctx.audio.playStoryDiscover();
-      this.ctx.haptics.success();
+      if (playFeedback) {
+        this.ctx.audio.playStoryDiscover();
+        this.ctx.haptics.success();
+      }
       this.ctx.navigate({
         screen: 'solve',
         pieceId: entry.id,
@@ -496,11 +498,12 @@ export class HomeScreen implements ScreenView {
             onRewarded: () => {
               if (!this.mounted) return;
               this.ctx.store.unlockSecret(entry.id);
-              openSecretAfterUnlock();
+              openSecretAfterUnlock(true);
             },
           }
         : {}),
-      onAtelierUnlocked: openSecretAfterUnlock,
+      // Atelier modal already plays celebration audio & haptics on unlock
+      onAtelierUnlocked: () => openSecretAfterUnlock(false),
     });
   }
 

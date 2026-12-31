@@ -779,7 +779,7 @@ export class SolveScreen implements ScreenView {
     this.renderShell();
   }
 
-  private grantExtraLife(fromAtelier: boolean = false): void {
+  private grantExtraLife(fromAtelier: boolean = false, playFeedback: boolean = true): void {
     this.mistakes = Math.max(0, this.maxMistakes - 1);
     this.lastRejectedCellKey = null;
     this.phase = 'playing';
@@ -788,8 +788,10 @@ export class SolveScreen implements ScreenView {
     }
     this.syncLivesInPlace();
     const lang = resolveLanguage(this.ctx.store.getState().settings.language);
-    this.ctx.audio.playLineComplete();
-    this.ctx.haptics.lineComplete();
+    if (playFeedback) {
+      this.ctx.audio.playLineComplete();
+      this.ctx.haptics.lineComplete();
+    }
     this.setToast(t(lang, fromAtelier ? 'atelierExtraLifeGranted' : 'adRewardGranted'), 2600);
   }
 
@@ -809,16 +811,16 @@ export class SolveScreen implements ScreenView {
       onBack: () => {
         this.ctx.goBack();
       },
-      onAtelierContinue: () => {
+      onAtelierContinue: (fromFreshPurchase = false) => {
         if (this.mounted) {
-          this.grantExtraLife(true);
+          this.grantExtraLife(true, !fromFreshPurchase);
         }
       },
       ...(canOfferAd
         ? {
             onRewarded: () => {
               if (this.mounted) {
-                this.grantExtraLife(false);
+                this.grantExtraLife(false, true);
               }
             },
           }

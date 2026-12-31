@@ -26,7 +26,7 @@ export interface OutOfLivesOptions {
   offerAd?: boolean;
   onRestart: () => void;
   onBack: () => void;
-  onAtelierContinue?: () => void;
+  onAtelierContinue?: (fromFreshPurchase?: boolean) => void;
   onRewarded?: () => void;
 }
 
@@ -46,7 +46,7 @@ export interface SecretUnlockOptions {
 
 export interface AtelierPackModalOptions {
   stacked?: boolean;
-  onUnlocked?: () => void;
+  onUnlocked?: (source: 'purchased' | 'restored') => void;
 }
 
 export interface OverlayController {
@@ -268,7 +268,10 @@ function formatAtelierLinkLabel(ctx: AppContext, lang: Language): string {
 }
 
 export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
-  const overlay = mountOverlay(stack);
+  let restoreBusy = false;
+  const overlay = mountOverlay(stack, {
+    canClose: () => !restoreBusy,
+  });
   if (!overlay) return;
   const { backdrop, close, isClosed } = overlay;
   let confirmReset = false;
@@ -276,6 +279,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
   let whispersOn = ctx.store.getState().settings.whispersEnabled;
   let whispersOsDenied = false;
   let whisperToggleBusy = false;
+  let atelierBannerNoteKey: 'atelierPurchaseSuccess' | 'atelierRestoreSuccess' | null = null;
 
   const syncControlsInPlace = () => {
     const settings = ctx.store.getState().settings;
@@ -426,6 +430,11 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
             ? `<div class="atelier-settings-card ${atelierOwned ? 'owned' : ''}">
                 <p class="atelier-settings-title">✦ ${escapeHtml(t(lang, atelierOwned ? 'atelierPackActiveTitle' : 'atelierPackSettingsTitle'))}</p>
                 <p class="atelier-settings-desc">${escapeHtml(t(lang, atelierOwned ? 'atelierPackActiveDesc' : 'atelierPackSettingsDesc'))}</p>
+                ${
+                  atelierOwned && atelierBannerNoteKey
+                    ? `<p class="atelier-settings-success">${escapeHtml(t(lang, atelierBannerNoteKey))}</p>`
+                    : ''
+                }
                 ${
                   !atelierOwned
                     ? `<button type="button" class="primary-btn sage" id="btn-settings-atelier-open">${escapeHtml(formatAtelierUnlockLabel(ctx, lang))}</button>
@@ -592,17 +601,21 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
       const atelierStatusEl = backdrop.querySelector<HTMLElement>('#settings-atelier-status');
 
       atelierOpenBtn?.addEventListener('click', () => {
+        if (restoreBusy) return;
         ctx.haptics.tapLight();
         openAtelierPackModal(ctx, stack, {
           stacked: true,
-          onUnlocked: () => {
+          onUnlocked: (source) => {
+            atelierBannerNoteKey =
+              source === 'restored' ? 'atelierRestoreSuccess' : 'atelierPurchaseSuccess';
             if (!isClosed()) renderFull();
           },
         });
       });
 
       atelierRestoreBtn?.addEventListener('click', () => {
-        if (atelierRestoreBtn.disabled) return;
+        if (restoreBusy || atelierRestoreBtn.disabled) return;
+        restoreBusy = true;
         ctx.haptics.tapLight();
         atelierRestoreBtn.disabled = true;
         if (atelierOpenBtn) atelierOpenBtn.disabled = true;
@@ -610,8 +623,10 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
         void ctx.purchases
           .restore()
           .then((outcome) => {
+            restoreBusy = false;
             if (isClosed()) return;
             if (outcome === 'restored') {
+              atelierBannerNoteKey = 'atelierRestoreSuccess';
               ctx.audio.playStoryDiscover();
               ctx.haptics.success();
               renderFull();
@@ -621,12 +636,15 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
             if (atelierOpenBtn) atelierOpenBtn.disabled = false;
             if (atelierStatusEl) {
               atelierStatusEl.textContent =
-                outcome === 'not_found'
-                  ? t(lang, 'atelierRestoreNotFound')
-                  : t(lang, 'atelierRestoreUnavailable');
+                outcome === 'busy'
+                  ? t(lang, 'atelierRestoring')
+                  : outcome === 'not_found'
+                    ? t(lang, 'atelierRestoreNotFound')
+                    : t(lang, 'atelierRestoreUnavailable');
             }
           })
           .catch(() => {
+            restoreBusy = false;
             if (isClosed()) return;
             atelierRestoreBtn.disabled = false;
             if (atelierOpenBtn) atelierOpenBtn.disabled = false;
@@ -674,6 +692,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
 
       toggleAtelierBtn?.addEventListener('click', () => {
         ctx.haptics.tapLight();
+        atelierBannerNoteKey = null;
         void ctx.purchases.setDebugOwned(!ctx.purchases.isOwned()).then(() => {
           if (!isClosed()) renderFull();
         });
@@ -1061,7 +1080,7 @@ export function openOutOfLivesModal(
   options: OutOfLivesOptions,
 ): void {
   let busy = false;
-  let pendingAction: 'restart' | 'back' | 'rewarded' | 'atelier' | null = null;
+  let pendingAction: 'restart' | 'back' | 'rewarded' | 'atelier' | 'atelier_fresh' | null = null;
 
   const overlay = mountOverlay(stack, {
     centered: true,
@@ -1071,7 +1090,8 @@ export function openOutOfLivesModal(
       const action = pendingAction ?? (force ? 'force' : 'back');
       if (action === 'restart') options.onRestart();
       else if (action === 'back') options.onBack();
-      else if (action === 'atelier') options.onAtelierContinue?.();
+      else if (action === 'atelier') options.onAtelierContinue?.(false);
+      else if (action === 'atelier_fresh') options.onAtelierContinue?.(true);
       else if (action === 'rewarded') options.onRewarded?.();
     },
   });
@@ -1079,7 +1099,7 @@ export function openOutOfLivesModal(
   const { backdrop, close, isClosed } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
 
-  const dismissWith = (action: 'restart' | 'back' | 'rewarded' | 'atelier') => {
+  const dismissWith = (action: 'restart' | 'back' | 'rewarded' | 'atelier' | 'atelier_fresh') => {
     pendingAction = action;
     close(true);
   };
@@ -1159,7 +1179,7 @@ export function openOutOfLivesModal(
     openAtelierPackModal(ctx, stack, {
       stacked: true,
       onUnlocked: () => {
-        if (!isClosed()) dismissWith('atelier');
+        if (!isClosed()) dismissWith('atelier_fresh');
       },
     });
   });
@@ -1565,17 +1585,19 @@ export function openAtelierPackModal(
           ctx.audio.playStoryDiscover();
           ctx.haptics.success();
           close(true);
-          options?.onUnlocked?.();
+          options?.onUnlocked?.('purchased');
           return;
         }
         setDisabled(false);
         if (statusEl) {
           statusEl.textContent =
-            outcome === 'pending'
-              ? t(lang, 'atelierPurchasePending')
-              : outcome === 'cancelled'
-                ? t(lang, 'atelierPurchaseCancelled')
-                : t(lang, 'atelierPurchaseUnavailable');
+            outcome === 'busy'
+              ? t(lang, 'atelierPurchasing')
+              : outcome === 'pending'
+                ? t(lang, 'atelierPurchasePending')
+                : outcome === 'cancelled'
+                  ? t(lang, 'atelierPurchaseCancelled')
+                  : t(lang, 'atelierPurchaseUnavailable');
         }
       })
       .catch(() => {
@@ -1602,15 +1624,17 @@ export function openAtelierPackModal(
           ctx.audio.playStoryDiscover();
           ctx.haptics.success();
           close(true);
-          options?.onUnlocked?.();
+          options?.onUnlocked?.('restored');
           return;
         }
         setDisabled(false);
         if (statusEl) {
           statusEl.textContent =
-            outcome === 'not_found'
-              ? t(lang, 'atelierRestoreNotFound')
-              : t(lang, 'atelierRestoreUnavailable');
+            outcome === 'busy'
+              ? t(lang, 'atelierRestoring')
+              : outcome === 'not_found'
+                ? t(lang, 'atelierRestoreNotFound')
+                : t(lang, 'atelierRestoreUnavailable');
         }
       })
       .catch(() => {
