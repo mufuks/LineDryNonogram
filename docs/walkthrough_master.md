@@ -100,7 +100,7 @@ C:\MUFUKS\Code\LineDryNonogram\
         ├── platform/ (storage.ts, haptics.ts, lifecycle.ts, rewardedAds.ts) # Capacitor Preferences/Haptics/StatusBar/Splash/AdMob behind injectable seams
         ├── render/ (colorUtils.ts, textileCanvas.ts, rinseEffect.ts, rooftopAssets.ts, rooftopCarouselPhysics.ts, rooftopScene.ts)
         ├── ui/ (router.ts, navigation.ts, overlays.ts, pieceDisplay.ts, solveLayout.ts, boardPointerController.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/{tokens,app,base,home,piece-solve,overlays}.css)
-        └── tests/                                                        # 13 Vitest suites (96 tests, incl. 299-tile + 9-secret contract, zoom, platform services, Android 16/CI & iOS config)
+        └── tests/                                                        # 13 Vitest suites (97 tests, incl. 299-tile + 9-secret contract, zoom, platform services, Android 16/CI & iOS config)
 ```
 
 ---
@@ -182,7 +182,7 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
 ```powershell
 Set-Location C:\MUFUKS\Code\LineDryNonogram\app
 
-# Verify single-source SemVer sync + run all 13 Vitest suites (96 tests)
+# Verify single-source SemVer sync + run all 13 Vitest suites (97 tests)
 npm run version:check
 npm test
 

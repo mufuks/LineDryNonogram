@@ -1,4 +1,9 @@
-import { CERVOCRAFT_BRAND, cervoCraftSealImg } from '../brand/cervoCraft';
+import { Capacitor } from '@capacitor/core';
+import {
+  buildSupportMailto,
+  CERVOCRAFT_BRAND,
+  cervoCraftSealImg,
+} from '../brand/cervoCraft';
 import { MAX_TILE_MISTAKES } from '../engine/nonogram';
 import { computeRooftopJournalStats, isPiecePerfect } from '../engine/progression';
 import { resolveLanguage, t, type StringKey } from '../i18n/strings';
@@ -288,6 +293,15 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     const showAdPrivacy = ctx.ads.isPrivacyOptionsRequired();
     const totalPieces = ctx.manifest.pieces.length;
     const totalSecrets = ctx.manifest.secrets?.length ?? 0;
+    const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0';
+    const supportHref = buildSupportMailto({
+      appName: 'Line Dry: Nonogram',
+      version: appVersion,
+      language: lang,
+      platform: Capacitor.getPlatform(),
+      screen:
+        typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : undefined,
+    });
     renderedLang = lang;
 
     backdrop.innerHTML = `
@@ -381,14 +395,14 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
             <div class="settings-legal-links">
               <a class="settings-legal-link" href="${PRIVACY_POLICY_URL}" target="_blank" rel="noopener noreferrer">${escapeHtml(t(lang, 'btnPrivacyPolicy'))}</a>
               <span class="settings-legal-sep" aria-hidden="true">·</span>
-              <a class="settings-legal-link" href="${CERVOCRAFT_BRAND.mailtoHref}" aria-label="${escapeHtml(t(lang, 'btnContactSupport'))}">${escapeHtml(CERVOCRAFT_BRAND.email)}</a>
+              <a class="settings-legal-link" href="${escapeHtml(supportHref)}" aria-label="${escapeHtml(t(lang, 'btnContactSupport'))}">${escapeHtml(CERVOCRAFT_BRAND.email)}</a>
               ${
                 showAdPrivacy
                   ? `<span class="settings-legal-sep" aria-hidden="true">·</span><button type="button" class="settings-legal-link" id="btn-ad-privacy">${escapeHtml(t(lang, 'btnAdPrivacyOptions'))}</button>`
                   : ''
               }
             </div>
-            <p class="settings-version">v${escapeHtml(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0')}</p>
+            <p class="settings-version">v${escapeHtml(appVersion)}</p>
           </div>
         </div>
       </div>

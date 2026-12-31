@@ -21,7 +21,7 @@ This canonical blueprint defines the shared engineering, brand, versioning, mobi
 
 ### Required Brand Touchpoints
 1. **Launch Signature / Bumper:** Subtle `by CervoCraft` or parchment monogram intro that respects `prefers-reduced-motion`.
-2. **Settings / Profile Colophon:** Circular Warm Terracotta seal (`cervocraft-seal-terracotta.webp`) + app version + `by CervoCraft` + clickable `cervocraft@gmail.com`.
+2. **Settings / Profile Colophon & Zero-SDK Bug Reporting:** Circular Warm Terracotta seal (`cervocraft-seal-terracotta.webp`) + app version + `by CervoCraft` + clickable `cervocraft@gmail.com` powered by the shared zero-dependency `buildSupportMailto({ appName, version, language, platform, screen })` helper (`%20` RFC encoding, strictly anonymous app/version/language/platform/screen metadata, zero personal data, zero telemetry/crash SDKs).
 3. **Branded Privacy Policy:** Standalone static HTML (GitHub Pages ready) displaying the CervoCraft monogram, `by CervoCraft · com.cervocraft.<app>` subtitle, automatic `navigator.language` selection with manual language toggles, and `cervocraft@gmail.com`. New apps use `docs/privacy.html` (existing published URLs like `NokoNotes/docs/privacy-policy.html` are never broken).
 
 ---

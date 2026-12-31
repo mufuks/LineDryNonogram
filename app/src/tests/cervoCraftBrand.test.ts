@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  buildSupportMailto,
   CERVOCRAFT_ASSETS,
   CERVOCRAFT_BRAND,
   CERVOCRAFT_PALETTE,
@@ -87,6 +88,38 @@ describe('CervoCraft portable studio brand kit', () => {
       expect(fs.existsSync(fullPath), `Missing docs/brand master ${rel}`).toBe(true);
       expect(fs.statSync(fullPath).size).toBeGreaterThan(1_000);
     }
+  });
+
+  it('builds privacy-safe pre-filled support mailto links using %20 encoding', () => {
+    const trHref = buildSupportMailto({
+      appName: 'Line Dry: Nonogram',
+      version: '0.4.0',
+      language: 'tr',
+      platform: 'android',
+      screen: '393x851',
+    });
+    expect(trHref.startsWith('mailto:cervocraft@gmail.com?subject=')).toBe(true);
+    expect(trHref).not.toContain('+');
+    expect(decodeURIComponent(trHref)).toContain('[Line Dry: Nonogram v0.4.0] Feedback / Bug');
+    expect(decodeURIComponent(trHref)).toContain('Merhaba CervoCraft');
+    expect(decodeURIComponent(trHref)).toContain('Platform: android');
+    expect(decodeURIComponent(trHref)).toContain('Screen: 393x851');
+
+    for (const [langCode, expectedGreeting] of [
+      ['de', 'Hallo CervoCraft'],
+      ['fr', 'Bonjour CervoCraft'],
+      ['es', 'Hola CervoCraft'],
+      ['it', 'Ciao CervoCraft'],
+      ['ja', 'CervoCraft様'],
+      ['en-GB', 'Hi CervoCraft'],
+      ['ko', 'Hi CervoCraft'],
+    ]) {
+      const href = buildSupportMailto({ appName: 'Line Dry', version: '0.4.0', language: langCode });
+      expect(decodeURIComponent(href)).toContain(expectedGreeting);
+    }
+
+    const overlaysSrc = fs.readFileSync(path.join(APP_ROOT, 'src/ui/overlays.ts'), 'utf-8');
+    expect(overlaysSrc).toContain('buildSupportMailto(');
   });
 
   it('keeps app/src/brand/cervoCraft.ts zero-dependency for drop-in reuse in NokoNotes', () => {

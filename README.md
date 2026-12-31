@@ -106,14 +106,14 @@ npm run dev
 
 Open `http://127.0.0.1:5173/` (best previewed in mobile portrait `393×851` emulation).
 
-### 2. Run Full Verification Suites (131 Automated Tests)
+### 2. Run Full Verification Suites (132 Automated Tests)
 
 ```bash
 # Phase 1 — Verify all 28 pieces (299 tiles) + 9 secrets are 100% pure line-logic solvable
 python tools/build_portfolio.py --verify
 python -m unittest discover -s tools/tests -v
 
-# Phase 2 — SemVer sync check, TypeScript typecheck, 96 Vitest tests, and production bundle
+# Phase 2 — SemVer sync check, TypeScript typecheck, 97 Vitest tests, and production bundle
 cd app
 npm run version:check
 npm run typecheck

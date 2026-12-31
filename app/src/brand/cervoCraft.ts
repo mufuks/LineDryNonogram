@@ -43,6 +43,46 @@ export interface CervoCraftSealOptions {
   readonly className?: string;
 }
 
+export interface CervoCraftSupportMailtoOptions {
+  readonly appName: string;
+  readonly version?: string;
+  readonly language?: string;
+  readonly platform?: string;
+  readonly screen?: string;
+}
+
+const SUPPORT_PROMPTS: Record<string, string> = {
+  tr: 'Merhaba CervoCraft,\n(Yaşadığınız sorunu veya önerinizi buraya yazabilirsiniz.)',
+  en: 'Hi CervoCraft,\n(Describe your feedback or issue here.)',
+  de: 'Hallo CervoCraft,\n(Beschreibe hier kurz dein Feedback oder Problem.)',
+  fr: 'Bonjour CervoCraft,\n(Décrivez ici votre retour ou le problème rencontré.)',
+  es: 'Hola CervoCraft,\n(Describe aquí tu comentario o el problema encontrado.)',
+  it: 'Ciao CervoCraft,\n(Descrivi qui il tuo feedback o il problema riscontrato.)',
+  ja: 'CervoCraft様、\n（ご意見や不具合の内容をこちらにご記入ください。）',
+};
+
+/**
+ * Builds a privacy-safe, RFC-compliant `mailto:` URI (`%20` spaces, never `+`)
+ * pre-filled with strictly anonymous diagnostic metadata (app, version, language,
+ * platform, viewport) so players can report bugs without any telemetry SDK.
+ */
+export function buildSupportMailto(options: CervoCraftSupportMailtoOptions): string {
+  const appName = options.appName.trim() || CERVOCRAFT_BRAND.name;
+  const version = options.version?.trim().replace(/^v/i, '');
+  const versionTag = version ? ` v${version}` : '';
+  const langKey = (options.language ?? 'en').trim().toLowerCase().slice(0, 2);
+  const prompt = SUPPORT_PROMPTS[langKey] ?? SUPPORT_PROMPTS.en;
+
+  const subject = `[${appName}${versionTag}] Feedback / Bug`;
+  const metaLines = [`App: ${appName}${versionTag}`];
+  if (options.language?.trim()) metaLines.push(`Language: ${options.language.trim()}`);
+  if (options.platform?.trim()) metaLines.push(`Platform: ${options.platform.trim()}`);
+  if (options.screen?.trim()) metaLines.push(`Screen: ${options.screen.trim()}`);
+
+  const body = `${prompt}\n\n---\n${metaLines.join('\n')}`;
+  return `${CERVOCRAFT_BRAND.mailtoHref}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 function escapeAttr(value: string): string {
   return value
     .replaceAll('&', '&amp;')
