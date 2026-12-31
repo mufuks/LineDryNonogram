@@ -22,15 +22,18 @@ export interface OutOfLivesOptions {
   gridDims?: string;
   maxLives?: number;
   pieceKind?: PieceKind;
+  atelierPackOwned?: boolean;
   offerAd?: boolean;
   onRestart: () => void;
   onBack: () => void;
+  onAtelierContinue?: () => void;
   onRewarded?: () => void;
 }
 
 export interface HintAdOptions {
   gridDims?: string;
   onRewarded?: () => void;
+  onAtelierUnlocked?: () => void;
 }
 
 export interface SecretUnlockOptions {
@@ -38,6 +41,12 @@ export interface SecretUnlockOptions {
   orderIndex: number;
   offerAd?: boolean;
   onRewarded?: () => void;
+  onAtelierUnlocked?: () => void;
+}
+
+export interface AtelierPackModalOptions {
+  stacked?: boolean;
+  onUnlocked?: () => void;
 }
 
 export interface OverlayController {
@@ -45,6 +54,7 @@ export interface OverlayController {
   openHowToPlay(): void;
   openRooftopJournal(): void;
   openWhisperInvite(): void;
+  openAtelierPack(options?: AtelierPackModalOptions): void;
   openStoryDiscovery(piece: PieceData, storyIndices: number[], onContinue: () => void): void;
   openPieceHang(piece: PieceData, onHang: () => void): void;
   openOutOfLives(options: OutOfLivesOptions): void;
@@ -232,6 +242,7 @@ export function createOverlayController(ctx: AppContext, stack: OverlayStack): O
     openHowToPlay: () => openHowToPlayModal(ctx, stack),
     openRooftopJournal: () => openRooftopJournalModal(ctx, stack),
     openWhisperInvite: () => openWhisperInviteModal(ctx, stack),
+    openAtelierPack: (options) => openAtelierPackModal(ctx, stack, options),
     openStoryDiscovery: (piece, indices, onContinue) =>
       openStoryDiscoverySheet(ctx, stack, piece, indices, onContinue),
     openPieceHang: (piece, onHang) => openPieceHangModal(ctx, stack, piece, onHang),
@@ -240,6 +251,20 @@ export function createOverlayController(ctx: AppContext, stack: OverlayStack): O
     openSecretUnlock: (options) => openSecretUnlockModal(ctx, stack, options),
     openSecretInspect: (piece, onReplay) => openSecretInspectModal(ctx, stack, piece, onReplay),
   };
+}
+
+function formatAtelierUnlockLabel(ctx: AppContext, lang: Language): string {
+  const price = ctx.purchases.getProduct()?.priceString;
+  return price
+    ? t(lang, 'btnAtelierUnlockWithPrice', { price })
+    : t(lang, 'btnAtelierUnlock');
+}
+
+function formatAtelierLinkLabel(ctx: AppContext, lang: Language): string {
+  const price = ctx.purchases.getProduct()?.priceString;
+  return price
+    ? t(lang, 'btnAtelierLinkWithPrice', { price })
+    : t(lang, 'btnAtelierLinkShort');
 }
 
 export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
@@ -302,7 +327,9 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
     const season = ctx.manifest.season;
     const showDebugTools = isDebugBuildEnabled();
     const showWhispersSetting = ctx.notifications.isSupported();
-    const showAdPrivacy = ctx.ads.isPrivacyOptionsRequired();
+    const showAtelierCard = ctx.purchases.isSupported();
+    const atelierOwned = ctx.purchases.isOwned();
+    const showAdPrivacy = !atelierOwned && ctx.ads.isPrivacyOptionsRequired();
     const totalPieces = ctx.manifest.pieces.length;
     const totalSecrets = ctx.manifest.secrets?.length ?? 0;
     const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.1.0';
@@ -394,6 +421,22 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
             : ''
         }
 
+        ${
+          showAtelierCard
+            ? `<div class="atelier-settings-card ${atelierOwned ? 'owned' : ''}">
+                <p class="atelier-settings-title">✦ ${escapeHtml(t(lang, atelierOwned ? 'atelierPackActiveTitle' : 'atelierPackSettingsTitle'))}</p>
+                <p class="atelier-settings-desc">${escapeHtml(t(lang, atelierOwned ? 'atelierPackActiveDesc' : 'atelierPackSettingsDesc'))}</p>
+                ${
+                  !atelierOwned
+                    ? `<button type="button" class="primary-btn sage" id="btn-settings-atelier-open">${escapeHtml(formatAtelierUnlockLabel(ctx, lang))}</button>
+                       <button type="button" class="atelier-restore-btn" id="btn-settings-atelier-restore">${escapeHtml(t(lang, 'btnRestorePurchases'))}</button>
+                       <p class="modal-ad-status" id="settings-atelier-status"></p>`
+                    : ''
+                }
+              </div>`
+            : ''
+        }
+
         <div style="padding-top: 6px; display: flex; flex-direction: column; gap: 8px;">
           <button class="secondary-btn" style="width:100%;" id="btn-settings-howto">${escapeHtml(t(lang, 'btnHowToPlay'))}</button>
           <button class="danger-btn" id="btn-reset-arm" ${confirmReset ? 'hidden' : ''}>${escapeHtml(t(lang, 'settingReset', { season }))}</button>
@@ -412,6 +455,7 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
                       ? `<button class="secondary-btn" style="width:100%;" id="btn-debug-test-whisper">${escapeHtml(t(lang, 'btnDebugTestWhisper'))}</button>`
                       : ''
                   }
+                  <button class="secondary-btn" style="width:100%;" id="btn-debug-toggle-atelier">${escapeHtml(t(lang, atelierOwned ? 'btnDebugToggleAtelierOff' : 'btnDebugToggleAtelierOn'))}</button>
                   <button class="secondary-btn" style="width:100%;" id="btn-debug-reset-all">${escapeHtml(t(lang, 'btnDebugResetAll'))}</button>
                 </div>`
               : ''
@@ -542,6 +586,60 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
       });
     }
 
+    if (showAtelierCard && !atelierOwned) {
+      const atelierOpenBtn = backdrop.querySelector<HTMLButtonElement>('#btn-settings-atelier-open');
+      const atelierRestoreBtn = backdrop.querySelector<HTMLButtonElement>('#btn-settings-atelier-restore');
+      const atelierStatusEl = backdrop.querySelector<HTMLElement>('#settings-atelier-status');
+
+      atelierOpenBtn?.addEventListener('click', () => {
+        ctx.haptics.tapLight();
+        openAtelierPackModal(ctx, stack, {
+          stacked: true,
+          onUnlocked: () => {
+            if (!isClosed()) renderFull();
+          },
+        });
+      });
+
+      atelierRestoreBtn?.addEventListener('click', () => {
+        if (atelierRestoreBtn.disabled) return;
+        ctx.haptics.tapLight();
+        atelierRestoreBtn.disabled = true;
+        if (atelierOpenBtn) atelierOpenBtn.disabled = true;
+        if (atelierStatusEl) atelierStatusEl.textContent = t(lang, 'atelierRestoring');
+        void ctx.purchases
+          .restore()
+          .then((outcome) => {
+            if (isClosed()) return;
+            if (outcome === 'restored') {
+              ctx.audio.playStoryDiscover();
+              ctx.haptics.success();
+              renderFull();
+              return;
+            }
+            atelierRestoreBtn.disabled = false;
+            if (atelierOpenBtn) atelierOpenBtn.disabled = false;
+            if (atelierStatusEl) {
+              atelierStatusEl.textContent =
+                outcome === 'not_found'
+                  ? t(lang, 'atelierRestoreNotFound')
+                  : t(lang, 'atelierRestoreUnavailable');
+            }
+          })
+          .catch(() => {
+            if (isClosed()) return;
+            atelierRestoreBtn.disabled = false;
+            if (atelierOpenBtn) atelierOpenBtn.disabled = false;
+            if (atelierStatusEl) atelierStatusEl.textContent = t(lang, 'atelierRestoreUnavailable');
+          });
+      });
+
+      void ctx.purchases.refreshProduct().then(() => {
+        if (isClosed() || !atelierOpenBtn) return;
+        atelierOpenBtn.textContent = formatAtelierUnlockLabel(ctx, lang);
+      });
+    }
+
     backdrop.querySelector('#btn-reset-arm')?.addEventListener('click', () => {
       confirmReset = true;
       syncControlsInPlace();
@@ -571,7 +669,15 @@ export function openSettingsSheet(ctx: AppContext, stack: OverlayStack): void {
       const solveAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-solve-all');
       const replayIntroBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-replay-intro');
       const testWhisperBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-test-whisper');
+      const toggleAtelierBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-toggle-atelier');
       const resetAllBtn = backdrop.querySelector<HTMLButtonElement>('#btn-debug-reset-all');
+
+      toggleAtelierBtn?.addEventListener('click', () => {
+        ctx.haptics.tapLight();
+        void ctx.purchases.setDebugOwned(!ctx.purchases.isOwned()).then(() => {
+          if (!isClosed()) renderFull();
+        });
+      });
 
       replayIntroBtn?.addEventListener('click', () => {
         ctx.haptics.tapLight();
@@ -740,11 +846,14 @@ export function openRooftopJournalModal(ctx: AppContext, stack: OverlayStack): v
       ? t(lang, 'journalRobinHomeNote')
       : t(lang, 'journalRobinWaitingNote');
 
+    const isSupporter = save.atelierPackOwned === true;
+
     backdrop.innerHTML = `
       <div class="ceremony-card journal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'journalTitle'))}">
         ${ghibliCrestSvg()}
         <p class="ceremony-kicker">${escapeHtml(t(lang, 'journalKicker', { season: ctx.manifest.season }))}</p>
         <h2 class="ceremony-title">${escapeHtml(t(lang, 'journalTitle'))}</h2>
+        ${isSupporter ? `<span class="perfect-stitch-badge supporter-badge">✦ ${escapeHtml(t(lang, 'journalSupporterBadge'))}</span>` : ''}
 
         <div class="journal-grid">
           <div class="journal-stat">
@@ -952,7 +1061,7 @@ export function openOutOfLivesModal(
   options: OutOfLivesOptions,
 ): void {
   let busy = false;
-  let pendingAction: 'restart' | 'back' | 'rewarded' | null = null;
+  let pendingAction: 'restart' | 'back' | 'rewarded' | 'atelier' | null = null;
 
   const overlay = mountOverlay(stack, {
     centered: true,
@@ -962,6 +1071,7 @@ export function openOutOfLivesModal(
       const action = pendingAction ?? (force ? 'force' : 'back');
       if (action === 'restart') options.onRestart();
       else if (action === 'back') options.onBack();
+      else if (action === 'atelier') options.onAtelierContinue?.();
       else if (action === 'rewarded') options.onRewarded?.();
     },
   });
@@ -969,16 +1079,23 @@ export function openOutOfLivesModal(
   const { backdrop, close, isClosed } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
 
-  const dismissWith = (action: 'restart' | 'back' | 'rewarded') => {
+  const dismissWith = (action: 'restart' | 'back' | 'rewarded' | 'atelier') => {
     pendingAction = action;
     close(true);
   };
 
+  const atelierOwned = Boolean(options.atelierPackOwned);
+  const showAtelierUpsell = !atelierOwned && ctx.purchases.isSupported();
   const maxLives = options.maxLives ?? MAX_TILE_MISTAKES;
   const emptyHearts = Array.from({ length: maxLives }, () => lifeHeartSvg(false)).join('');
   const dims = options.gridDims ?? '10×10';
-  const bodyKey =
-    options.pieceKind === 'secret'
+  const bodyKey = atelierOwned
+    ? options.pieceKind === 'secret'
+      ? 'outOfLivesBodySecretAtelier'
+      : options.isSingleTile
+        ? 'outOfLivesBodySingleAtelier'
+        : 'outOfLivesBodyAtelier'
+    : options.pieceKind === 'secret'
       ? 'outOfLivesBodySecret'
       : options.isSingleTile
         ? 'outOfLivesBodySingle'
@@ -994,20 +1111,35 @@ export function openOutOfLivesModal(
       <p class="modal-ad-status" id="modal-ad-status"></p>
       <div class="modal-action-stack">
         ${
-          options.offerAd
-            ? `<button class="primary-btn sage" id="btn-lives-ad">${escapeHtml(t(lang, 'btnWatchAdExtraLife'))}</button>`
-            : ''
+          atelierOwned
+            ? `<button class="primary-btn sage" id="btn-lives-atelier">${escapeHtml(t(lang, 'btnAtelierExtraLife'))}</button>`
+            : options.offerAd
+              ? `<button class="primary-btn sage" id="btn-lives-ad">${escapeHtml(t(lang, 'btnWatchAdExtraLife'))}</button>`
+              : ''
         }
         <button class="primary-btn accent" id="btn-lives-restart">${escapeHtml(t(lang, 'btnRestartTile'))}</button>
         <button class="secondary-btn" style="width:100%;" id="btn-lives-back">${escapeHtml(t(lang, 'btnBack'))}</button>
+        ${
+          showAtelierUpsell
+            ? `<button type="button" class="atelier-upsell-link" id="btn-lives-atelier-upsell">${escapeHtml(formatAtelierLinkLabel(ctx, lang))}</button>`
+            : ''
+        }
       </div>
     </div>
   `;
 
+  const atelierBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-atelier');
   const adBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-ad');
   const restartBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-restart');
   const backBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-back');
+  const upsellBtn = backdrop.querySelector<HTMLButtonElement>('#btn-lives-atelier-upsell');
   const statusEl = backdrop.querySelector<HTMLElement>('#modal-ad-status');
+
+  atelierBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    dismissWith('atelier');
+  });
 
   restartBtn?.addEventListener('click', () => {
     if (busy) return;
@@ -1021,12 +1153,23 @@ export function openOutOfLivesModal(
     dismissWith('back');
   });
 
-  if (options.offerAd) {
+  upsellBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    openAtelierPackModal(ctx, stack, {
+      stacked: true,
+      onUnlocked: () => {
+        if (!isClosed()) dismissWith('atelier');
+      },
+    });
+  });
+
+  if (!atelierOwned && options.offerAd) {
     bindRewardedAdButton({
       ctx,
       lang,
       adBtn,
-      siblingButtons: [restartBtn, backBtn],
+      siblingButtons: [restartBtn, backBtn, upsellBtn],
       statusEl,
       dismissedMessageKey: 'adNotCompleted',
       isClosed,
@@ -1054,6 +1197,7 @@ export function openHintAdModal(
   if (!overlay) return;
   const { backdrop, close, isClosed } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
+  const showAtelierUpsell = !ctx.purchases.isOwned() && ctx.purchases.isSupported();
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'hintAdTitle'))}">
@@ -1068,12 +1212,18 @@ export function openHintAdModal(
       <div class="modal-action-stack">
         <button class="primary-btn sage" id="btn-hint-watch-ad">${escapeHtml(t(lang, 'btnWatchAdHint'))}</button>
         <button class="secondary-btn" style="width:100%;" id="btn-hint-cancel">${escapeHtml(t(lang, 'btnCancel'))}</button>
+        ${
+          showAtelierUpsell
+            ? `<button type="button" class="atelier-upsell-link" id="btn-hint-atelier-upsell">${escapeHtml(formatAtelierLinkLabel(ctx, lang))}</button>`
+            : ''
+        }
       </div>
     </div>
   `;
 
   const adBtn = backdrop.querySelector<HTMLButtonElement>('#btn-hint-watch-ad');
   const cancelBtn = backdrop.querySelector<HTMLButtonElement>('#btn-hint-cancel');
+  const upsellBtn = backdrop.querySelector<HTMLButtonElement>('#btn-hint-atelier-upsell');
   const statusEl = backdrop.querySelector<HTMLElement>('#modal-hint-ad-status');
 
   cancelBtn?.addEventListener('click', () => {
@@ -1082,11 +1232,25 @@ export function openHintAdModal(
     close(false);
   });
 
+  upsellBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    openAtelierPackModal(ctx, stack, {
+      stacked: true,
+      onUnlocked: () => {
+        if (!isClosed()) {
+          close(true);
+          options.onAtelierUnlocked?.();
+        }
+      },
+    });
+  });
+
   bindRewardedAdButton({
     ctx,
     lang,
     adBtn,
-    siblingButtons: [cancelBtn],
+    siblingButtons: [cancelBtn, upsellBtn],
     statusEl,
     dismissedMessageKey: 'hintAdNotCompleted',
     isClosed,
@@ -1117,6 +1281,7 @@ export function openSecretUnlockModal(
   const { backdrop, close, isClosed } = overlay;
   const lang = resolveLanguage(ctx.store.getState().settings.language);
   const canWatchAd = Boolean(options.offerAd);
+  const showAtelierUpsell = !ctx.purchases.isOwned() && ctx.purchases.isSupported();
   const titleText = t(lang, 'secretSilhouetteTitle', { order: options.orderIndex });
 
   backdrop.innerHTML = `
@@ -1136,12 +1301,18 @@ export function openSecretUnlockModal(
             : ''
         }
         <button class="secondary-btn" style="width:100%;" id="btn-secret-cancel">${escapeHtml(t(lang, 'btnLeaveForNow'))}</button>
+        ${
+          showAtelierUpsell
+            ? `<button type="button" class="atelier-upsell-link" id="btn-secret-atelier-upsell">${escapeHtml(formatAtelierLinkLabel(ctx, lang))}</button>`
+            : ''
+        }
       </div>
     </div>
   `;
 
   const adBtn = backdrop.querySelector<HTMLButtonElement>('#btn-secret-watch-ad');
   const cancelBtn = backdrop.querySelector<HTMLButtonElement>('#btn-secret-cancel');
+  const upsellBtn = backdrop.querySelector<HTMLButtonElement>('#btn-secret-atelier-upsell');
   const statusEl = backdrop.querySelector<HTMLElement>('#modal-secret-ad-status');
 
   cancelBtn?.addEventListener('click', () => {
@@ -1150,12 +1321,26 @@ export function openSecretUnlockModal(
     close(false);
   });
 
+  upsellBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    openAtelierPackModal(ctx, stack, {
+      stacked: true,
+      onUnlocked: () => {
+        if (!isClosed()) {
+          close(true);
+          options.onAtelierUnlocked?.();
+        }
+      },
+    });
+  });
+
   if (canWatchAd) {
     bindRewardedAdButton({
       ctx,
       lang,
       adBtn,
-      siblingButtons: [cancelBtn],
+      siblingButtons: [cancelBtn, upsellBtn],
       statusEl,
       dismissedMessageKey: 'secretAdNotCompleted',
       isClosed,
@@ -1305,6 +1490,141 @@ export function openWhisperInviteModal(ctx: AppContext, stack: OverlayStack): vo
     ctx.haptics.tapLight();
     void ctx.whispers.dismissInvite();
     close(true);
+  });
+
+  ctx.overlayRoot.appendChild(backdrop);
+}
+
+export function openAtelierPackModal(
+  ctx: AppContext,
+  stack: OverlayStack,
+  options?: AtelierPackModalOptions,
+): void {
+  let busy = false;
+  const overlay = mountOverlay(stack, {
+    centered: true,
+    allowStacking: Boolean(options?.stacked),
+    canClose: () => !busy,
+  });
+  if (!overlay) return;
+  const { backdrop, close, isClosed } = overlay;
+  const lang = resolveLanguage(ctx.store.getState().settings.language);
+
+  backdrop.innerHTML = `
+    <div class="ceremony-card atelier-modal-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(lang, 'atelierPackTitle'))}">
+      ${ghibliCrestSvg()}
+      <div class="atelier-modal-seal" aria-hidden="true">
+        ${cervoCraftSealImg({ size: 64, className: 'atelier-modal-seal-img' })}
+      </div>
+      <p class="ceremony-kicker">${escapeHtml(t(lang, 'atelierPackKicker'))}</p>
+      <h2 class="ceremony-title">${escapeHtml(t(lang, 'atelierPackTitle'))}</h2>
+      <ul class="atelier-perks-list">
+        <li><span class="atelier-perk-star" aria-hidden="true">✦</span><span>${escapeHtml(t(lang, 'atelierPackPerkSecrets'))}</span></li>
+        <li><span class="atelier-perk-star" aria-hidden="true">✦</span><span>${escapeHtml(t(lang, 'atelierPackPerkHints'))}</span></li>
+        <li><span class="atelier-perk-star" aria-hidden="true">✦</span><span>${escapeHtml(t(lang, 'atelierPackPerkLives'))}</span></li>
+        <li><span class="atelier-perk-star" aria-hidden="true">✦</span><span>${escapeHtml(t(lang, 'atelierPackPerkSupporter'))}</span></li>
+      </ul>
+      <p class="modal-ad-status" id="atelier-modal-status"></p>
+      <div class="modal-action-stack">
+        <button class="primary-btn accent" id="btn-atelier-buy">${escapeHtml(formatAtelierUnlockLabel(ctx, lang))}</button>
+        <button type="button" class="atelier-restore-btn" id="btn-atelier-restore">${escapeHtml(t(lang, 'btnRestorePurchases'))}</button>
+        <button class="secondary-btn" style="width:100%;" id="btn-atelier-close">${escapeHtml(t(lang, 'btnLeaveForNow'))}</button>
+      </div>
+    </div>
+  `;
+
+  const buyBtn = backdrop.querySelector<HTMLButtonElement>('#btn-atelier-buy');
+  const restoreBtn = backdrop.querySelector<HTMLButtonElement>('#btn-atelier-restore');
+  const closeBtn = backdrop.querySelector<HTMLButtonElement>('#btn-atelier-close');
+  const statusEl = backdrop.querySelector<HTMLElement>('#atelier-modal-status');
+
+  const setDisabled = (disabled: boolean) => {
+    if (buyBtn) buyBtn.disabled = disabled;
+    if (restoreBtn) restoreBtn.disabled = disabled;
+    if (closeBtn) closeBtn.disabled = disabled;
+  };
+
+  void ctx.purchases.refreshProduct().then(() => {
+    if (isClosed() || !buyBtn) return;
+    buyBtn.textContent = formatAtelierUnlockLabel(ctx, lang);
+  });
+
+  buyBtn?.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    ctx.haptics.tapLight();
+    setDisabled(true);
+    if (statusEl) statusEl.textContent = t(lang, 'atelierPurchasing');
+
+    void ctx.purchases
+      .purchase()
+      .then((outcome) => {
+        if (isClosed()) return;
+        busy = false;
+        if (outcome === 'purchased') {
+          ctx.audio.playStoryDiscover();
+          ctx.haptics.success();
+          close(true);
+          options?.onUnlocked?.();
+          return;
+        }
+        setDisabled(false);
+        if (statusEl) {
+          statusEl.textContent =
+            outcome === 'pending'
+              ? t(lang, 'atelierPurchasePending')
+              : outcome === 'cancelled'
+                ? t(lang, 'atelierPurchaseCancelled')
+                : t(lang, 'atelierPurchaseUnavailable');
+        }
+      })
+      .catch(() => {
+        if (isClosed()) return;
+        busy = false;
+        setDisabled(false);
+        if (statusEl) statusEl.textContent = t(lang, 'atelierPurchaseUnavailable');
+      });
+  });
+
+  restoreBtn?.addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    ctx.haptics.tapLight();
+    setDisabled(true);
+    if (statusEl) statusEl.textContent = t(lang, 'atelierRestoring');
+
+    void ctx.purchases
+      .restore()
+      .then((outcome) => {
+        if (isClosed()) return;
+        busy = false;
+        if (outcome === 'restored') {
+          ctx.audio.playStoryDiscover();
+          ctx.haptics.success();
+          close(true);
+          options?.onUnlocked?.();
+          return;
+        }
+        setDisabled(false);
+        if (statusEl) {
+          statusEl.textContent =
+            outcome === 'not_found'
+              ? t(lang, 'atelierRestoreNotFound')
+              : t(lang, 'atelierRestoreUnavailable');
+        }
+      })
+      .catch(() => {
+        if (isClosed()) return;
+        busy = false;
+        setDisabled(false);
+        if (statusEl) statusEl.textContent = t(lang, 'atelierRestoreUnavailable');
+      });
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    if (busy) return;
+    ctx.haptics.tapLight();
+    close(false);
   });
 
   ctx.overlayRoot.appendChild(backdrop);

@@ -475,6 +475,18 @@ export class HomeScreen implements ScreenView {
     }
 
     const canOfferAd = this.ctx.ads.isAvailable();
+    const openSecretAfterUnlock = () => {
+      if (!this.mounted) return;
+      this.ctx.audio.playStoryDiscover();
+      this.ctx.haptics.success();
+      this.ctx.navigate({
+        screen: 'solve',
+        pieceId: entry.id,
+        tileIndex: 0,
+        isReplay: false,
+      });
+    };
+
     this.ctx.modals.openSecretUnlock({
       secretId: entry.id,
       orderIndex: entry.orderIndex,
@@ -484,17 +496,11 @@ export class HomeScreen implements ScreenView {
             onRewarded: () => {
               if (!this.mounted) return;
               this.ctx.store.unlockSecret(entry.id);
-              this.ctx.audio.playStoryDiscover();
-              this.ctx.haptics.success();
-              this.ctx.navigate({
-                screen: 'solve',
-                pieceId: entry.id,
-                tileIndex: 0,
-                isReplay: false,
-              });
+              openSecretAfterUnlock();
             },
           }
         : {}),
+      onAtelierUnlocked: openSecretAfterUnlock,
     });
   }
 

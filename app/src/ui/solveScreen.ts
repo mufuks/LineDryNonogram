@@ -146,6 +146,12 @@ export class SolveScreen implements ScreenView {
     });
   }
 
+  private computeSettingsKey(): string {
+    const state = this.ctx.store.getState();
+    const s = state.settings;
+    return `${resolveLanguage(s.language)}:${s.autoCross}:${state.atelierPackOwned === true}`;
+  }
+
   mount(container: HTMLElement): void {
     this.mounted = true;
     const screen = document.createElement('section');
@@ -163,29 +169,35 @@ export class SolveScreen implements ScreenView {
     window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('keydown', this.onKeyDown);
 
-    const settingsKeyOf = () => {
-      const s = this.ctx.store.getState().settings;
-      return `${resolveLanguage(s.language)}:${s.autoCross}`;
-    };
-    this.lastSettingsKey = settingsKeyOf();
-
-    let lastAutoCross = this.ctx.store.getState().settings.autoCross;
+    this.lastSettingsKey = this.computeSettingsKey();
 
     this.unsubscribe = this.ctx.store.subscribe(() => {
       if (!this.mounted || !this.piece || !this.tile) return;
       if (this.phase === 'rinsing') return;
-      const nextSettings = this.ctx.store.getState().settings;
-      const nextKey = settingsKeyOf();
+      const nextKey = this.computeSettingsKey();
       if (nextKey === this.lastSettingsKey) return;
+      const [prevLang, prevAutoCrossStr, prevAtelierStr] = this.lastSettingsKey.split(':');
+      const [nextLang, nextAutoCrossStr, nextAtelierStr] = nextKey.split(':');
       this.lastSettingsKey = nextKey;
-      if (!lastAutoCross && nextSettings.autoCross && this.phase === 'playing') {
+
+      const langChanged = nextLang !== prevLang;
+      const prevAutoCross = prevAutoCrossStr === 'true';
+      const nextAutoCross = nextAutoCrossStr === 'true';
+      const autoCrossChanged = nextAutoCross !== prevAutoCross;
+      const atelierChanged = nextAtelierStr !== prevAtelierStr;
+
+      if (!langChanged && !autoCrossChanged && atelierChanged) {
+        this.syncHintButtonInPlace();
+        return;
+      }
+
+      if (!prevAutoCross && nextAutoCross && this.phase === 'playing') {
         const retro = applyAutoCrossToCompletedLines(this.grid, this.targetBits, this.tile);
         if (retro.autoCrossedCells.length > 0) {
           this.grid = retro.grid;
           this.persistDraft();
         }
       }
-      lastAutoCross = nextSettings.autoCross;
       this.renderShell();
     });
 
@@ -767,7 +779,7 @@ export class SolveScreen implements ScreenView {
     this.renderShell();
   }
 
-  private grantExtraLife(): void {
+  private grantExtraLife(fromAtelier: boolean = false): void {
     this.mistakes = Math.max(0, this.maxMistakes - 1);
     this.lastRejectedCellKey = null;
     this.phase = 'playing';
@@ -778,16 +790,18 @@ export class SolveScreen implements ScreenView {
     const lang = resolveLanguage(this.ctx.store.getState().settings.language);
     this.ctx.audio.playLineComplete();
     this.ctx.haptics.lineComplete();
-    this.setToast(t(lang, 'adRewardGranted'), 2600);
+    this.setToast(t(lang, fromAtelier ? 'atelierExtraLifeGranted' : 'adRewardGranted'), 2600);
   }
 
   private openOutOfLivesPrompt(): void {
-    const canOfferAd = this.ctx.ads.isAvailable();
+    const atelierOwned = this.ctx.store.getState().atelierPackOwned === true;
+    const canOfferAd = !atelierOwned && this.ctx.ads.isAvailable();
     this.ctx.modals.openOutOfLives({
       isSingleTile: this.piece?.tiles.length === 1,
       gridDims: formatGridDims(this.gridCols, this.gridRows),
       maxLives: this.maxMistakes,
       pieceKind: this.piece?.kind,
+      atelierPackOwned: atelierOwned,
       offerAd: canOfferAd,
       onRestart: () => {
         this.restartTileFresh();
@@ -795,11 +809,16 @@ export class SolveScreen implements ScreenView {
       onBack: () => {
         this.ctx.goBack();
       },
+      onAtelierContinue: () => {
+        if (this.mounted) {
+          this.grantExtraLife(true);
+        }
+      },
       ...(canOfferAd
         ? {
             onRewarded: () => {
               if (this.mounted) {
-                this.grantExtraLife();
+                this.grantExtraLife(false);
               }
             },
           }
@@ -831,6 +850,9 @@ export class SolveScreen implements ScreenView {
   }
 
   private buildHintBadgeHtml(): string {
+    if (this.ctx.store.getState().atelierPackOwned === true) {
+      return `<span class="hint-badge atelier" id="solve-hint-badge" aria-hidden="true">✦</span>`;
+    }
     const freeLeft = Math.max(0, MAX_FREE_TILE_HINTS - this.freeHintsUsed);
     if (freeLeft > 0) {
       return `<span class="hint-badge" id="solve-hint-badge">${freeLeft}</span>`;
@@ -844,15 +866,19 @@ export class SolveScreen implements ScreenView {
   private syncHintButtonInPlace(): void {
     const btn = this.root?.querySelector<HTMLButtonElement>('#btn-solve-hint');
     if (!btn) return;
+    const atelierOwned = this.ctx.store.getState().atelierPackOwned === true;
     const freeLeft = Math.max(0, MAX_FREE_TILE_HINTS - this.freeHintsUsed);
-    btn.classList.toggle('hint-exhausted', freeLeft === 0 && !this.ctx.ads.isAvailable());
+    btn.classList.toggle(
+      'hint-exhausted',
+      !atelierOwned && freeLeft === 0 && !this.ctx.ads.isAvailable(),
+    );
     const badge = btn.querySelector('#solve-hint-badge');
     if (badge) {
       badge.outerHTML = this.buildHintBadgeHtml();
     }
   }
 
-  private applyResolvedHint(hint: HintResult, fromAd: boolean): void {
+  private applyResolvedHint(hint: HintResult, source: 'free' | 'ad' | 'atelier'): void {
     if (!this.tile || this.phase !== 'playing') return;
     const settings = this.ctx.store.getState().settings;
     const prevHintKey = this.hintKey;
@@ -874,7 +900,13 @@ export class SolveScreen implements ScreenView {
       this.ctx.haptics.lineComplete();
     }
     const lang = resolveLanguage(settings.language);
-    this.setToast(t(lang, fromAd ? 'hintAdGranted' : 'hintApplied'), 2400);
+    const toastKey =
+      source === 'ad'
+        ? 'hintAdGranted'
+        : source === 'atelier'
+          ? 'atelierHintGranted'
+          : 'hintApplied';
+    this.setToast(t(lang, toastKey), 2400);
     this.syncCellsAndClues(res.autoCrossedCells, {
       dirtyRow: hint.r,
       dirtyCol: hint.c,
@@ -907,14 +939,20 @@ export class SolveScreen implements ScreenView {
     const hint = computeGentleHint(this.grid, this.targetBits);
     if (!hint) return;
 
-    const lang = resolveLanguage(this.ctx.store.getState().settings.language);
+    const state = this.ctx.store.getState();
+    const lang = resolveLanguage(state.settings.language);
+    if (state.atelierPackOwned === true) {
+      this.applyResolvedHint(hint, 'atelier');
+      return;
+    }
+
     if (this.freeHintsUsed < MAX_FREE_TILE_HINTS) {
       this.freeHintsUsed = Math.min(MAX_FREE_TILE_HINTS, this.freeHintsUsed + 1);
       if (!this.isReplay && this.piece) {
         this.ctx.store.saveTileHintsUsed(this.piece, this.tile.index, this.freeHintsUsed);
       }
       this.syncHintButtonInPlace();
-      this.applyResolvedHint(hint, false);
+      this.applyResolvedHint(hint, 'free');
       return;
     }
 
@@ -931,7 +969,14 @@ export class SolveScreen implements ScreenView {
         if (!this.mounted) return;
         const freshHint = computeGentleHint(this.grid, this.targetBits);
         if (freshHint) {
-          this.applyResolvedHint(freshHint, true);
+          this.applyResolvedHint(freshHint, 'ad');
+        }
+      },
+      onAtelierUnlocked: () => {
+        if (!this.mounted) return;
+        const freshHint = computeGentleHint(this.grid, this.targetBits);
+        if (freshHint) {
+          this.applyResolvedHint(freshHint, 'atelier');
         }
       },
     });
@@ -1288,7 +1333,7 @@ export class SolveScreen implements ScreenView {
     const save = this.ctx.store.getState();
     const settings = save.settings;
     const lang = resolveLanguage(settings.language);
-    this.lastSettingsKey = `${lang}:${settings.autoCross}`;
+    this.lastSettingsKey = this.computeSettingsKey();
     const entry = findManifestEntry(this.ctx.manifest, piece.id);
     const meta = entry
       ? getDisplayMetadata(this.ctx.manifest, entry, save, lang, piece.storyDetails.length)
@@ -1418,7 +1463,7 @@ export class SolveScreen implements ScreenView {
           <p class="screen-sub">${escapeHtml(tileSub)}</p>
         </div>
         <div class="topbar-right">
-          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''} ${this.freeHintsUsed >= MAX_FREE_TILE_HINTS && !this.ctx.ads.isAvailable() ? 'hint-exhausted' : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
+          <button class="icon-btn bordered ${isFinishedView ? 'hidden-soft' : ''} ${this.ctx.store.getState().atelierPackOwned !== true && this.freeHintsUsed >= MAX_FREE_TILE_HINTS && !this.ctx.ads.isAvailable() ? 'hint-exhausted' : ''}" id="btn-solve-hint" aria-label="${escapeHtml(t(lang, 'btnHint'))}">
             <img class="ui-icon" src="./art/icons/icon-hint.png" alt="" aria-hidden="true" />
             <span>${escapeHtml(t(lang, 'btnHint'))}</span>
             ${this.buildHintBadgeHtml()}

@@ -631,4 +631,40 @@ describe('offline persistence & checksum resilience (Review Focus #3)', () => {
     expect(store.getState().settings.whispersEnabled).toBe(true);
     expect(store.getState().settings.whisperPromptShown).toBe(false);
   });
+
+  it('persists atelierPackOwned across reloads and preserves paid entitlement across all progress resets (Review Focus #5)', async () => {
+    const adapter = createMemoryStorage();
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'manifest.json'), 'utf-8'),
+    ) as ManifestData;
+
+    // Legacy save without atelierPackOwned defaults cleanly to undefined/falsy
+    const legacyRaw = JSON.stringify({
+      schemaVersion: 1,
+      updatedAt: '2026-12-30T10:00:00.000Z',
+      settings: { language: 'tr' },
+      pieces: {},
+    });
+    const migrated = await loadSaveState(createMemoryStorage({ [SAVE_STORAGE_KEY]: legacyRaw }));
+    expect(migrated.atelierPackOwned).toBeUndefined();
+
+    const store = new GameStore(manifest, createDefaultSaveState('tr'), adapter);
+    expect(store.getState().atelierPackOwned).toBeUndefined();
+
+    await store.setAtelierPackOwned(true);
+    const reloaded = await loadSaveState(adapter, 'en');
+    expect(reloaded.atelierPackOwned).toBe(true);
+
+    // Normal Season 1 reset AND full debug reset must both preserve paid Atelier Pack entitlement
+    await store.resetAllProgress();
+    expect(store.getState().atelierPackOwned).toBe(true);
+
+    await store.resetAllProgress({ includeSecrets: true, resetWhisperPrompt: true });
+    expect(store.getState().atelierPackOwned).toBe(true);
+    expect((await loadSaveState(adapter, 'en')).atelierPackOwned).toBe(true);
+
+    await store.setAtelierPackOwned(false);
+    expect(store.getState().atelierPackOwned).toBeUndefined();
+    expect((await loadSaveState(adapter, 'en')).atelierPackOwned).toBeUndefined();
+  });
 });

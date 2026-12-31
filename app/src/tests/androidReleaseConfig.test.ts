@@ -316,4 +316,19 @@ describe('Android release build & splash screen invariants', () => {
     expect(capConfig).toMatch(/smallIcon:\s*'ic_stat_linedry'/);
     expect(capConfig).toMatch(/iconColor:\s*'#C86B45'/);
   });
+
+  it('declares Google Play BILLING permission and keeps @capgo/native-purchases + BillingClient under R8', () => {
+    const manifest = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/src/main/AndroidManifest.xml'),
+      'utf-8',
+    );
+    const proguard = fs.readFileSync(
+      path.join(APP_ROOT, 'android/app/proguard-rules.pro'),
+      'utf-8',
+    );
+
+    expect(manifest).toContain('com.android.vending.BILLING');
+    expect(proguard).toContain('ee.forgr.nativepurchases.**');
+    expect(proguard).toContain('com.android.billingclient.**');
+  });
 });

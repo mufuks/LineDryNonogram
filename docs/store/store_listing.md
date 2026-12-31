@@ -26,7 +26,7 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
 - **Contact / Support Email:** `cervocraft@gmail.com`
 - **App Category:** Games → **Puzzle**
 - **Tags (max 5):** `Nonogram`, `Logic`, `Puzzle`, `Relaxing`, `Offline`
-- **Pricing:** Free (with optional Rewarded Ads only — NO In-App Purchases, NO forced banner/interstitial ads)
+- **Pricing:** Free (with optional Rewarded Ads + optional one-time non-consumable **Atelier Pack** (`atelier_pack`) to remove all ads and unlock all 9 Balcony Secrets — NO subscriptions, NO consumables, NO forced banner/interstitial ads)
 - **Package ID:** `com.cervocraft.linedry`
 
 ### Turkish (`tr-TR`)
@@ -150,10 +150,10 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
    Add the 4 keystore secrets + 2 real AdMob secrets in GitHub **Settings → Secrets and variables → Actions**:
    - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
    - `ADMOB_APP_ID` (`ca-app-pub-XXXX~YYYY`), `ADMOB_REWARDED_UNIT_ID` (`ca-app-pub-XXXX/ZZZZ`)
-3. **AdMob Console Setup:**
-   - Create App (`Line Dry: Nonogram`, Android) + 1 Rewarded Ad Unit.
-   - Open **Privacy & messaging → European regulations (GDPR)** → Create & publish a standard consent message linked to your app and Privacy Policy URL.
-   - Update `docs/app-ads.txt` with your real `pub-XXXXXXXXXXXXXXXX` ID once published.
+3. **AdMob & In-App Purchase (`atelier_pack`) Console Setup:**
+   - **AdMob:** Create App (`Line Dry: Nonogram`, Android) + 1 Rewarded Ad Unit, publish a **Privacy & messaging → European regulations (GDPR)** message linked to your Privacy Policy URL, and host `app-ads.txt` at the root of your developer website (`https://mufuks.github.io/app-ads.txt`).
+   - **Google Play IAP (`atelier_pack`):** Open **Monetize → Products → In-app products → Create product**, set Product ID **`atelier_pack`** (One-time / Non-consumable), recommended price **\$2.99 / €2.99** (Turkey PPP: **₺69,99–₺79,99**), activate the product, enroll in Google Play's **15% Service Fee Program** (for < \$1M/yr studios), and add your test Gmail accounts under **Setup → License testing** to verify purchase & restore flows without charges.
+   - **App Store Connect IAP (`atelier_pack`):** Create matching Non-Consumable product ID **`atelier_pack`** and enroll in the **App Store Small Business Program (15%)**.
 4. **Bump Version to `1.0.0` (when ready for first Play Store upload):**
    - Update `"version": "1.0.0"` in `app/package.json` & `app/package-lock.json` (`versionCode` becomes `10000` automatically).
    - Push to `master` and trigger `.github/workflows/android-apk.yml` with `build_aab: true` → download `LineDry-v1.0.0-release.aab`.

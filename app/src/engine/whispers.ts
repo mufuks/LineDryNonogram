@@ -144,9 +144,10 @@ function selectPrimaryWhisper(
     }
   }
 
-  // Priority 4: Unlocked unsolved Balcony Secret, or Season 1 done with unsolved secrets remaining
+  // Priority 4: Explicitly unlocked unsolved Balcony Secret, or Season 1 done with unsolved secrets remaining
+  // (Avoids letting Atelier Pack's blanket secret access hijack Season 1 piece #1 before the player engages a secret)
   const unlockedUnsolvedSecret = orderedSecrets.find(
-    (s) => getSecretAccessState(save, s.id) === 'active',
+    (s) => (save.unlockedSecrets?.includes(s.id) ?? false) && getSecretAccessState(save, s.id) === 'active',
   );
   if (unlockedUnsolvedSecret) {
     return {

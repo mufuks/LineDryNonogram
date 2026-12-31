@@ -309,4 +309,42 @@ describe('pure rooftop whisper planner & quiet evening anchor', () => {
     expect(src).not.toMatch(/from\s+['"]\.\.\/(state|i18n|ui|platform)\//);
     expect(src).not.toContain('@capacitor/');
   });
+
+  it('does not hijack Season 1 piece #1 with balcony_secret solely because atelierPackOwned is true (Review Focus #5)', () => {
+    const now = new Date(2026, 11, 31, 12, 0, 0);
+    const freshOwned = createDefaultSaveState('tr');
+    freshOwned.atelierPackOwned = true;
+
+    const planned = planRooftopWhispers(MANIFEST, freshOwned, now);
+    expect(planned).toHaveLength(2);
+    expect(planned[0]).toMatchObject({
+      kind: 'rooftop_bundle',
+      targetKind: 'piece',
+      pieceId: 'mem-10',
+    });
+
+    // If the Atelier Pack owner actively drafts a secret, Priority 3 (workbench_draft) DOES catch it
+    const secret01 = MANIFEST.secrets![0]!;
+    freshOwned.pieces[secret01.id] = {
+      checksum: secret01.checksum,
+      solvedTiles: [],
+      discoveredStories: [],
+      completed: false,
+      drafts: { 0: '1' + '0'.repeat(224) },
+    };
+    const draftedPlanned = planRooftopWhispers(MANIFEST, freshOwned, now);
+    expect(draftedPlanned[0]).toMatchObject({
+      kind: 'workbench_draft',
+      targetKind: 'secret',
+      pieceId: secret01.id,
+      focusSlotX: secret01.slotPosition,
+    });
+
+    // Once Season 1 is 100% done, unsolved secrets surface via balcony_secret
+    const seasonDoneOwned = createDefaultSaveState('tr');
+    seasonDoneOwned.atelierPackOwned = true;
+    completeAllSeasonPieces(seasonDoneOwned);
+    const postSeason = planRooftopWhispers(MANIFEST, seasonDoneOwned, now);
+    expect(postSeason[0]?.kind).toBe('balcony_secret');
+  });
 });

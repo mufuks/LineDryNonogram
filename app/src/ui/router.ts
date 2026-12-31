@@ -8,6 +8,7 @@ import type { ManifestData, PaletteData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
 import { resolveAppBackRoute } from './navigation';
 import type { OverlayController } from './overlays';
+import type { PurchaseCoordinator } from './purchaseCoordinator';
 import type { WhisperCoordinator } from './whisperCoordinator';
 
 export type RouteState =
@@ -43,6 +44,7 @@ export interface AppContext {
   audio: AudioEngine;
   haptics: HapticsService;
   ads: RewardedAdService;
+  purchases: PurchaseCoordinator;
   notifications: NotificationService;
   whispers: WhisperCoordinator;
   overlayRoot: HTMLElement;

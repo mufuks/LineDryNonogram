@@ -358,6 +358,22 @@ export class GameStore {
     await this.enqueueImmediateSave();
   }
 
+  async setAtelierPackOwned(owned: boolean): Promise<void> {
+    if (Boolean(this.state.atelierPackOwned) === owned) return;
+    const nextState: SaveStateV1 = {
+      ...this.state,
+      updatedAt: new Date().toISOString(),
+    };
+    if (owned) {
+      nextState.atelierPackOwned = true;
+    } else {
+      delete nextState.atelierPackOwned;
+    }
+    this.state = nextState;
+    this.emit();
+    await this.enqueueImmediateSave();
+  }
+
   async completeAllForDebug(loadedPieces?: readonly PieceData[]): Promise<void> {
     const pieceMap = new Map<string, PieceData>();
     for (const piece of loadedPieces ?? []) {
@@ -400,15 +416,17 @@ export class GameStore {
     const keepSettings: UserSettings = options?.resetWhisperPrompt
       ? { ...this.state.settings, whisperPromptShown: false }
       : this.state.settings;
+    const keepAtelier = this.state.atelierPackOwned === true;
     const includeSecrets = options?.includeSecrets ?? false;
     const fresh = createDefaultSaveState(keepSettings.language);
     if (includeSecrets) {
       this.state = {
         ...fresh,
         settings: keepSettings,
+        ...(keepAtelier ? { atelierPackOwned: true } : {}),
       };
     } else {
-      // Preserve permanently ad-unlocked balcony secrets & non-season piece records
+      // Preserve permanently ad-unlocked balcony secrets, paid Atelier Pack, & non-season piece records
       const seasonPieceIds = new Set(this.manifest.pieces.map((p) => p.id));
       const keptPieces: Record<string, PieceSaveRecord> = {};
       for (const [id, rec] of Object.entries(this.state.pieces)) {
@@ -423,6 +441,7 @@ export class GameStore {
         ...(this.state.unlockedSecrets && this.state.unlockedSecrets.length > 0
           ? { unlockedSecrets: [...this.state.unlockedSecrets] }
           : {}),
+        ...(keepAtelier ? { atelierPackOwned: true } : {}),
       };
     }
     this.emit();

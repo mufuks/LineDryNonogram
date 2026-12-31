@@ -23,6 +23,7 @@ import { detectDeviceLanguage, resolveLanguage, t } from './i18n/strings';
 import { createHapticsService } from './platform/haptics';
 import { hideNativeSplash, initPlatformLifecycle } from './platform/lifecycle';
 import { createNotificationService } from './platform/notifications';
+import { createPurchaseService } from './platform/purchases';
 import { createRewardedAdService } from './platform/rewardedAds';
 import { createPlatformStorageAdapter } from './platform/storage';
 import { GameStore } from './state/gameStore';
@@ -32,6 +33,7 @@ import { escapeHtml } from './ui/html';
 import { mountLaunchIntro, type LaunchIntroHandle } from './ui/launchIntro';
 import { createOverlayController } from './ui/overlays';
 import { PieceScreen } from './ui/pieceScreen';
+import { createPurchaseCoordinator } from './ui/purchaseCoordinator';
 import { AppRouter, type AppContext } from './ui/router';
 import { SolveScreen } from './ui/solveScreen';
 import { createWhisperCoordinator, resolveWhisperTapRoute } from './ui/whisperCoordinator';
@@ -110,8 +112,17 @@ async function bootstrap(): Promise<void> {
     window.addEventListener('keydown', unlockOnGesture, { capture: true, passive: true });
     const haptics = createHapticsService(initialSave.settings.hapticsEnabled);
     const ads = createRewardedAdService();
+    const purchaseService = createPurchaseService();
+    const purchases = createPurchaseCoordinator({ store, purchases: purchaseService });
     const notifications = createNotificationService();
     const whispers = createWhisperCoordinator({ manifest, store, notifications });
+
+    // Start silent store entitlement sync first, then fetch live price only if still unowned (avoids Android BillingClient contention)
+    void purchases.startInitialSync().finally(() => {
+      if (store.getState().atelierPackOwned !== true) {
+        void purchases.refreshProduct();
+      }
+    });
 
     // Reactively sync HTML lang, audio settings, haptics, and whisper disable cleanup from the store
     let activeResolvedLang = resolveLanguage(initialSave.settings.language);
@@ -148,7 +159,10 @@ async function bootstrap(): Promise<void> {
     const triggerAdsPreloadOnce = () => {
       if (adsPreloadStarted || !ads.isAvailable()) return;
       adsPreloadStarted = true;
-      void ads.preload();
+      void purchases.waitForInitialSync(2000).then(() => {
+        if (store.getState().atelierPackOwned === true) return;
+        void ads.preload();
+      });
     };
     const playLaunchIntro = (preloadAfter: boolean = false) => {
       activeIntro?.destroy();
@@ -171,6 +185,7 @@ async function bootstrap(): Promise<void> {
       audio,
       haptics,
       ads,
+      purchases,
       notifications,
       whispers,
       overlayRoot,
@@ -219,6 +234,7 @@ async function bootstrap(): Promise<void> {
       onForeground: () => {
         audio.setPaused(false, 'lifecycle');
         void whispers.clearOnForeground();
+        void purchases.syncEntitlements();
         const nextResolved = resolveLanguage(store.getState().settings.language);
         if (nextResolved !== activeResolvedLang) {
           activeResolvedLang = nextResolved;

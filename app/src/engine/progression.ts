@@ -103,7 +103,7 @@ export function getSecretAccessState(
   secretId: string,
 ): PieceAccessState {
   if (save.pieces[secretId]?.completed) return 'completed';
-  if (save.unlockedSecrets?.includes(secretId)) return 'active';
+  if (save.atelierPackOwned === true || save.unlockedSecrets?.includes(secretId)) return 'active';
   return 'locked';
 }
 

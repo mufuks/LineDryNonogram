@@ -7,6 +7,11 @@ import {
   WHISPER_CHANNEL_ID,
   type LocalNotificationsBridge,
 } from '../platform/notifications';
+import {
+  createPurchaseService,
+  DEFAULT_ATELIER_PACK_PRODUCT_ID,
+  type NativePurchasesBridge,
+} from '../platform/purchases';
 import { createRewardedAdService, type RewardedAdBridge } from '../platform/rewardedAds';
 
 describe('platform lifecycle coalescing (SC-01)', () => {
@@ -469,5 +474,412 @@ describe('local notification service seam (Rooftop Whispers)', () => {
     expect(plugin.cancel).toHaveBeenLastCalledWith({
       notifications: [{ id: WHISPER_ID_FIRST }, { id: WHISPER_ID_CLOSING }],
     });
+  });
+});
+
+describe('in-app purchase service seam (Atelier Pack)', () => {
+  function createMockPurchasesPlugin(overrides?: Partial<NativePurchasesBridge>) {
+    const plugin: NativePurchasesBridge = {
+      isBillingSupported: vi.fn().mockResolvedValue({ isBillingSupported: true }),
+      getProduct: vi.fn().mockResolvedValue({
+        product: {
+          identifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+          title: 'Atelier Pack',
+          priceString: '$2.99',
+          currencyCode: 'USD',
+        },
+      }),
+      purchaseProduct: vi.fn().mockResolvedValue({
+        transactionId: 'tok-1',
+        productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+        purchaseDate: '2026-12-31T12:00:00Z',
+        purchaseState: '1',
+        purchaseToken: 'tok-1',
+        isAcknowledged: true,
+        willCancel: null,
+      }),
+      acknowledgePurchase: vi.fn().mockResolvedValue(undefined),
+      restorePurchases: vi.fn().mockResolvedValue(undefined),
+      getPurchases: vi.fn().mockResolvedValue({ purchases: [] }),
+      ...overrides,
+    };
+    return plugin;
+  }
+
+  it('returns unsupported no-ops on production web and simulated preview on dev web', async () => {
+    const prodWeb = createPurchaseService({ isNative: false, isDev: false });
+    expect(prodWeb.isSupported()).toBe(false);
+    expect(await prodWeb.fetchProduct()).toBeNull();
+    expect(await prodWeb.purchaseAtelierPack()).toBe('unavailable');
+    expect(await prodWeb.restorePurchases()).toBe('unavailable');
+    expect(await prodWeb.syncEntitlements()).toBe('unavailable');
+
+    const devWeb = createPurchaseService({ isNative: false, isDev: true });
+    expect(devWeb.isSupported()).toBe(true);
+    const devProduct = await devWeb.fetchProduct();
+    expect(devProduct?.priceString).toBeTruthy();
+    expect(await devWeb.purchaseAtelierPack()).toBe('purchased');
+    expect(await devWeb.restorePurchases()).toBe('restored');
+  });
+
+  it('acknowledges unacknowledged Android non-consumable purchase and never consumes it', async () => {
+    const plugin = createMockPurchasesPlugin({
+      purchaseProduct: vi.fn().mockResolvedValue({
+        transactionId: 'tok-unack',
+        productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+        purchaseDate: '2026-12-31T12:00:00Z',
+        purchaseState: '1',
+        purchaseToken: 'tok-unack',
+        isAcknowledged: false,
+        willCancel: null,
+      }),
+    });
+
+    const svc = createPurchaseService({ isNative: true, platform: 'android', plugin });
+    const product = await svc.fetchProduct();
+    expect(product?.priceString).toBe('$2.99');
+    expect(svc.getCachedProduct()?.priceString).toBe('$2.99');
+
+    const outcome = await svc.purchaseAtelierPack();
+    expect(outcome).toBe('purchased');
+    expect(plugin.purchaseProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+        isConsumable: false,
+      }),
+    );
+    expect(plugin.acknowledgePurchase).toHaveBeenCalledWith({ purchaseToken: 'tok-unack' });
+  });
+
+  it('handles Android PENDING (state "2" & PURCHASE_PENDING), UNSPECIFIED ("0"), USER_CANCELED, and ITEM_ALREADY_OWNED recovery (Review Focus #3 & Fix #4)', async () => {
+    const pendingPlugin = createMockPurchasesPlugin({
+      purchaseProduct: vi.fn().mockResolvedValue({
+        transactionId: 'tok-pending',
+        productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+        purchaseDate: '2026-12-31T12:00:00Z',
+        purchaseState: '2',
+        purchaseToken: 'tok-pending',
+        isAcknowledged: false,
+        willCancel: null,
+      }),
+    });
+    const pendingSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: pendingPlugin,
+    });
+    expect(await pendingSvc.purchaseAtelierPack()).toBe('pending');
+    expect(pendingPlugin.acknowledgePurchase).not.toHaveBeenCalled();
+
+    // Play Billing UNSPECIFIED_STATE ('0') must not be misclassified as pending
+    const unspecifiedSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: createMockPurchasesPlugin({
+        purchaseProduct: vi.fn().mockResolvedValue({
+          transactionId: 'tok-unspec',
+          productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+          purchaseDate: '2026-12-31T12:00:00Z',
+          purchaseState: '0',
+          purchaseToken: 'tok-unspec',
+          isAcknowledged: false,
+          willCancel: null,
+        }),
+      }),
+    });
+    expect(await unspecifiedSvc.purchaseAtelierPack()).toBe('unavailable');
+
+    // Explicit PURCHASE_PENDING rejection from NativePurchasesPlugin.java
+    const pendingErrSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: createMockPurchasesPlugin({
+        purchaseProduct: vi.fn().mockRejectedValue({ code: 'PURCHASE_PENDING', message: 'Pending' }),
+      }),
+    });
+    expect(await pendingErrSvc.purchaseAtelierPack()).toBe('pending');
+
+    const cancelPlugin = createMockPurchasesPlugin({
+      purchaseProduct: vi.fn().mockRejectedValue({ code: 'USER_CANCELED', message: 'User cancelled' }),
+    });
+    const cancelSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: cancelPlugin,
+    });
+    expect(await cancelSvc.purchaseAtelierPack()).toBe('cancelled');
+
+    const alreadyOwnedPlugin = createMockPurchasesPlugin({
+      purchaseProduct: vi.fn().mockRejectedValue({ code: 'ITEM_ALREADY_OWNED', message: 'Already owned' }),
+      getPurchases: vi.fn().mockResolvedValue({
+        purchases: [
+          {
+            transactionId: 'tok-existing',
+            productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+            purchaseDate: '2026-12-30T10:00:00Z',
+            purchaseState: '1',
+            purchaseToken: 'tok-existing',
+            isAcknowledged: false,
+            willCancel: null,
+          },
+        ],
+      }),
+    });
+    const alreadyOwnedSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: alreadyOwnedPlugin,
+    });
+    expect(await alreadyOwnedSvc.purchaseAtelierPack()).toBe('purchased');
+    expect(alreadyOwnedPlugin.acknowledgePurchase).toHaveBeenCalledWith({
+      purchaseToken: 'tok-existing',
+    });
+
+    // ITEM_ALREADY_OWNED when the existing Google Play order is still PENDING ('2') -> 'pending'
+    const alreadyPendingSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: createMockPurchasesPlugin({
+        purchaseProduct: vi.fn().mockRejectedValue({ code: 'ITEM_ALREADY_OWNED', message: 'Already owned' }),
+        getPurchases: vi.fn().mockResolvedValue({
+          purchases: [
+            {
+              transactionId: 'tok-still-pending',
+              productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+              purchaseDate: '2026-12-31T10:00:00Z',
+              purchaseState: '2',
+              purchaseToken: 'tok-still-pending',
+              isAcknowledged: false,
+              willCancel: null,
+            },
+          ],
+        }),
+      }),
+    });
+    expect(await alreadyPendingSvc.purchaseAtelierPack()).toBe('pending');
+  });
+
+  it('recovers & acknowledges unacknowledged Android purchases on syncEntitlements and classifies revoked / not_found / unavailable (Review Focus #1)', async () => {
+    const recoveryPlugin = createMockPurchasesPlugin({
+      getPurchases: vi.fn().mockResolvedValue({
+        purchases: [
+          {
+            transactionId: 'tok-crash-recovery',
+            productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+            purchaseDate: '2026-12-30T10:00:00Z',
+            purchaseState: '1',
+            purchaseToken: 'tok-crash-recovery',
+            isAcknowledged: false,
+            willCancel: null,
+          },
+        ],
+      }),
+    });
+    const recoverySvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: recoveryPlugin,
+    });
+    expect(await recoverySvc.syncEntitlements()).toBe('owned');
+    expect(recoveryPlugin.acknowledgePurchase).toHaveBeenCalledWith({
+      purchaseToken: 'tok-crash-recovery',
+    });
+
+    // Empty store list returns 'not_found' (never treated as revoked)
+    const emptySvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: createMockPurchasesPlugin({
+        getPurchases: vi.fn().mockResolvedValue({ purchases: [] }),
+      }),
+    });
+    expect(await emptySvc.syncEntitlements()).toBe('not_found');
+
+    // Explicit iOS revocationDate discovered via fallback Transaction.all query when currentEntitlements is empty (Fix #3)
+    const revokedSvc = createPurchaseService({
+      isNative: true,
+      platform: 'ios',
+      plugin: createMockPurchasesPlugin({
+        getPurchases: vi.fn().mockImplementation(async (opts?: { onlyCurrentEntitlements?: boolean }) => {
+          if (opts?.onlyCurrentEntitlements) {
+            return { purchases: [] };
+          }
+          return {
+            purchases: [
+              {
+                transactionId: '200001',
+                productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+                purchaseDate: '2026-12-20T10:00:00Z',
+                revocationDate: '2026-12-22T10:00:00Z',
+                willCancel: null,
+              },
+            ],
+          };
+        }),
+      }),
+    });
+    expect(await revokedSvc.syncEntitlements()).toBe('revoked');
+
+    // Never grant 'owned' from Transaction.all if missing from currentEntitlements (shared-device isolation)
+    const crossAccountSvc = createPurchaseService({
+      isNative: true,
+      platform: 'ios',
+      plugin: createMockPurchasesPlugin({
+        getPurchases: vi.fn().mockImplementation(async (opts?: { onlyCurrentEntitlements?: boolean }) => {
+          if (opts?.onlyCurrentEntitlements) return { purchases: [] };
+          return {
+            purchases: [
+              {
+                transactionId: '200002',
+                productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+                purchaseDate: '2026-12-20T10:00:00Z',
+                willCancel: null,
+              },
+            ],
+          };
+        }),
+      }),
+    });
+    expect(await crossAccountSvc.syncEntitlements()).toBe('not_found');
+
+    // Billing/network failure returns 'unavailable'
+    const errorSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: createMockPurchasesPlugin({
+        getPurchases: vi.fn().mockRejectedValue(new Error('BILLING_UNAVAILABLE')),
+      }),
+    });
+    expect(await errorSvc.syncEntitlements()).toBe('unavailable');
+  });
+
+  it('restores purchases via restorePurchases + getPurchases and classifies restored / not_found / unavailable', async () => {
+    const restoredPlugin = createMockPurchasesPlugin({
+      getPurchases: vi.fn().mockResolvedValue({
+        purchases: [
+          {
+            transactionId: 'ios-tx-1',
+            productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+            purchaseDate: '2026-12-25T10:00:00Z',
+            willCancel: null,
+          },
+        ],
+      }),
+    });
+    const restoredSvc = createPurchaseService({
+      isNative: true,
+      platform: 'ios',
+      plugin: restoredPlugin,
+    });
+    expect(await restoredSvc.restorePurchases()).toBe('restored');
+    expect(restoredPlugin.restorePurchases).toHaveBeenCalledTimes(1);
+
+    const noneSvc = createPurchaseService({
+      isNative: true,
+      platform: 'ios',
+      plugin: createMockPurchasesPlugin({
+        getPurchases: vi.fn().mockResolvedValue({ purchases: [] }),
+      }),
+    });
+    expect(await noneSvc.restorePurchases()).toBe('not_found');
+
+    const failSvc = createPurchaseService({
+      isNative: true,
+      platform: 'ios',
+      plugin: createMockPurchasesPlugin({
+        restorePurchases: vi.fn().mockRejectedValue(new Error('NETWORK_ERROR')),
+      }),
+    });
+    expect(await failSvc.restorePurchases()).toBe('unavailable');
+
+    // Android restorePurchases recovers and acknowledges unacknowledged non-consumable purchase
+    const androidRestorePlugin = createMockPurchasesPlugin({
+      getPurchases: vi.fn().mockResolvedValue({
+        purchases: [
+          {
+            transactionId: 'tok-restore-ack',
+            productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+            purchaseDate: '2026-12-25T10:00:00Z',
+            purchaseState: '1',
+            purchaseToken: 'tok-restore-ack',
+            isAcknowledged: false,
+            willCancel: null,
+          },
+        ],
+      }),
+    });
+    const androidRestoreSvc = createPurchaseService({
+      isNative: true,
+      platform: 'android',
+      plugin: androidRestorePlugin,
+    });
+    expect(await androidRestoreSvc.restorePurchases()).toBe('restored');
+    expect(androidRestorePlugin.acknowledgePurchase).toHaveBeenCalledWith({
+      purchaseToken: 'tok-restore-ack',
+    });
+  });
+
+  it('serializes concurrent Android native billing calls so BillingClient is never torn down mid-query (Review Fix #2)', async () => {
+    let activeCalls = 0;
+    let maxConcurrent = 0;
+    const track = async <T>(fn: () => Promise<T>): Promise<T> => {
+      activeCalls += 1;
+      maxConcurrent = Math.max(maxConcurrent, activeCalls);
+      await new Promise((r) => setTimeout(r, 15));
+      try {
+        return await fn();
+      } finally {
+        activeCalls -= 1;
+      }
+    };
+
+    const plugin = createMockPurchasesPlugin({
+      isBillingSupported: vi.fn(() => track(async () => ({ isBillingSupported: true }))),
+      getPurchases: vi.fn(() => track(async () => ({ purchases: [] }))),
+      getProduct: vi.fn(() =>
+        track(async () => ({
+          product: {
+            identifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+            title: 'Atelier Pack',
+            priceString: '$2.99',
+            currencyCode: 'USD',
+          },
+        })),
+      ),
+    });
+
+    const svc = createPurchaseService({ isNative: true, platform: 'android', plugin });
+    const [syncRes, productRes] = await Promise.all([svc.syncEntitlements(), svc.fetchProduct()]);
+
+    expect(syncRes).toBe('not_found');
+    expect(productRes?.priceString).toBe('$2.99');
+    expect(maxConcurrent).toBe(1);
+  });
+
+  it('does not abort slow interactive iOS AppStore.sync() restore prompts with the short query timeout (Review Fix #5)', async () => {
+    const slowIosPlugin = createMockPurchasesPlugin({
+      restorePurchases: vi.fn(
+        () => new Promise<void>((resolve) => setTimeout(resolve, 60)),
+      ),
+      getPurchases: vi.fn().mockResolvedValue({
+        purchases: [
+          {
+            transactionId: 'ios-tx-slow',
+            productIdentifier: DEFAULT_ATELIER_PACK_PRODUCT_ID,
+            purchaseDate: '2026-12-25T10:00:00Z',
+            willCancel: null,
+          },
+        ],
+      }),
+    });
+
+    const svc = createPurchaseService({
+      isNative: true,
+      platform: 'ios',
+      plugin: slowIosPlugin,
+      timeoutMs: 25,
+    });
+
+    expect(await svc.restorePurchases()).toBe('restored');
   });
 });

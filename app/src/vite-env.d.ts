@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_ADMOB_ANDROID_REWARDED_ID?: string;
   readonly VITE_ADMOB_IOS_REWARDED_ID?: string;
+  readonly VITE_IAP_ATELIER_PACK_ID?: string;
 }
 
 interface ImportMeta {

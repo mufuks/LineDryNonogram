@@ -9,6 +9,7 @@ import {
   getActivePieceId,
   getNewlyDiscoveredStories,
   getPieceAccessState,
+  getSecretAccessState,
   isPiecePerfect,
   pickNextUnsolvedTile,
 } from '../engine/progression';
@@ -305,5 +306,27 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
       mem10.storyDetails.length + runner01.storyDetails.length + mem01.storyDetails.length,
     );
     expect(stats.isSeasonComplete).toBe(false);
+  });
+
+  it('unlocks all 9 Balcony Secrets immediately as active when atelierPackOwned is true while preserving completed state', () => {
+    const save = createDefaultSaveState('tr');
+    expect(getSecretAccessState(save, 'secret-01')).toBe('locked');
+    expect(getSecretAccessState(save, 'secret-09')).toBe('locked');
+
+    save.atelierPackOwned = true;
+    for (const secret of manifest.secrets ?? []) {
+      expect(getSecretAccessState(save, secret.id)).toBe('active');
+    }
+
+    const secret01 = manifest.secrets![0]!;
+    save.pieces[secret01.id] = {
+      checksum: secret01.checksum,
+      solvedTiles: [0],
+      discoveredStories: [],
+      completed: true,
+      drafts: {},
+    };
+    expect(getSecretAccessState(save, 'secret-01')).toBe('completed');
+    expect(getSecretAccessState(save, 'secret-02')).toBe('active');
   });
 });

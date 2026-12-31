@@ -302,6 +302,7 @@ export async function loadSaveState(
       settings: sanitizeSettings(obj.settings, fallbackLang),
       pieces,
       ...(unlockedSecrets.length > 0 ? { unlockedSecrets } : {}),
+      ...(obj.atelierPackOwned === true ? { atelierPackOwned: true } : {}),
     };
   } catch {
     return createDefaultSaveState(fallbackLang);

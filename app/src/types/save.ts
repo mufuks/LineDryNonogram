@@ -33,4 +33,5 @@ export interface SaveStateV1 {
   settings: UserSettings;
   pieces: Record<string, PieceSaveRecord>;
   unlockedSecrets?: string[];
+  atelierPackOwned?: boolean;
 }
