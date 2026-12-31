@@ -4,7 +4,7 @@
 
 **Line Dry: Nonogram** (short home-screen title: **Line Dry**) is a zero-pressure, meditative mobile nonogram game targeting global Google Play & App Store release (`en` + `tr` + `de`, with automatic phone-locale detection). Players solve thumb-friendly monochrome `10×10` tiles; each completed tile dissolves via a soft rinse wave into warm **Classic Wool (`Klasik Yün` / `Klassische Wolle`, 20 curated hue-shifted yarn codes)** colors and locks into a monumental woven textile (`40×50` to `50×70` / `60×60`) hung on an apartment rooftop clothesline between bent aluminum TV antennas.
 
-- **Phase 1 (`tools/`, `portfolio/`, `viewer/`):** Engine-agnostic, mathematically verified Season 1 puzzle portfolio (**28 pieces — 18 standalone memories + 10 giant living textiles in a symmetric `• ■ •` (`memory → giant → memory`) × 9 cadence crowned by the `#28` `90×60` Stag Wall Tapestry Grand Finale (`24` × `15×15` tiles), with `28/28` hand-painted woven Ghibli `completedArt` WebPs — 299 verified `line_logic` tiles + 9 `15×15` Balcony Secrets**, localized in `en`, `tr`, `de`) and offline authoring/inspection pipeline.
+- **Phase 1 (`tools/`, `portfolio/`, `viewer/`):** Engine-agnostic, mathematically verified Season 1 puzzle portfolio (**28 pieces — 18 standalone memories + 10 giant living textiles in a symmetric `• ■ •` (`memory → giant → memory`) × 9 cadence crowned by the `#28` `90×60` Stag Wall Tapestry Grand Finale (`24` × `15×15` tiles), with `28/28` hand-painted woven Ghibli `completedArt` WebPs — 299 verified `line_logic` tiles + 10 Balcony Secrets (9 × `15×15` + 1 × `30×30` 90s Color CRT TV finale, 13 verified tiles)**, localized in `en`, `tr`, `de`) and offline authoring/inspection pipeline.
 - **Phase 2 (`app/`):** Complete offline-first mobile game runtime built with **Vite + TypeScript + HTML5 Canvas + Web Audio API + Capacitor 8** (Android 16 / `minSdk 24` / `targetSdk 36`, `Auto | TR | EN | DE` with native Android `LineDryNative.getLocale()` bridge + `locales_config.xml`, `< 600dp` phone portrait lock / free tablet orientation, Capacitor 8 `SystemBars` edge-to-edge CSS insets, `393×851` one-handed mobile ergonomics, 4-screen loop, organic wind-rippled hanging textiles, flash-only Soft-Touch + Pure overflow warnings, procedural foley + rooftop breeze, native Haptics, single-source `app/package.json` → `sync-version.mjs` / Android / iOS versioning, checksum-safe offline save state, and web-only PWA precache Service Worker).
 
 ---
@@ -52,7 +52,7 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   ├── tile_tightener.py                                                 # Acyclic giant empty-line tightener
 │   ├── build_portfolio.py                                                # Parameterized CompilationPolicy verifier (--verify) & dual exporter
 │   ├── recipes/
-│   │   ├── __init__.py                                                   # Ordered Season 1 + 9 Balcony Secrets loader (orderIndex 1..28 + secret-01..09)
+│   │   ├── __init__.py                                                   # Ordered Season 1 + 10 Balcony Secrets loader (orderIndex 1..28 + secret-01..10)
 │   │   ├── runner_01.py                                                  # 40x60 Crimson-Wine Hallway Runner (24 tiles)
 │   │   ├── cat_rug_02.py                                                 # 50x70 Afternoon Cat Carpet + Wooden Parlor Floor (35 tiles)
 │   │   ├── lace_03.py                                                    # 50x50 8-Fold Parlor Lace Cover (25 tiles)
@@ -62,9 +62,9 @@ C:\MUFUKS\Code\LineDryNonogram\
 │   │   ├── quilt_05.py                                                   # 60x60 Grand Patchwork Quilt (36 tiles)
 │   │   ├── caput_kilim_09.py                                             # 40x70 Balcony Rag Kilim + Karo Cini Mosaic Floor (28 tiles)
 │   │   ├── family_carpet_06.py                                           # 50x70 Upstairs Parlor Carpet (35 tiles)
-│   │   ├── deer_tapestry_10.py                                           # 90x60 Stag Wall Tapestry — Grand Finale (24 × 15x15 tiles + Ghibli completedArt)
+│   │   ├── deer_tapestry_10.py                                           # 90x60 Stag Wall Tapestry — Grand Finale (24 × 15x15 tiles + hand-knotted plush wool completedArt)
 │   │   ├── memories.py                                                   # Eighteen standalone figured memories (14 × 10x10 + late 10x15 & 15x10)
-│   │   └── secrets.py                                                    # Nine 15x15 balcony parapet secrets (secret-01..09)
+│   │   └── secrets.py                                                    # Ten balcony parapet secrets (secret-01..09 15x15 + secret-10 30x30 90s Color CRT TV finale)
 │   └── tests/
 │       ├── test_palette_and_grid.py
 │       ├── test_solver.py
@@ -74,9 +74,9 @@ C:\MUFUKS\Code\LineDryNonogram\
 │       └── test_portfolio.py
 ├── portfolio/
 │   ├── palette.json                                                      # Canonical 20-code Classic Wool palette export
-│   ├── manifest.json                                                     # Ordered Season 1 catalog index (28 pieces / 299 tiles + 9 secrets)
+│   ├── manifest.json                                                     # Ordered Season 1 catalog index (28 pieces / 299 tiles + 10 secrets)
 │   ├── season-01/*.json                                                  # 28 engine-agnostic trilingual piece JSON files
-│   └── secrets/*.json                                                    # 9 engine-agnostic trilingual 15x15 balcony secret JSON files
+│   └── secrets/*.json                                                    # 10 engine-agnostic trilingual balcony secret JSON files (9 × 15x15 + 1 × 30x30)
 ├── viewer/
 │   ├── index.html                                                        # Zero-server offline Portfolio Viewer & 10x10 Play-Tester
 │   └── portfolio-bundle.js                                               # Auto-generated file:// bundle mirror of portfolio/
@@ -98,14 +98,14 @@ C:\MUFUKS\Code\LineDryNonogram\
         ├── i18n/ (strings.ts, whisperFormatter.ts)                       # Trilingual EN + TR + DE (satisfies-checked), native locale detection & spoiler-free whisper copy
         ├── audio/ (audioEngine.ts, proceduralAudio.ts, musicEngine.ts, audioUtils.ts, generativeMusicBackend.ts, audioFileMusicBackend.ts)
         ├── platform/ (storage.ts, haptics.ts, lifecycle.ts, notifications.ts, purchases.ts, rewardedAds.ts) # Capacitor Preferences/Haptics/StatusBar/Splash/LocalNotifications/NativePurchases/AdMob behind injectable seams
-        ├── render/ (colorUtils.ts, textileCanvas.ts, rinseEffect.ts, rooftopAssets.ts, rooftopCarouselPhysics.ts, rooftopScene.ts)
+        ├── render/ (colorUtils.ts, monochromeSprite.ts, textileCanvas.ts, rinseEffect.ts, rooftopAssets.ts, rooftopCarouselPhysics.ts, rooftopScene.ts)
         ├── ui/ (router.ts, navigation.ts, whisperCoordinator.ts, purchaseCoordinator.ts, overlays.ts, pieceDisplay.ts, solveLayout.ts, boardPointerController.ts, homeScreen.ts, pieceScreen.ts, solveScreen.ts, html.ts, styles/{tokens,app,base,home,piece-solve,overlays}.css)
-        └── tests/                                                        # 16 Vitest suites (incl. 299-tile + 9-secret contract, zoom, Rooftop Whispers, Atelier Pack IAP, platform services, Android 16/CI & iOS config)
+        └── tests/                                                        # 17 Vitest suites (incl. 299-tile + 10-secret contract, B&W-to-color sprite helpers, zoom, Rooftop Whispers, Atelier Pack IAP, platform services, Android 16/CI & iOS config)
 ```
 
 ---
 
-## 3. Season 1 Portfolio Summary (28 Pieces, 299 Verified `line_logic` Tiles + 9 Balcony Secrets)
+## 3. Season 1 Portfolio Summary (28 Pieces, 299 Verified `line_logic` Tiles + 10 Balcony Secrets)
 
 Season 1 hangs **each giant living textile symmetrically centered between two figured memories** (`• ■ •` × 9 between poles), culminating in the **Grand Finale Stag Wall Tapestry (`#28`, `90×60` = `24` × `15×15` tiles)** suspended huge in its own dedicated two-pole bay. All **28/28** pieces ship with matching woven Ghibli `completedArt` WebPs (`app/public/art/pieces/*.webp`) with live rooftop & inspection `Pixel ↔ Illustration` toggling:
 
@@ -133,13 +133,13 @@ Every `10×10` tile MUST pass all six automated checks before `build_portfolio.p
 Run from `C:\MUFUKS\Code\LineDryNonogram` (Python 3.12+, zero external pip packages):
 
 ```powershell
-# Verify all 299 tiles + 9 Balcony Secrets in memory (dry-run, writes no files)
+# Verify all 299 tiles + 10 Balcony Secrets (13 tiles) in memory (dry-run, writes no files)
 python tools/build_portfolio.py --verify
 
 # Build and export portfolio/*.json + viewer/portfolio-bundle.js
 python tools/build_portfolio.py
 
-# Run complete unit & end-to-end test suite (35 tests)
+# Run complete unit & end-to-end test suite (36 tests)
 python -m unittest discover -s tools/tests -v
 ```
 
@@ -162,11 +162,11 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
   4. **Rinse Wave & Hang Ceremony:** Diagonal water-sheen dissolve into Classic Wool colors, spoiler-safe zoomed Story Discovery sheet with woven wool texture, and swaying Piece Hang modal revealing the full `hemTicket` quote.
 - **Audio, Music & Trilingual Localization (`en` / `tr` / `de` + `Auto`):**
   - Hybrid thematic music layer (`app/src/audio/musicEngine.ts`) behind `MusicBackend`: active `AudioFileMusicBackend` streaming/looping the original Studio Ghibli × *Alto's Adventure* acoustic soundtrack (`app/public/audio/Terrace_at_Noon.mp3`, full 18 kHz rooftop air + warm 4.6 kHz focus ducking on the Solve screen) with seamless automatic fallback to `GenerativeMusicBackend` (90 BPM E-minor 4-layer procedural soundtrack) if audio decoding ever fails.
-  - **Balcony Secrets (`15×15`, `5 | 5 | 5`):** 9 hidden hand-painted Studio Ghibli keepsakes (`app/public/art/secrets/secret-01.png`..`secret-09.png`) rest on the sunlit stone parapet at exact midpoints between the 9 memory pairs (`slot 0.5..24.5`), backed by 9 verified zero-guess `15×15` Classic Wool puzzles (`portfolio/secrets/`, `unlockedSecrets` permanent rewarded-ad unlock, separate `✦ 0/9` counter, 5 hearts, 1 free hint, accessible `.rooftop-secret-hit` buttons).
+  - **Balcony Secrets (`9 × 15×15` + `1 × 30×30` 90s Color CRT TV Finale):** 9 single-tile hand-painted Studio Ghibli keepsakes (`app/public/art/secrets/secret-01.png`..`secret-09.png`) rest on the sunlit stone parapet at exact midpoints between the 9 memory pairs (`slot 0.5..24.5`), crowned by **`secret-10` — 90s Color TV (*90'lar Renkli Televizyon*, `30×30` = `4 × 15×15`, `slot 27.8`)** sitting directly beneath `#28` Stag Wall Tapestry. Multi-tile secrets (`tileCount > 1`) open in the full `PieceScreen` workbench with 4 tile-mapped story details, Art/Pixel toggle, and Rinse Replay, while `revealStyle: 'bw_to_color'` (`app/src/render/monochromeSprite.ts` pixel-level BT.601 warm monochrome, zero `ctx.filter`) transforms the TV quadrant-by-quadrant from black-and-white into full 90s color on both the rooftop parapet and workbench; `secret-10` unlocks automatically for free upon completing Season 1 (`#28`) or early via 1 rewarded ad / Atelier Pack (`✦ 0/10` counter).
   - **CervoCraft Studio Identity & Portable Brand Kit (`com.cervocraft.linedry`):** Zero-dependency `app/src/brand/cervoCraft.ts` + alpha-processed Nano Banana masters (`app/public/art/brand/*.webp` & `docs/brand/*.png`) powering a zero-flash ~1.35s cream **CervoCraft** cold-launch studio bumper flowing seamlessly into the kilim→robin intro (`5.35s` total), stacked `by CervoCraft` topbar signature, and Settings bottom-sheet Warm Terracotta `CERVOCRAFT • INDIE STUDIO •` seal colophon with clickable `cervocraft@gmail.com` support link.
   - **Rooftop Poles, Living Micro-Details, Launch Cinema & Rooftop Journal:** One-shot cold-launch CervoCraft + Ghibli intro (`app/src/render/launchIntroTimeline.ts` + `app/src/ui/launchIntro.ts` + `app/public/art/props/intro-kilim.webp`: zero-flash CervoCraft studio bumper → woven Anatolian kilim close-up → camera pull-back revealing the sunlit rooftop → robin flies in an arc from the kilim onto the left morning TV antenna → seamless dissolve into live `HomeScreen`; tap-to-skip, `reducedMotion`-safe, replayable from Debug Settings, paired with fast Android splash hand-off), **11/11 completely unique Mediterranean poles** (`app/public/art/poles/` — lively hopping/turning morning `antenna-bird` start, 9 distinct interior poles including gently breathing Edison glow on `pole-lamp-post`, breeze-yawing/flipping/trembling rooster on `pole-weathervane`, and breeze-swaying copper `pole-windchime` before `#28`, plus sunset `pole-birdhouse-end` terrace anchor post where the morning robin (`app/public/art/props/robin-homecoming.png`) perches once Season 1 is complete; metal poles bolted onto stone coping, both heavy timber beams wall-clamped to the inner parapet face), distant gliding Ghibli swallows in the upper sky, zero-mistake **Flawless (`✦ Kusursuz`)** tracking (`perfectTiles` on `PieceSaveRecord`, upgradeable via Replay without revoking earned badges), clickable **Rooftop Journal (Çatı Defteri)** atelier statistics modal on the progress/secret pills, clean pot-free `rooftop-panorama.webp`, `28/28` woven Ghibli completed piece artworks (`app/public/art/pieces/*.webp`), organized `app/public/art/{backgrounds,brand,poles,props,pieces,secrets,icons}/` directories, and a debug-only (`vite dev` / Android `ApplicationInfo.FLAG_DEBUGGABLE`, hidden in release APKs & AABs) one-click **"Solve All (28 + 9)"** tool in Settings.
   - **Rooftop Music Mood (`Off | Calm | Lively`):** Single-row zero-shift selector switching smoothly between `Terrace_at_Noon.mp3` (Calm) and `Paper_Planes_at_Dawn.mp3` (Lively) in Settings (`musicMood`), alongside **Wool & Water Sounds** and **Gentle Rooftop Breeze** toggles with automatic pause/resume on backgrounding and AdMob rewarded ads.
-  - **Atelier Pack (One-Time Non-Consumable IAP — `atelier_pack`):** Strictly first-party Google Play Billing 7+ & iOS StoreKit 2 via `@capgo/native-purchases@^8` behind `platform/purchases.ts` + `ui/purchaseCoordinator.ts` (zero third-party billing servers; mandatory Android `acknowledgePurchase` & `ITEM_ALREADY_OWNED` recovery; sticky offline-safe entitlement in `SaveStateV1.atelierPackOwned` preserved across all progress resets; bounded startup sync skipping AdMob/UMP completely when owned). Unlocks all 9 `15×15` Balcony Secrets immediately, replaces ad-gated hints with unlimited ad-free golden `✦` hints and ad-free `+1` heart continues (preserving 0-mistake Flawless badges), awards a golden **Atelier Supporter** badge in the Rooftop Journal, and includes mandatory **Restore Purchases** + debug-only toggle in Settings.
+  - **Atelier Pack (One-Time Non-Consumable IAP — `atelier_pack`):** Strictly first-party Google Play Billing 7+ & iOS StoreKit 2 via `@capgo/native-purchases@^8` behind `platform/purchases.ts` + `ui/purchaseCoordinator.ts` (zero third-party billing servers; mandatory Android `acknowledgePurchase` & `ITEM_ALREADY_OWNED` recovery; sticky offline-safe entitlement in `SaveStateV1.atelierPackOwned` preserved across all progress resets; bounded startup sync skipping AdMob/UMP completely when owned). Unlocks all 10 Balcony Secrets (including the `30×30` finale TV) immediately, replaces ad-gated hints with unlimited ad-free golden `✦` hints and ad-free `+1` heart continues (preserving 0-mistake Flawless badges), awards a golden **Atelier Supporter** badge in the Rooftop Journal, and includes mandatory **Restore Purchases** + debug-only toggle in Settings.
   - **Rooftop Whispers (Guilt-Free Local Notifications):** Strictly on-device `@capacitor/local-notifications@^8` reminders behind `platform/notifications.ts`, pure `engine/whispers.ts`, `i18n/whisperFormatter.ts`, and `ui/whisperCoordinator.ts` — invited once via a calm modal after hanging the first piece (plus Settings toggle with live OS-revoked detection & Debug 5s test trigger); schedules at most 2 quiet-evening (`19:00` local) whispers at `+3d` (contextual & strictly spoiler-free for unsolved memories/secrets) and `+10d` (soft closing breeze) before going completely silent; cleared on foreground, deep-linked to the active piece/secret on tap, silenced automatically once all 28 pieces + 9 secrets are complete; declares `POST_NOTIFICATIONS` with `SCHEDULE_EXACT_ALARM` explicitly stripped via `tools:node="remove"` and monochrome terracotta-tinted clothespin status icon (`ic_stat_linedry.xml`).
   - Full `en`, `tr`, and `de` UI + Season 1 & Balcony Secrets localization with `Auto` device-locale detection via `LineDryNative.getLocale()` Android bridge.
 - **Offline, Release Hardening & Mobile Packaging:**
@@ -174,7 +174,7 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
   - Android 16 (`minSdk 24` / `compileSdk 36` / `targetSdk 36`), AGP `8.13.0`, Gradle `8.14.3`, `android.injected.testOnly=false`, `v1+v2+v3` APK signing, runtime `< 600dp` portrait lock in `MainActivity.onCreate()` (free orientation on tablets/large screens), and Capacitor 8 `SystemBars` (`insetsHandling: 'css'`) edge-to-edge safe areas.
   - Android status bar icons darkened (`android:windowLightStatusBar = true` in `styles.xml`) for crisp visibility over cream topbar; Season 1 completion banner is dismissible (`✕`) per session.
   - R8/ProGuard keep rules in `app/android/app/proguard-rules.pro` preserve `@CapacitorPlugin`, `@PluginMethod`, and `@JavascriptInterface` bridge classes; Android 12+ `Theme.SplashScreen` + `launchAutoHide: true` + non-blocking boot timeout prevent release splash hangs (guarded by `androidReleaseConfig.test.ts`).
-  - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 39 portfolio JSONs (Season 1 + 9 Balcony Secrets) into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.
+  - `app/vite.config.ts` serves `../portfolio/*` live in dev (with path-traversal protection) and copies/verifies all 40 portfolio JSONs (Season 1 + 10 Balcony Secrets) into `app/dist/portfolio/` + generates a deterministic precache `app/dist/sw.js` on build.
   - `src/main.ts` registers `./sw.js` **strictly in production web/PWA mode** (`!Capacitor.isNativePlatform()`), keeping native WebViews cleanly on bundled `dist/` assets.
   - Offline save state (`line_dry_save_v1`, `@capacitor/preferences` on native / `localStorage` on web) reconciles `piece.checksum` safely across content updates without losing completed pieces or corrupting drafts.
   - See [docs/mobile_packaging.md](./mobile_packaging.md) for Android (`.aab`) and iOS (`.ipa`) store packaging steps.
@@ -184,7 +184,7 @@ Built with zero UI framework overhead (~38 kB gzipped JS + self-hosted offline *
 ```powershell
 Set-Location C:\MUFUKS\Code\LineDryNonogram\app
 
-# Verify single-source SemVer sync + run all 13 Vitest suites (97 tests)
+# Verify single-source SemVer sync + run all 17 Vitest suites (141 tests)
 npm run version:check
 npm test
 
@@ -207,7 +207,7 @@ npm run dev
 
 ---
 
-## 8. Future Polish & Content Ideas (Backlog Notes)
+## 8. Completed Craft Polish Milestones
 
-- **Grand Finale Parapet Secret (4 × `15×15` = `30×30`):** Add a special 4-tile (`2×2` × `15×15`) capstone Balcony Secret beneath `#28` Stag Wall Tapestry (`deer-tapestry-10`) at the far end of the rooftop parapet.
-- **Stag Wall Tapestry Illustration Upgrade:** Refine `#28` (`deer-tapestry-10`) `completedArt` illustration so it reads even more authentically as a woven Anatolian wall carpet/tapestry (richer pile weave, border framing, fringe & textile drape).
+- **[Resolved] Grand Finale Parapet Secret (`secret-10`, 4 × `15×15` = `30×30`):** Shipped **90s Color TV (*90'lar Renkli Televizyon*)** directly beneath `#28` Stag Wall Tapestry (`slot 27.8`) with dual unlock (free on Season 1 completion or early via ad / Atelier Pack), `PieceScreen` multi-tile workbench flow, 4 localized story details, and quadrant-by-quadrant B&W → color reveal on both rooftop and workbench.
+- **[Resolved] Stag Wall Tapestry Illustration Upgrade (`#28`):** Re-wove `app/public/art/pieces/deer-tapestry-10.webp` (`900×600` RGBA) with authentic hand-knotted plush Anatolian wool pile across the entire landscape and border plus cleanly alpha-extracted hand-knotted cream wool fringe tassels.

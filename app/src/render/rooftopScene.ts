@@ -8,6 +8,7 @@ import {
 import type { ManifestData, ManifestPieceEntry, PaletteData, PieceData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
 import { lerpHex } from './colorUtils';
+import { computeTileQuadrantRect } from './monochromeSprite';
 import {
   buildRooftopLayout,
   DEFAULT_ROOFTOP_THEME,
@@ -741,19 +742,23 @@ export class RooftopScene {
     this.secretRects.clear();
     if (this.secretEntries.length === 0) return;
 
-    const propSize = Math.round(Math.min(82, Math.max(66, this.height * 0.148)));
-    const drawY = Math.round(parapetTopY - propSize * 0.9375);
+    const basePropSize = Math.round(Math.min(82, Math.max(66, this.height * 0.148)));
 
     for (const secret of this.secretEntries) {
       const slotPos = secret.slotPosition ?? secret.orderIndex - 0.5;
       const screenX = centerScreenX + slotPos * SLOT_SPACING - scrollX;
-      if (screenX < -90 || screenX > w + 90) continue;
+      if (screenX < -120 || screenX > w + 120) continue;
 
+      const propSize =
+        secret.tileCount > 1
+          ? Math.round(Math.min(104, basePropSize * 1.28))
+          : basePropSize;
+      const drawY = Math.round(parapetTopY - propSize * 0.9375);
       const drawX = Math.round(screenX - propSize / 2);
       this.secretRects.set(secret.id, { x: drawX, y: drawY, w: propSize, h: propSize });
 
       const access: PieceAccessState = this.save
-        ? getSecretAccessState(this.save, secret.id)
+        ? getSecretAccessState(this.save, secret.id, this.manifest)
         : 'locked';
       const sprite = this.assets.getSecretSprite(secret.id);
       const dist = Math.abs(screenX - centerScreenX);
@@ -800,17 +805,47 @@ export class RooftopScene {
       }
 
       if (sprite && sprite.naturalWidth > 0) {
-        const sil = this.assets.getSecretSilhouetteCanvas(secret.id, sprite);
-        ctx.save();
-        ctx.globalAlpha = access === 'active' ? 0.96 : 0.76 + proximity * 0.22;
-        if (glowStrength > 0.08) {
-          ctx.shadowColor = `rgba(255, 224, 134, ${(glowStrength * 0.92).toFixed(3)})`;
-          ctx.shadowBlur = 9;
+        if (access === 'active' && secret.revealStyle === 'bw_to_color') {
+          const mono = this.assets.getSecretMonochromeCanvas(secret.id, sprite);
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(mono, drawX, drawY, propSize, propSize);
+
+          const solvedTiles = this.save?.pieces[secret.id]?.solvedTiles ?? [];
+          const { tileCols, tileRows } = secret.dimensions;
+          for (const tileIdx of solvedTiles) {
+            const q = computeTileQuadrantRect(
+              tileIdx,
+              tileCols,
+              tileRows,
+              drawX,
+              drawY,
+              propSize,
+              propSize,
+            );
+            if (!q) continue;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(q.x, q.y, q.w, q.h);
+            ctx.clip();
+            ctx.drawImage(sprite, drawX, drawY, propSize, propSize);
+            ctx.restore();
+          }
+          ctx.restore();
+        } else {
+          const sil = this.assets.getSecretSilhouetteCanvas(secret.id, sprite);
+          ctx.save();
+          ctx.globalAlpha = access === 'active' ? 0.96 : 0.76 + proximity * 0.22;
+          if (glowStrength > 0.08) {
+            ctx.shadowColor = `rgba(255, 224, 134, ${(glowStrength * 0.92).toFixed(3)})`;
+            ctx.shadowBlur = 9;
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(sil, drawX, drawY, propSize, propSize);
+          ctx.restore();
         }
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(sil, drawX, drawY, propSize, propSize);
-        ctx.restore();
       } else {
         ctx.fillStyle = 'rgba(104, 84, 66, 0.58)';
         ctx.beginPath();

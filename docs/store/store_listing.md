@@ -26,7 +26,7 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
 - **Contact / Support Email:** `cervocraft@gmail.com`
 - **App Category:** Games → **Puzzle**
 - **Tags (max 5):** `Nonogram`, `Logic`, `Puzzle`, `Relaxing`, `Offline`
-- **Pricing:** Free (with optional Rewarded Ads + optional one-time non-consumable **Atelier Pack** (`atelier_pack`) to remove all ads and unlock all 9 Balcony Secrets — NO subscriptions, NO consumables, NO forced banner/interstitial ads)
+- **Pricing:** Free (with optional Rewarded Ads + optional one-time non-consumable **Atelier Pack** (`atelier_pack`) to remove all ads and unlock all 10 Balcony Secrets — NO subscriptions, NO consumables, NO forced banner/interstitial ads)
 - **Package ID:** `com.cervocraft.linedry`
 
 ### Turkish (`tr-TR`)
@@ -43,7 +43,7 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
   • %100 Tahminsiz Saf Mantık: 28 parça ve 299 karenin tamamı matematiksel olarak yalnızca satır-sütun mantığıyla çözülebilir şekilde doğrulanmıştır.
   • Dev Yaşayan Tekstiller ve Hatıralar: 18 küçük hatıra ile 10 dev Anadolu dokumasını (40×50’den 90×60’lık 24 karelik büyük final Geyikli Duvar Halısı’na kadar) kare kare durulayıp Klasik Yün renklerine kavuştur.
   • Piksel Dokuma ↔ El Boyaması İllüstrasyon: Tamamladığın her parçayı çatı ipinde ister dokuma piksel halinde ister sıcak suluboya illüstrasyon olarak izle.
-  • 9 Gizli Balkon Sırrı (15×15): Taş balkon duvarına gizlenmiş 9 detaylı hatırayı keşfet ve renklerine kavuştur.
+  • 10 Gizli Balkon Sırrı (9 adet 15×15 + 30×30 final): Taş balkon duvarına gizlenmiş 10 detaylı hatırayı keşfet ve renklerine kavuştur.
   • Tek Elle Rahat Mobil Ergonomi: Kayan çizgi sayacı, tamamlanan blokların anında soluklaşması, isteğe bağlı otomatik × işaretleme ve boyuta göre dengelenen can sistemi (10×10’da 3, 10×15’te 4, 15×15’te 5 kalp).
   • Çatı Defteri & Kusursuz Rozetler: 0 hatayla çözdüğün karelerde altın dikişli Kusursuz (✦) rozeti kazan ve tüm ilerlemeni Çatı Defteri’nden takip et.
   • Sakin & Canlı Çatı Müziği: Sıcak akustik çatı melodileri, yün-su efektleri ve hafif rüzgâr ambiyansı.
@@ -53,7 +53,7 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
   ```
 - **What's New (`v1.0.0`):**
   ```text
-  Sezon 1 yayında! 28 el yapımı parça (299 doğrulanmış kare), 9 gizli 15×15 Balkon Sırrı, 28/28 suluboya illüstrasyon görünümü, 11 benzersiz çatı direği, Çatı Defteri istatistikleri ve sakin/canlı çatı müziğiyle keyifli çözümler!
+  Sezon 1 yayında! 28 el yapımı parça (299 doğrulanmış kare), 10 gizli Balkon Sırrı (9 adet 15×15 + 30×30 90’lar Renkli TV finali), 28/28 suluboya illüstrasyon görünümü, 11 benzersiz çatı direği, Çatı Defteri istatistikleri ve sakin/canlı çatı müziğiyle keyifli çözümler!
   ```
 
 ---
@@ -69,10 +69,10 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
   Line Dry: Nonogram is a zero-pressure, offline-first logic puzzle game designed to feel like a warm Studio Ghibli afternoon — no countdown timers, no forced pop-up ads, and no guesswork.
 
   WHAT MAKES LINE DRY SPECIAL
-  • 100% Pure Logic — Zero Guessing: All 28 Season 1 pieces (299 squares) and 9 detailed 15×15 Balcony Secrets are mathematically verified to be solvable strictly by line logic.
+  • 100% Pure Logic — Zero Guessing: All 28 Season 1 pieces (299 squares) and 10 Balcony Secrets (nine 15×15 keepsakes plus a 30×30 90s Color TV finale) are mathematically verified to be solvable strictly by line logic.
   • Giant Living Textiles & Figured Keepsakes: Rinse 18 standalone memories and 10 monumental woven textiles — culminating in the 90×60 Stag Wall Tapestry Grand Finale (24 connected 15×15 squares) — dissolving each solved square into warm Classic Wool tones.
   • Pixel Weave ↔ Hand-Painted Illustration: Once hung clean on the clothesline, toggle any completed piece between its stitched pixel weave and its matching watercolor illustration.
-  • 9 Hidden 15×15 Balcony Secrets: Spot subtle silhouettes resting along the sunlit stone parapet and awaken them back into color.
+  • 10 Hidden Balcony Secrets: Spot subtle silhouettes resting along the sunlit stone parapet — including a 4-part 30×30 finale beneath the Stag Wall Tapestry — and awaken them back into color.
   • Built for One-Handed Mobile Play: Live stroke-length counter, instant per-clue dimming, optional auto-cross, and board-scaled hearts (3 on 10×10, 4 on 10×15, 5 on 15×15) with 1 free lantern hint per square.
   • Flawless Badges & Rooftop Journal: Earn golden Flawless (✦) stitch badges for zero-mistake solves and review your atelier progress anytime in the Rooftop Journal.
   • Calm & Lively Acoustic Soundtrack: Switch between gentle or lively rooftop melodies, paired with soft wool, water-rinse, and breeze foley.
@@ -82,7 +82,7 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
   ```
 - **What's New (`v1.0.0`):**
   ```text
-  Welcome to Season 1! Enjoy 28 handcrafted pieces (299 logic-verified squares), 9 hidden 15×15 Balcony Secrets, 28 hand-painted illustrations, 11 unique rooftop poles, Flawless badges, Rooftop Journal, and dual-mood acoustic music.
+  Welcome to Season 1! Enjoy 28 handcrafted pieces (299 logic-verified squares), 10 hidden Balcony Secrets (including the 30×30 90s Color TV finale), 28 hand-painted illustrations, 11 unique rooftop poles, Flawless badges, Rooftop Journal, and dual-mood acoustic music.
   ```
 
 ---
@@ -98,10 +98,10 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
   Line Dry: Nonogram ist ein entschleunigtes Offline-Logikrätsel voller Wärme — ganz ohne Zeitdruck, ohne erzwungene Werbeunterbrechungen und ohne Raten.
 
   HIGHLIGHTS VON LINE DRY
-  • 100 % reine Logik, null Raten: Alle 28 Stücke der Staffel 1 (299 Felder) sowie 9 detailreiche 15×15-Balkongeheimnisse sind mathematisch eindeutig lösbar.
+  • 100 % reine Logik, null Raten: Alle 28 Stücke der Staffel 1 (299 Felder) sowie 10 Balkongeheimnisse (neun 15×15-Stücke plus das 30×30-Finale) sind mathematisch eindeutig lösbar.
   • Riesige Textilien & liebevolle Erinnerungen: Löse 18 kleine Erinnerungen und 10 große gewebte Textilien — gekrönt vom 90×60 großen Hirsch-Wandteppich-Finale (24 Felder à 15×15) — und spüle jedes Feld in warme Klassische-Wolle-Farben.
   • Pixel-Webart ↔ Handgemalte Illustration: Wechsle bei jedem fertigen Stück auf der Dachleine jederzeit zwischen gewebter Pixelkunst und warmer Aquarell-Illustration.
-  • 9 verborgene 15×15-Balkongeheimnisse: Entdecke Silhouetten entlang der Steinbrüstung und erwecke sie wieder in Farbe.
+  • 10 verborgene Balkongeheimnisse: Entdecke Silhouetten entlang der Steinbrüstung — samt einem 4-teiligen 30×30-Finale unter dem Hirschteppich — und erwecke sie wieder in Farbe.
   • Einhand-Bedienung fürs Smartphone: Live-Zähler beim Ziehen, sofort abblassende Hinweiszahlen, optionales automatisches Abhaken und größenabhängige Versuche (3 bei 10×10, 4 bei 10×15, 5 bei 15×15) plus 1 Gratis-Tipp pro Feld.
   • Makellos-Abzeichen & Dach-Tagebuch: Verdiene goldene Makellos-Abzeichen (✦) für fehlerfreie Lösungen und verfolge deinen Fortschritt im Dach-Tagebuch.
   • Ruhige & lebhafte Dach-Melodie: Wähle deinen Soundtrack, begleitet von sanften Woll-, Wasser- und Windklängen.
@@ -111,7 +111,7 @@ Ready-to-paste copy, asset index, **Data Safety** answers, **IARC** rating guide
   ```
 - **What's New (`v1.0.0`):**
   ```text
-  Staffel 1 ist da! 28 handgefertigte Stücke (299 geprüfte Felder), 9 verborgene 15×15-Balkongeheimnisse, 28 Aquarell-Illustrationen, 11 einzigartige Dachmasten, Makellos-Abzeichen, Dach-Tagebuch und akustischer Soundtrack.
+  Staffel 1 ist da! 28 handgefertigte Stücke (299 geprüfte Felder), 10 verborgene Balkongeheimnisse (inkl. 30×30-Finale), 28 Aquarell-Illustrationen, 11 einzigartige Dachmasten, Makellos-Abzeichen, Dach-Tagebuch und akustischer Soundtrack.
   ```
 
 ---

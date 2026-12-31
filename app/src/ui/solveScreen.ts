@@ -26,7 +26,11 @@ import { renderTileColorCanvas } from '../render/textileCanvas';
 import type { PieceData, TileData } from '../types/portfolio';
 import { BoardPointerController, type CrosshairState } from './boardPointerController';
 import { backArrowSvg, escapeHtml, lifeHeartSvg, zoomLensSvg } from './html';
-import { resolvePostRinseBackRoute } from './navigation';
+import {
+  resolvePostRinseBackRoute,
+  shouldShowPieceHang,
+  shouldShowStoryDiscovery,
+} from './navigation';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 import { computeBoardLayout, isMajorSeparatorIndex } from './solveLayout';
@@ -1045,12 +1049,11 @@ export class SolveScreen implements ScreenView {
     this.phase = 'done';
     const piece = this.piece;
 
+    const pieceShape = { kind: piece.kind, tileCount: piece.tiles.length };
+
     const proceedAfterStories = () => {
       if (!this.mounted) return;
-      if (
-        outcome.pieceJustCompleted ||
-        ((piece.kind === 'memory' || piece.kind === 'secret') && !this.isReplay)
-      ) {
+      if (shouldShowPieceHang(pieceShape, outcome.pieceJustCompleted, this.isReplay)) {
         this.ctx.modals.openPieceHang(piece, () => {
           if (piece.kind === 'secret') {
             this.ctx.navigate({ screen: 'home', focusSlotX: piece.slotPosition });
@@ -1073,11 +1076,7 @@ export class SolveScreen implements ScreenView {
       }
     };
 
-    if (
-      outcome.newlyDiscoveredStories.length > 0 &&
-      piece.kind !== 'memory' &&
-      piece.kind !== 'secret'
-    ) {
+    if (shouldShowStoryDiscovery(pieceShape, outcome.newlyDiscoveredStories)) {
       this.ctx.modals.openStoryDiscovery(piece, outcome.newlyDiscoveredStories, proceedAfterStories);
     } else {
       proceedAfterStories();
@@ -1350,7 +1349,7 @@ export class SolveScreen implements ScreenView {
     const cols = this.gridCols;
     const dims = formatGridDims(cols, rows);
     const tileSub =
-      piece.kind === 'secret'
+      piece.kind === 'secret' && piece.tiles.length === 1
         ? `${t(lang, 'secretTileLabel')}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`
         : piece.kind === 'memory'
           ? `${t(lang, 'memoryTileLabel', { dims })}${this.isReplay ? ` · ${t(lang, 'replayBadge')}` : ''}`

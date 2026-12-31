@@ -50,11 +50,15 @@ export type PieceCategory =
   | 'secret';
 export type SolverTier = 'line_logic';
 
+export type SecretRevealStyle = 'bw_to_color';
+
 export interface ManifestPieceEntry {
   id: string;
   orderIndex: number;
   slotPosition?: number;
   completedArt?: string;
+  unlockWithSeasonComplete?: boolean;
+  revealStyle?: SecretRevealStyle;
   kind: PieceKind;
   category: PieceCategory;
   title: LocalizedText;
@@ -103,6 +107,8 @@ export interface PieceData {
   orderIndex: number;
   slotPosition?: number;
   completedArt?: string;
+  unlockWithSeasonComplete?: boolean;
+  revealStyle?: SecretRevealStyle;
   kind: PieceKind;
   category: PieceCategory;
   title: LocalizedText;

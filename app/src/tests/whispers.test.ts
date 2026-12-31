@@ -198,9 +198,10 @@ describe('pure rooftop whisper planner & quiet evening anchor', () => {
       focusSlotX: secret02.slotPosition,
     });
 
+    // Free player completing Season 1 auto-unlocks secret-10 (free finale gift), so whispers point there first!
     const seasonDoneSave = createDefaultSaveState('tr');
     completeAllSeasonPieces(seasonDoneSave);
-    const firstSecret = [...(MANIFEST.secrets ?? [])].sort((a, b) => a.orderIndex - b.orderIndex)[0]!;
+    const finaleSecret = MANIFEST.secrets!.find((s) => s.id === 'secret-10')!;
     const seasonDonePlanned = planRooftopWhispers(
       MANIFEST,
       seasonDoneSave,
@@ -210,8 +211,67 @@ describe('pure rooftop whisper planner & quiet evening anchor', () => {
     expect(seasonDonePlanned[0]).toMatchObject({
       kind: 'balcony_secret',
       targetKind: 'secret',
+      pieceId: finaleSecret.id,
+      focusSlotX: finaleSecret.slotPosition,
+    });
+
+    // Once free secret-10 is completed, falls back to lowest-order remaining locked secret (secret-01)
+    seasonDoneSave.pieces[finaleSecret.id] = {
+      checksum: finaleSecret.checksum,
+      solvedTiles: [0, 1, 2, 3],
+      discoveredStories: [0, 1, 2, 3],
+      completed: true,
+      drafts: {},
+    };
+    const firstSecret = [...(MANIFEST.secrets ?? [])].sort((a, b) => a.orderIndex - b.orderIndex)[0]!;
+    const afterFinalePlanned = planRooftopWhispers(
+      MANIFEST,
+      seasonDoneSave,
+      new Date(2026, 11, 31, 15, 0, 0),
+    );
+    expect(afterFinalePlanned[0]).toMatchObject({
+      kind: 'balcony_secret',
+      targetKind: 'secret',
       pieceId: firstSecret.id,
       focusSlotX: firstSecret.slotPosition,
+    });
+
+    // Atelier Pack owner finishing Season 1 (all 10 secrets active) still sweeps from secret-01 onward
+    const atelierSeasonDone = createDefaultSaveState('en');
+    atelierSeasonDone.atelierPackOwned = true;
+    completeAllSeasonPieces(atelierSeasonDone);
+    const atelierPlanned = planRooftopWhispers(
+      MANIFEST,
+      atelierSeasonDone,
+      new Date(2026, 11, 31, 15, 0, 0),
+    );
+    expect(atelierPlanned[0]).toMatchObject({
+      kind: 'balcony_secret',
+      targetKind: 'secret',
+      pieceId: firstSecret.id,
+      focusSlotX: firstSecret.slotPosition,
+    });
+  });
+
+  it('recognizes partially solved multi-tile secret-10 as an engaged Priority 4 balcony secret without hijacking unstarted Atelier Pack saves', () => {
+    const now = new Date(2026, 11, 31, 15, 0, 0);
+    const finaleSecret = MANIFEST.secrets!.find((s) => s.id === 'secret-10')!;
+    const save = createDefaultSaveState('tr');
+    save.atelierPackOwned = true;
+    save.pieces[finaleSecret.id] = {
+      checksum: finaleSecret.checksum,
+      solvedTiles: [0],
+      discoveredStories: [0],
+      completed: false,
+      drafts: {},
+    };
+
+    const planned = planRooftopWhispers(MANIFEST, save, now);
+    expect(planned[0]).toMatchObject({
+      kind: 'balcony_secret',
+      targetKind: 'secret',
+      pieceId: finaleSecret.id,
+      focusSlotX: finaleSecret.slotPosition,
     });
   });
 

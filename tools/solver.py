@@ -406,4 +406,8 @@ def validate_and_compile_piece(
         compiled["slotPosition"] = spec.slot_position
     if spec.completed_art is not None:
         compiled["completedArt"] = spec.completed_art
+    if spec.unlock_with_season_complete:
+        compiled["unlockWithSeasonComplete"] = True
+    if spec.reveal_style is not None:
+        compiled["revealStyle"] = spec.reveal_style
     return compiled, []

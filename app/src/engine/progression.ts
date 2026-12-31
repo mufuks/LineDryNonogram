@@ -101,9 +101,18 @@ export function getMemoryOrdinal(manifest: ManifestData, pieceId: string): numbe
 export function getSecretAccessState(
   save: SaveStateV1,
   secretId: string,
+  manifest?: ManifestData,
 ): PieceAccessState {
-  if (save.pieces[secretId]?.completed) return 'completed';
+  const rec = save.pieces[secretId];
+  if (rec?.completed) return 'completed';
   if (save.atelierPackOwned === true || save.unlockedSecrets?.includes(secretId)) return 'active';
+  if (rec && (rec.solvedTiles.length > 0 || Object.keys(rec.drafts).length > 0)) return 'active';
+  if (manifest) {
+    const entry = manifest.secrets?.find((s) => s.id === secretId);
+    if (entry?.unlockWithSeasonComplete && computeSeasonSummary(manifest, save).isSeasonComplete) {
+      return 'active';
+    }
+  }
   return 'locked';
 }
 

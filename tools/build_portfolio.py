@@ -93,6 +93,10 @@ def _build_manifest_entry(piece: CompiledPieceDict, rel_dir: str) -> ManifestEnt
         entry["slotPosition"] = piece["slotPosition"]
     if "completedArt" in piece:
         entry["completedArt"] = piece["completedArt"]
+    if piece.get("unlockWithSeasonComplete"):
+        entry["unlockWithSeasonComplete"] = True
+    if "revealStyle" in piece:
+        entry["revealStyle"] = piece["revealStyle"]
     return entry
 
 
@@ -247,9 +251,10 @@ def main(argv: list[str] | None = None) -> int:
             f"{fill_str:<21} {row['storyTiles']:>5}  PASS"
         )
     print("-" * 74)
+    secret_tiles = sum(r["tiles"] for r in summary["rows"] if str(r["id"]).startswith("secret-"))
     print(
         f"Total: {summary['totalPieces']} pieces, {summary['totalTiles']}/{summary['totalTiles']} "
-        f"tiles + {summary['totalSecrets']} 15x15 secrets passed line_logic gate."
+        f"tiles + {summary['totalSecrets']} secrets ({secret_tiles} tiles) passed line_logic gate."
     )
     return 0
 

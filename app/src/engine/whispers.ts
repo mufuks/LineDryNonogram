@@ -133,7 +133,7 @@ function selectPrimaryWhisper(
     }
   }
   for (const secret of orderedSecrets) {
-    if (getSecretAccessState(save, secret.id) !== 'active') continue;
+    if (getSecretAccessState(save, secret.id, manifest) !== 'active') continue;
     if (hasActiveUnsolvedDraft(save.pieces[secret.id], secret.tileCount)) {
       return {
         kind: 'workbench_draft',
@@ -144,29 +144,33 @@ function selectPrimaryWhisper(
     }
   }
 
-  // Priority 4: Explicitly unlocked unsolved Balcony Secret, or Season 1 done with unsolved secrets remaining
+  // Priority 4: Explicitly unlocked or partially-solved Balcony Secret, or Season 1 done with unsolved secrets remaining
   // (Avoids letting Atelier Pack's blanket secret access hijack Season 1 piece #1 before the player engages a secret)
-  const unlockedUnsolvedSecret = orderedSecrets.find(
-    (s) => (save.unlockedSecrets?.includes(s.id) ?? false) && getSecretAccessState(save, s.id) === 'active',
-  );
-  if (unlockedUnsolvedSecret) {
+  const engagedUnsolvedSecret = orderedSecrets.find((s) => {
+    const engaged =
+      (save.unlockedSecrets?.includes(s.id) ?? false) ||
+      (save.pieces[s.id]?.solvedTiles.length ?? 0) > 0;
+    return engaged && getSecretAccessState(save, s.id, manifest) === 'active';
+  });
+  if (engagedUnsolvedSecret) {
     return {
       kind: 'balcony_secret',
       targetKind: 'secret',
-      pieceId: unlockedUnsolvedSecret.id,
-      focusSlotX: unlockedUnsolvedSecret.slotPosition,
+      pieceId: engagedUnsolvedSecret.id,
+      focusSlotX: engagedUnsolvedSecret.slotPosition,
     };
   }
   if (season.isSeasonComplete && !allSecretsSolved) {
-    const firstUnsolvedSecret = orderedSecrets.find(
-      (s) => getSecretAccessState(save, s.id) !== 'completed',
-    );
-    if (firstUnsolvedSecret) {
+    // Prefer an already-active secret (e.g. free Season-1 gift secret-10, or lowest-order for Atelier Pack owners)
+    const nextSecret =
+      orderedSecrets.find((s) => getSecretAccessState(save, s.id, manifest) === 'active') ??
+      orderedSecrets.find((s) => getSecretAccessState(save, s.id, manifest) !== 'completed');
+    if (nextSecret) {
       return {
         kind: 'balcony_secret',
         targetKind: 'secret',
-        pieceId: firstUnsolvedSecret.id,
-        focusSlotX: firstUnsolvedSecret.slotPosition,
+        pieceId: nextSecret.id,
+        focusSlotX: nextSecret.slotPosition,
       };
     }
   }

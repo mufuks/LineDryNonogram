@@ -1,4 +1,4 @@
-"""Nine 15x15 Balcony Secret keepsakes placed along the rooftop stone parapet between each memory pair."""
+"""Ten Balcony Secret keepsakes placed along the rooftop stone parapet (nine 15x15 + one 30x30 finale TV)."""
 
 from __future__ import annotations
 
@@ -466,4 +466,123 @@ def build_balcony_secrets() -> list[PieceSpec]:
         empty_codes={"P", "g", "W"},
     )
 
-    return [s01, s02, s03, s04, s05, s06, s07, s08, s09]
+    # 10. secret-10 (slot 27.8): 90s Color CRT TV (30x30 = 2x2 x 15x15) directly beneath #28 Stag Wall Tapestry
+    # Compact 4-row chrome V-antennas, contoured scalloped crocheted lace doily (dantel), rounded walnut cabinet,
+    # 7 crisp vintage color test bars, twin circular rotary dials, glowing red standby LED, speaker grille & stubby feet.
+    tv_grid = [
+        "XXXXXXXXXbXXXXXXXXXXbXXXXXXXXX",  # 00 compact chrome antenna ball tips
+        "XXXXXXXXXXDXXXXXXXXDXXXXXXXXXX",  # 01 slender 1px chrome V-antennas
+        "XXXXXXXXXXXbXXXXXXbXXXXXXXXXXX",  # 02 metallic rod glint
+        "XXXXXXXXXXXXdDDDDdXXXXXXXXXXXX",  # 03 antenna dome resting on doily
+        "XXXXddddwwwwdDDDDdwwwwddddXXXX",  # 04 walnut roof + shaded doily top rim
+        "XXddFFFwWWwWWwWWwWWwWWwFFFddXX",  # 05 walnut shoulders + crocheted eyelets
+        "XdFFFFwWWWWwWWWWWWwWWWWwFFFFdX",  # 06 doily full drape across cabinet lip
+        "XdFFdDwWWwFFwWWWWwFFwWWwDdFFdX",  # 07 distinct scalloped lace arches
+        "XdFDDDDDDDDDwWWWWwDDDDDDDddFdX",  # 08 curved CRT top bezel + center lace point
+        "XdFDbWGGGbbSSSPPRRRBbDdGoGdFdX",  # 09 curved CRT top corners + Dial 1 top
+        "XdFDWWGGGbbSSSPPRRRBBDdoWodFdX",  # 10 7 vintage color bars + Dial 1 center
+        "XdFDWWGGGbbSSSPPRRRBBDdGoGdFdX",  # 11 color bars + Dial 1 bottom
+        "XdFDWWGGGbbSSSPPRRRBBDddddDFdX",  # 12 color bars + control divider
+        "XdFDWWGGGbbSSSPPRRRBBDdGoGdFdX",  # 13 color bars + Dial 2 top
+        "XdFDWWGGGbbSSSPPRRRBBDdoWodFdX",  # 14 color bars + Dial 2 center
+        "XdFDWWGGGbbSSSPPRRRBBDdGoGdFdX",  # 15 color bars + Dial 2 bottom (tile row 1)
+        "XdFDWWGGGbbSSSPPRRRBBDddRdDFdX",  # 16 color bars + glowing red standby LED
+        "XdFDWWGGGbbSSSPPRRRBBDddddDFdX",  # 17 color bars + speaker frame top
+        "XdFDWWGGGbbSSSPPRRRBBDdwFwdFdX",  # 18 color bars + warm ivory/wood speaker slat 1
+        "XdFDWWGGGbbSSSPPRRRBBDdDDDdFdX",  # 19 color bars + speaker vent 1
+        "XdFDWWGGGbbSSSPPRRRBBDdwFwdFdX",  # 20 color bars + warm ivory/wood speaker slat 2
+        "XdFDwwGGGbbSSSPPRRRBBDdDDDdFdX",  # 21 lower CRT curve + speaker vent 2
+        "XdFDbwwGGbbSSSPPRRRBbDdwFwdFdX",  # 22 lower CRT corners + speaker slat 3
+        "XdFDDDDDDDDDDDDDDDDDDDdddddFdX",  # 23 bezel bottom + panel bottom
+        "XdFFFFFFFFFFFFFFFFFFFFFFFFFFdX",  # 24 lower walnut cabinet trim
+        "XdFFFFFFFooooooooooFFFFFFFFFdX",  # 25 vintage brass nameplate
+        "XXdffffffffffffffffffffffffdXX",  # 26 cabinet lower shadow bevel
+        "XXXddddddddddddddddddddddddXXX",  # 27 cabinet base rim
+        "XXXXddFFdXXXXXXXXXXXXdFFddXXXX",  # 28 stubby tapered walnut feet
+        "XXXXXdddXXXXXXXXXXXXXXdddXXXXX",  # 29 foot pads resting on parapet
+    ]
+    tv_solve_mask = derive_solve_mask_from_empty(tv_grid, empty_keys={"P", "W", "b", "w"})
+    s10 = PieceSpec(
+        id="secret-10",
+        season=1,
+        order_index=10,
+        slot_position=27.8,
+        completed_art="art/secrets/secret-10.png",
+        unlock_with_season_complete=True,
+        reveal_style="bw_to_color",
+        kind="secret",
+        category="secret",
+        title={
+            "en": "90s Color TV",
+            "tr": "90'lar Renkli Televizyon",
+            "de": "90er-Farbfernseher",
+        },
+        subtitle={
+            "en": "Lace doily, rabbit ears & evening test bars",
+            "tr": "Üstünde dantel örtüsü, camında renk çubukları",
+            "de": "Häkeldeckchen, Zimmerantenne & Farbbalken",
+        },
+        hem_ticket={
+            "en": "The night color television arrived in the parlor, everyone sat beneath the stag tapestry just watching the test bars glow.",
+            "tr": "Salona ilk renkli televizyon geldiği akşam, geyikli halının altında herkes büyülenmiş gibi yayın renklerini izlemişti.",
+            "de": "Am Abend, als der erste Farbfernseher ins Wohnzimmer kam, saßen alle unter dem Hirschteppich und staunten über die Farbbalken.",
+        },
+        story_details=[
+            {
+                "label": {
+                    "en": "Crocheted Doily & Left Antenna",
+                    "tr": "Tığ İşi Dantel & Anten",
+                    "de": "Häkeldeckchen & Antenne",
+                },
+                "description": {
+                    "en": "Hand-crocheted ivory lace draped gently over the walnut bezel beneath a tilted rabbit-ear rod.",
+                    "tr": "Ceviz kasanın üstünden ekran kenarına sarkan el emeği beyaz dantel örtü ve eğik tavşan kulağı anten.",
+                    "de": "Handgehäkelte cremefarbene Spitze über dem Nussbaumrahmen unter einer schrägen Zimmerantenne.",
+                },
+                "tiles": [0],
+            },
+            {
+                "label": {
+                    "en": "Channel Dials & Right Antenna",
+                    "tr": "Kanal Düğmeleri & Sağ Anten",
+                    "de": "Drehregler & Rechte Antenne",
+                },
+                "description": {
+                    "en": "Twin click-stop rotary knobs and the matching chrome aerial catching the evening broadcast.",
+                    "tr": "Akşam yayınını yakalamak için ince ayar yapılan iki çevirmeli kanal düğmesi ve krom anten ucu.",
+                    "de": "Zwei griffige Drehregler und der passende Chromstab für klaren Abendempfang.",
+                },
+                "tiles": [1],
+            },
+            {
+                "label": {
+                    "en": "Warm Color Broadcast Bars",
+                    "tr": "Renkli Yayın Çubukları",
+                    "de": "Bunte Testbild-Balken",
+                },
+                "description": {
+                    "en": "The curved glass tube coming alive in ochre, sage, rose, and madder red after years of black-and-white.",
+                    "tr": "Yıllar süren siyah-beyaz yayınların ardından hardal, yeşil, gül ve kırmızıyla ışıldayan bombeli ekran.",
+                    "de": "Die gewölbte Bildröhre erwacht nach Jahren in Schwarz-Weiß endlich in warmen Farbbalken.",
+                },
+                "tiles": [2],
+            },
+            {
+                "label": {
+                    "en": "Standby Light & Speaker Grille",
+                    "tr": "Kırmızı Işık & Hoparlör",
+                    "de": "Standby-Licht & Lautsprecher",
+                },
+                "description": {
+                    "en": "A tiny glowing red power lamp above slatted wooden speaker bars and stubby walnut feet.",
+                    "tr": "Çıtçıtlı ahşap hoparlör ızgarasının üstünde sıcacık yanan minik kırmızı bekleme ışığı ve küt ayaklar.",
+                    "de": "Ein winziges rotes Lämpchen über warmen Lautsprecherlamellen und kurzen Holzfüßen.",
+                },
+                "tiles": [3],
+            },
+        ],
+        color_grid=tv_grid,
+        solve_mask=tv_solve_mask,
+    )
+
+    return [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10]

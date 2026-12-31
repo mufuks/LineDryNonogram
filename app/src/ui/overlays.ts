@@ -13,6 +13,7 @@ import { renderStoryCropCanvas, renderTextileCanvas } from '../render/textileCan
 import type { Language, PaletteData, PieceData, PieceKind } from '../types/portfolio';
 import type { LanguagePreference, MusicMood } from '../types/save';
 import { escapeHtml, ghibliCrestSvg, lifeHeartSvg } from './html';
+import { computeSecretRevealScale } from './navigation';
 import type { AppContext, OverlayStack } from './router';
 
 const PRIVACY_POLICY_URL = 'https://mufuks.github.io/LineDryNonogram/privacy.html';
@@ -39,6 +40,9 @@ export interface HintAdOptions {
 export interface SecretUnlockOptions {
   secretId: string;
   orderIndex: number;
+  tileCount?: number;
+  dimsLabel?: string;
+  unlockWithSeasonComplete?: boolean;
   offerAd?: boolean;
   onRewarded?: () => void;
   onAtelierUnlocked?: () => void;
@@ -221,7 +225,7 @@ function renderSecretRevealStage(
   const maxDim = Math.max(piece.dimensions.width, piece.dimensions.height);
   const scale =
     piece.kind === 'secret'
-      ? Math.max(6, Math.floor(108 / maxDim))
+      ? computeSecretRevealScale(maxDim)
       : piece.kind === 'memory'
         ? 12
         : Math.max(2, Math.floor(170 / maxDim));
@@ -1110,12 +1114,12 @@ export function openOutOfLivesModal(
   const emptyHearts = Array.from({ length: maxLives }, () => lifeHeartSvg(false)).join('');
   const dims = options.gridDims ?? '10×10';
   const bodyKey = atelierOwned
-    ? options.pieceKind === 'secret'
+    ? options.pieceKind === 'secret' && options.isSingleTile
       ? 'outOfLivesBodySecretAtelier'
       : options.isSingleTile
         ? 'outOfLivesBodySingleAtelier'
         : 'outOfLivesBodyAtelier'
-    : options.pieceKind === 'secret'
+    : options.pieceKind === 'secret' && options.isSingleTile
       ? 'outOfLivesBodySecret'
       : options.isSingleTile
         ? 'outOfLivesBodySingle'
@@ -1303,6 +1307,20 @@ export function openSecretUnlockModal(
   const canWatchAd = Boolean(options.offerAd);
   const showAtelierUpsell = !ctx.purchases.isOwned() && ctx.purchases.isSupported();
   const titleText = t(lang, 'secretSilhouetteTitle', { order: options.orderIndex });
+  const tileCount = options.tileCount ?? 1;
+  const isMultiTile = tileCount > 1;
+  const dims = options.dimsLabel ?? (isMultiTile ? '30×30' : '15×15');
+  const isSeasonGiftMulti = isMultiTile && Boolean(options.unlockWithSeasonComplete);
+  const bodyText = isSeasonGiftMulti
+    ? canWatchAd
+      ? t(lang, 'secretUnlockMultiBody', { dims, total: tileCount })
+      : t(lang, 'secretUnlockMultiNoAdBody', { dims, total: tileCount })
+    : canWatchAd
+      ? t(lang, 'secretUnlockBody')
+      : t(lang, 'secretUnlockNoAdBody');
+  const watchBtnLabel = isMultiTile
+    ? t(lang, 'btnWatchAdSecretMulti', { dims })
+    : t(lang, 'btnWatchAdSecret');
 
   backdrop.innerHTML = `
     <div class="ceremony-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(titleText)}">
@@ -1312,12 +1330,12 @@ export function openSecretUnlockModal(
       </div>
       <p class="ceremony-kicker">${escapeHtml(t(lang, 'secretUnlockKicker'))}</p>
       <h2 class="ceremony-title">${escapeHtml(titleText)}</h2>
-      <p class="ceremony-subtitle">${escapeHtml(canWatchAd ? t(lang, 'secretUnlockBody') : t(lang, 'secretUnlockNoAdBody'))}</p>
+      <p class="ceremony-subtitle">${escapeHtml(bodyText)}</p>
       <p class="modal-ad-status" id="modal-secret-ad-status"></p>
       <div class="modal-action-stack">
         ${
           canWatchAd
-            ? `<button class="primary-btn sage" id="btn-secret-watch-ad">${escapeHtml(t(lang, 'btnWatchAdSecret'))}</button>`
+            ? `<button class="primary-btn sage" id="btn-secret-watch-ad">${escapeHtml(watchBtnLabel)}</button>`
             : ''
         }
         <button class="secondary-btn" style="width:100%;" id="btn-secret-cancel">${escapeHtml(t(lang, 'btnLeaveForNow'))}</button>

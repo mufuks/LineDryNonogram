@@ -44,6 +44,8 @@ class CompiledPieceDict(TypedDict):
     orderIndex: int
     slotPosition: NotRequired[float]
     completedArt: NotRequired[str]
+    unlockWithSeasonComplete: NotRequired[bool]
+    revealStyle: NotRequired[str]
     kind: str
     category: str
     title: LocalizedText
@@ -62,6 +64,8 @@ class ManifestEntryDict(TypedDict):
     orderIndex: int
     slotPosition: NotRequired[float]
     completedArt: NotRequired[str]
+    unlockWithSeasonComplete: NotRequired[bool]
+    revealStyle: NotRequired[str]
     kind: str
     category: str
     title: LocalizedText
@@ -107,5 +111,7 @@ class PieceSpec:
     solve_mask: list[str]
     slot_position: float | None = None
     completed_art: str | None = None
+    unlock_with_season_complete: bool = False
+    reveal_style: str | None = None
     tile_width: int | None = None
     tile_height: int | None = None

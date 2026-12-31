@@ -1090,15 +1090,15 @@
 
       const secBadge = document.getElementById("secrets-badge");
       if (secretPieces.length > 0) {
-        const sDim = secretPieces[0].dimensions.tileSize || 15;
+        const secretTilesTotal = secretPieces.reduce((sum, s) => sum + s.tiles.length, 0);
         secBadge.style.display = "inline-flex";
-        secBadge.textContent = `✦ ${secretPieces.length} Balkon Sırrı (${sDim}×${sDim})`;
+        secBadge.textContent = `✦ ${secretPieces.length} Balkon Sırrı (${secretTilesTotal} kare)`;
       } else {
         secBadge.style.display = "none";
       }
 
       let totalRinsed = 0;
-      const totalAllTiles = m.totalTiles + secretPieces.length;
+      const totalAllTiles = allPieces.reduce((sum, p) => sum + p.tiles.length, 0);
       for (const p of allPieces) {
         totalRinsed += rinsedByPiece[p.id].filter(Boolean).length;
       }
@@ -1123,8 +1123,8 @@
       }
 
       if ((listFilter === "all" || listFilter === "secrets") && secretPieces.length > 0) {
-        const sDim = secretPieces[0].dimensions.tileSize || 15;
-        html += `<div class="list-group-header secrets"><span>✦ Balkon Sırları</span><span>${secretPieces.length} · ${sDim}×${sDim}</span></div>`;
+        const secretTilesTotal = secretPieces.reduce((sum, s) => sum + s.tiles.length, 0);
+        html += `<div class="list-group-header secrets"><span>✦ Balkon Sırları</span><span>${secretPieces.length} · ${secretTilesTotal} kare</span></div>`;
         html += secretPieces.map(buildListItemHtml).join("");
       }
 
@@ -1166,7 +1166,10 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const isSeamless = viewMode === "full" || (viewMode === "partial" && doneCount === p.tiles.length);
-      const completedImg = (isSeamless && p.completedArt) ? getCompletedArtImage(p.completedArt) : null;
+      const completedImg =
+        isSeamless && p.completedArt && p.kind !== "secret"
+          ? getCompletedArtImage(p.completedArt)
+          : null;
 
       if (completedImg) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1252,7 +1255,9 @@
       // Text & Controls State
       const dimLabel = `${tw}×${th}`;
       const kindLabel = p.kind === "secret"
-        ? `✦ BALKON SIRRI #${p.orderIndex} · ${dimLabel} (1 kare · parapet slot ${p.slotPosition})`
+        ? p.tiles.length > 1
+          ? `✦ BALKON SIRRI #${p.orderIndex} · ${w}×${h} (${cols}×${rows} = ${p.tiles.length} kare · parapet slot ${p.slotPosition})`
+          : `✦ BALKON SIRRI #${p.orderIndex} · ${dimLabel} (1 kare · parapet slot ${p.slotPosition})`
         : p.kind === "memory"
           ? `ARA HATIRA #${p.orderIndex} · ${dimLabel} (1 kare)`
           : `#${p.orderIndex} · ${w}×${h} (${cols}×${rows} = ${p.tiles.length} kare · ${(w * h).toLocaleString("tr-TR")} ilmek)`;

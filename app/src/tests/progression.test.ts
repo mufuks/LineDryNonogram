@@ -296,7 +296,7 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     expect(stats.solvedTiles).toBe(4);
     expect(stats.totalTiles).toBe(299);
     expect(stats.solvedSecrets).toBe(1);
-    expect(stats.totalSecrets).toBe(9);
+    expect(stats.totalSecrets).toBe(10);
     expect(stats.perfectTiles).toBe(3); // mem-10[0] + runner-01[0,1]
     expect(stats.perfectPieces).toBe(1); // mem-10 only (mem-01 had 1 mistake)
     expect(stats.perfectSecrets).toBe(1); // secret-01
@@ -308,14 +308,14 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
     expect(stats.isSeasonComplete).toBe(false);
   });
 
-  it('unlocks all 9 Balcony Secrets immediately as active when atelierPackOwned is true while preserving completed state', () => {
+  it('unlocks all 10 Balcony Secrets immediately as active when atelierPackOwned is true while preserving completed state', () => {
     const save = createDefaultSaveState('tr');
-    expect(getSecretAccessState(save, 'secret-01')).toBe('locked');
-    expect(getSecretAccessState(save, 'secret-09')).toBe('locked');
+    expect(getSecretAccessState(save, 'secret-01', manifest)).toBe('locked');
+    expect(getSecretAccessState(save, 'secret-10', manifest)).toBe('locked');
 
     save.atelierPackOwned = true;
     for (const secret of manifest.secrets ?? []) {
-      expect(getSecretAccessState(save, secret.id)).toBe('active');
+      expect(getSecretAccessState(save, secret.id, manifest)).toBe('active');
     }
 
     const secret01 = manifest.secrets![0]!;
@@ -326,7 +326,106 @@ describe('progression, spoiler-free copy gating, and replay isolation', () => {
       completed: true,
       drafts: {},
     };
-    expect(getSecretAccessState(save, 'secret-01')).toBe('completed');
-    expect(getSecretAccessState(save, 'secret-02')).toBe('active');
+    expect(getSecretAccessState(save, 'secret-01', manifest)).toBe('completed');
+    expect(getSecretAccessState(save, 'secret-02', manifest)).toBe('active');
+  });
+
+  it('auto-unlocks secret-10 for free on Season 1 completion, preserves partial progress, and tracks 4-tile flawless completion', () => {
+    const save = createDefaultSaveState('tr');
+    const tvEntry = manifest.secrets!.find((s) => s.id === 'secret-10')!;
+
+    // Before Season 1 complete: locked
+    expect(getSecretAccessState(save, 'secret-10', manifest)).toBe('locked');
+
+    // Defensive partial progress (e.g. solved tile or draft without unlockedSecrets) keeps it active
+    save.pieces['secret-10'] = {
+      checksum: tvEntry.checksum,
+      solvedTiles: [0],
+      discoveredStories: [0],
+      completed: false,
+      drafts: {},
+    };
+    expect(getSecretAccessState(save, 'secret-10', manifest)).toBe('active');
+
+    // Fresh save completing Season 1 (all 28 pieces) auto-unlocks secret-10 while secret-01 stays locked
+    const seasonDoneSave = createDefaultSaveState('en');
+    for (const p of manifest.pieces) {
+      seasonDoneSave.pieces[p.id] = {
+        checksum: p.checksum,
+        solvedTiles: Array.from({ length: p.tileCount }, (_, i) => i),
+        discoveredStories: [],
+        completed: true,
+        drafts: {},
+      };
+    }
+    expect(getSecretAccessState(seasonDoneSave, 'secret-10', manifest)).toBe('active');
+    expect(getSecretAccessState(seasonDoneSave, 'secret-01', manifest)).toBe('locked');
+
+    // Solving 3/4 tiles is not completed; solving 4/4 with all perfect tiles earns perfectSecrets
+    const tvPiece = JSON.parse(
+      fs.readFileSync(path.join(PORTFOLIO_ROOT, 'secrets/secret-10.json'), 'utf-8'),
+    ) as PieceData;
+    const store = new GameStore(manifest, seasonDoneSave, createMemoryStorage());
+    for (let tIdx = 0; tIdx < 3; tIdx++) {
+      const res = store.markTileSolved(tvPiece, tIdx, false, { mistakes: 0 });
+      expect(res.pieceJustCompleted).toBe(false);
+      expect(res.newlyDiscoveredStories).toEqual([tIdx]);
+      expect(getSecretAccessState(store.getState(), 'secret-10', manifest)).toBe('active');
+    }
+    const finalRes = store.markTileSolved(tvPiece, 3, false, { mistakes: 0 });
+    expect(finalRes.pieceJustCompleted).toBe(true);
+    expect(finalRes.newlyDiscoveredStories).toEqual([3]);
+    expect(getSecretAccessState(store.getState(), 'secret-10', manifest)).toBe('completed');
+    expect(computeRooftopJournalStats(manifest, store.getState()).perfectSecrets).toBe(1);
+  });
+
+  it('masks multi-tile secret-10 title with live progress while incomplete and reveals real title & hem ticket upon completion', () => {
+    const tvEntry = manifest.secrets!.find((s) => s.id === 'secret-10')!;
+
+    // 1. Locked: spoiler-free title + multi-tile locked subtitle (30x30, NOT 15x15)
+    const lockedSave = createDefaultSaveState('tr');
+    const lockedMeta = getDisplayMetadata(manifest, tvEntry, lockedSave, 'tr');
+    expect(lockedMeta.title).toBe('Balkon Sırrı #10');
+    expect(lockedMeta.subtitle).toContain('30×30');
+    expect(lockedMeta.subtitle).not.toContain('15×15');
+    expect(lockedMeta.showHemTicket).toBe(false);
+
+    // 2. Active (2/4 solved): spoiler-free title + 30x30 progress subtitle
+    const activeSave = createDefaultSaveState('en');
+    activeSave.unlockedSecrets = ['secret-10'];
+    activeSave.pieces['secret-10'] = {
+      checksum: tvEntry.checksum,
+      solvedTiles: [0, 1],
+      discoveredStories: [0, 1],
+      completed: false,
+      drafts: {},
+    };
+    const activeMeta = getDisplayMetadata(manifest, tvEntry, activeSave, 'en', 4);
+    expect(activeMeta.title).toBe('Balcony Secret #10');
+    expect(activeMeta.title.toLowerCase()).not.toContain('tv');
+    expect(activeMeta.subtitle).toContain('30×30');
+    expect(activeMeta.subtitle).toContain('2/4');
+    expect(activeMeta.showHemTicket).toBe(false);
+
+    // 3. Completed (4/4): full reveal + hem ticket
+    activeSave.pieces['secret-10'].solvedTiles = [0, 1, 2, 3];
+    activeSave.pieces['secret-10'].completed = true;
+    const doneMeta = getDisplayMetadata(manifest, tvEntry, activeSave, 'tr', 4);
+    expect(doneMeta.title).toBe("90'lar Renkli Televizyon");
+    expect(doneMeta.showRealArtwork).toBe(true);
+    expect(doneMeta.showHemTicket).toBe(true);
+  });
+
+  it('keeps multi-tile secret unlock copy strictly spoiler-free across en, tr, and de (never leaks #28 title)', async () => {
+    const { t } = await import('../i18n/strings');
+    const forbidden = ['geyikli', 'stag', 'hirsch', 'tapestry', 'teppich'];
+    for (const lang of ['en', 'tr', 'de'] as const) {
+      const body = t(lang, 'secretUnlockMultiBody', { dims: '30×30', total: 4 }).toLowerCase();
+      const noAdBody = t(lang, 'secretUnlockMultiNoAdBody', { dims: '30×30', total: 4 }).toLowerCase();
+      for (const word of forbidden) {
+        expect(body, `${lang} secretUnlockMultiBody leaked "${word}"`).not.toContain(word);
+        expect(noAdBody, `${lang} secretUnlockMultiNoAdBody leaked "${word}"`).not.toContain(word);
+      }
+    }
   });
 });

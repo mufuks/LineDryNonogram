@@ -5,7 +5,7 @@
   "season": 1,
   "totalPieces": 28,
   "totalTiles": 299,
-  "totalSecrets": 9,
+  "totalSecrets": 10,
   "paletteFile": "palette.json",
   "pieces": [
     {
@@ -1119,6 +1119,39 @@
       "file": "secrets/secret-09.json",
       "checksum": "sha256:fb0d15eeaa21e73e28c25b50a900ab2bf9bccb69a0b28699dfa53c97bf267340",
       "slotPosition": 24.5
+    },
+    {
+      "id": "secret-10",
+      "orderIndex": 10,
+      "kind": "secret",
+      "category": "secret",
+      "title": {
+        "en": "90s Color TV",
+        "tr": "90'lar Renkli Televizyon",
+        "de": "90er-Farbfernseher"
+      },
+      "subtitle": {
+        "en": "Lace doily, rabbit ears & evening test bars",
+        "tr": "Üstünde dantel örtüsü, camında renk çubukları",
+        "de": "Häkeldeckchen, Zimmerantenne & Farbbalken"
+      },
+      "dimensions": {
+        "width": 30,
+        "height": 30,
+        "tileCols": 2,
+        "tileRows": 2,
+        "tileSize": 15,
+        "tileWidth": 15,
+        "tileHeight": 15
+      },
+      "tileCount": 4,
+      "storyTileCount": 4,
+      "file": "secrets/secret-10.json",
+      "checksum": "sha256:e0264f6cf41e6774c37c278776032df6fd5e411604e7a5e64715a449148b55f4",
+      "slotPosition": 27.8,
+      "completedArt": "art/secrets/secret-10.png",
+      "unlockWithSeasonComplete": true,
+      "revealStyle": "bw_to_color"
     }
   ]
 }

@@ -85,6 +85,60 @@ class TestPortfolioBuild(unittest.TestCase):
             self.assertFalse((root / "portfolio").exists())
             self.assertFalse((root / "viewer").exists())
 
+    def test_balcony_secrets_include_10_verified_keepsakes_with_30x30_tv_finale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            summary = build_all(root, verify_only=False)
+            self.assertEqual(summary["errors"], [])
+            self.assertEqual(summary["totalSecrets"], 10)
+
+            manifest = json.loads((root / "portfolio" / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["totalSecrets"], 10)
+            self.assertEqual(len(manifest["secrets"]), 10)
+
+            for idx, entry in enumerate(manifest["secrets"][:9], start=1):
+                self.assertEqual(entry["id"], f"secret-{idx:02d}")
+                self.assertEqual(entry["dimensions"]["width"], 15)
+                self.assertEqual(entry["dimensions"]["height"], 15)
+                self.assertEqual(entry["tileCount"], 1)
+                self.assertNotIn("unlockWithSeasonComplete", entry)
+                self.assertNotIn("revealStyle", entry)
+
+            finale = manifest["secrets"][9]
+            self.assertEqual(finale["id"], "secret-10")
+            self.assertEqual(finale["orderIndex"], 10)
+            self.assertAlmostEqual(finale["slotPosition"], 27.8, places=2)
+            self.assertEqual(finale["dimensions"]["width"], 30)
+            self.assertEqual(finale["dimensions"]["height"], 30)
+            self.assertEqual(finale["dimensions"]["tileCols"], 2)
+            self.assertEqual(finale["dimensions"]["tileRows"], 2)
+            self.assertEqual(finale["dimensions"]["tileSize"], 15)
+            self.assertEqual(finale["tileCount"], 4)
+            self.assertEqual(finale["storyTileCount"], 4)
+            self.assertEqual(finale["completedArt"], "art/secrets/secret-10.png")
+            self.assertTrue(finale["unlockWithSeasonComplete"])
+            self.assertEqual(finale["revealStyle"], "bw_to_color")
+
+            tv_piece = json.loads((root / "portfolio" / finale["file"]).read_text(encoding="utf-8"))
+            self.assertEqual(tv_piece["checksum"], finale["checksum"])
+            self.assertEqual(len(tv_piece["tiles"]), 4)
+            self.assertEqual(len(tv_piece["storyDetails"]), 4)
+            self.assertEqual([sd["tiles"] for sd in tv_piece["storyDetails"]], [[0], [1], [2], [3]])
+            self.assertTrue(tv_piece["unlockWithSeasonComplete"])
+            self.assertEqual(tv_piece["revealStyle"], "bw_to_color")
+            for tile in tv_piece["tiles"]:
+                self.assertEqual(tile["solverTier"], "line_logic")
+                self.assertGreaterEqual(tile["fillPercent"], 25)
+                self.assertLessEqual(tile["fillPercent"], 78)
+
+    def test_viewer_html_supports_multi_tile_secrets_without_hardcoded_1_tile_assumptions(self):
+        viewer_path = Path(__file__).resolve().parents[2] / "viewer" / "index.html"
+        html = viewer_path.read_text(encoding="utf-8")
+        self.assertNotIn("m.totalTiles + secretPieces.length", html)
+        self.assertIn("allPieces.reduce((sum, p) => sum + p.tiles.length, 0)", html)
+        self.assertIn("p.tiles.length > 1", html)
+        self.assertIn('p.kind !== "secret"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

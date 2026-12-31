@@ -1,4 +1,5 @@
 import { CERVOCRAFT_BRAND } from '../brand/cervoCraft';
+import { formatGridDims } from '../engine/nonogram';
 import {
   computeSeasonSummary,
   computeSecretSummary,
@@ -451,15 +452,24 @@ export class HomeScreen implements ScreenView {
     }
 
     const save = this.ctx.store.getState();
-    const access = getSecretAccessState(save, secretId);
+    const access = getSecretAccessState(save, secretId, this.ctx.manifest);
+    const isMultiTile = entry.tileCount > 1;
     this.ctx.haptics.tapLight();
 
     if (access === 'active') {
-      this.ctx.navigate({ screen: 'solve', pieceId: secretId, tileIndex: 0, isReplay: false });
+      if (isMultiTile) {
+        this.ctx.navigate({ screen: 'piece', pieceId: secretId });
+      } else {
+        this.ctx.navigate({ screen: 'solve', pieceId: secretId, tileIndex: 0, isReplay: false });
+      }
       return;
     }
 
     if (access === 'completed') {
+      if (isMultiTile) {
+        this.ctx.navigate({ screen: 'piece', pieceId: secretId });
+        return;
+      }
       void this.ctx.loader
         .loadPiece(entry.file)
         .then((piece) => {
@@ -481,17 +491,24 @@ export class HomeScreen implements ScreenView {
         this.ctx.audio.playStoryDiscover();
         this.ctx.haptics.success();
       }
-      this.ctx.navigate({
-        screen: 'solve',
-        pieceId: entry.id,
-        tileIndex: 0,
-        isReplay: false,
-      });
+      if (isMultiTile) {
+        this.ctx.navigate({ screen: 'piece', pieceId: entry.id });
+      } else {
+        this.ctx.navigate({
+          screen: 'solve',
+          pieceId: entry.id,
+          tileIndex: 0,
+          isReplay: false,
+        });
+      }
     };
 
     this.ctx.modals.openSecretUnlock({
       secretId: entry.id,
       orderIndex: entry.orderIndex,
+      tileCount: entry.tileCount,
+      dimsLabel: formatGridDims(entry.dimensions.width, entry.dimensions.height),
+      unlockWithSeasonComplete: Boolean(entry.unlockWithSeasonComplete),
       offerAd: canOfferAd,
       ...(canOfferAd
         ? {
@@ -575,12 +592,12 @@ export class HomeScreen implements ScreenView {
     for (const secret of this.ctx.manifest.secrets ?? []) {
       const btn = this.secretHitButtons.get(secret.id);
       if (!btn) continue;
-      const secAccess = getSecretAccessState(save, secret.id);
-      const dim = secret.dimensions.tileSize || 15;
+      const secAccess = getSecretAccessState(save, secret.id, this.ctx.manifest);
+      const dims = formatGridDims(secret.dimensions.width, secret.dimensions.height);
       const label =
         secAccess === 'completed'
-          ? `${secret.title[lang]} (${dim}×${dim})`
-          : `${t(lang, 'secretSilhouetteTitle', { order: secret.orderIndex })} (${dim}×${dim})`;
+          ? `${secret.title[lang]} (${dims})`
+          : `${t(lang, 'secretSilhouetteTitle', { order: secret.orderIndex })} (${dims})`;
       btn.setAttribute('aria-label', label);
     }
 

@@ -2,9 +2,14 @@ import { extractDraftTileIndices } from '../engine/drafts';
 import { formatGridDims } from '../engine/nonogram';
 import { findManifestEntry, isPiecePerfect, pickNextUnsolvedTile } from '../engine/progression';
 import { resolveLanguage, t } from '../i18n/strings';
+import {
+  computeTileQuadrantRect,
+  createMonochromeSpriteCanvas,
+} from '../render/monochromeSprite';
 import { renderTextileCanvas } from '../render/textileCanvas';
 import type { Language, PieceData } from '../types/portfolio';
 import { backArrowSvg, escapeHtml } from './html';
+import { computeTimelapseStepMs } from './navigation';
 import { getDisplayMetadata } from './pieceDisplay';
 import type { AppContext, ScreenView } from './router';
 
@@ -20,6 +25,7 @@ export class PieceScreen implements ScreenView {
 
   private zoomed = false;
   private completedArtImg: HTMLImageElement | null = null;
+  private completedArtMono: HTMLCanvasElement | null = null;
   private completedArtSrc = '';
   private activeStoryIdx: number | null = null;
   private selectedSolvedTile: number | null = null;
@@ -54,6 +60,7 @@ export class PieceScreen implements ScreenView {
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.completedArtImg = null;
+    this.completedArtMono = null;
     this.completedArtSrc = '';
     this.root = null;
   }
@@ -63,16 +70,30 @@ export class PieceScreen implements ScreenView {
       return this.completedArtImg.naturalWidth > 0 ? this.completedArtImg : null;
     }
     this.completedArtSrc = relPath;
+    this.completedArtMono = null;
     if (typeof Image === 'undefined') return null;
     const img = new Image();
     img.decoding = 'async';
     this.completedArtImg = img;
     img.onload = () => {
       if (!this.mounted || this.completedArtSrc !== relPath) return;
+      this.completedArtMono = null;
       this.renderCanvasOnly();
     };
     img.src = `./${relPath}`;
     return img.naturalWidth > 0 ? img : null;
+  }
+
+  private getCompletedArtMono(img: HTMLImageElement, targetW: number, targetH: number): HTMLCanvasElement {
+    if (
+      this.completedArtMono &&
+      this.completedArtMono.width === targetW &&
+      this.completedArtMono.height === targetH
+    ) {
+      return this.completedArtMono;
+    }
+    this.completedArtMono = createMonochromeSpriteCanvas(img, targetW, targetH);
+    return this.completedArtMono;
   }
 
   private stopTimelapse(): void {
@@ -130,7 +151,7 @@ export class PieceScreen implements ScreenView {
         return;
       }
       this.renderCanvasOnly();
-    }, 85);
+    }, computeTimelapseStepMs(total));
 
     this.syncView();
   }
@@ -198,7 +219,11 @@ export class PieceScreen implements ScreenView {
 
     this.root.querySelector('#btn-piece-back')?.addEventListener('click', () => {
       this.ctx.haptics.tapLight();
-      this.ctx.navigate({ screen: 'home', focusPieceId: piece.id });
+      if (piece.kind === 'secret') {
+        this.ctx.navigate({ screen: 'home', focusSlotX: piece.slotPosition });
+      } else {
+        this.ctx.navigate({ screen: 'home', focusPieceId: piece.id });
+      }
     });
 
     this.root.querySelector('#btn-piece-zoom')?.addEventListener('click', () => {
@@ -265,18 +290,26 @@ export class PieceScreen implements ScreenView {
     const wellEl = this.root.querySelector<HTMLElement>('.textile-well');
     const wellInnerW = wellEl ? Math.max(240, wellEl.clientWidth - 28) : 340;
     const maxMemoryDim = Math.max(1, this.piece.dimensions.width, this.piece.dimensions.height);
+    const maxMultiScale = this.piece.dimensions.width <= 45 ? 10 : 7;
     const fitScale = isMemory
       ? Math.max(12, Math.min(20, Math.floor(220 / maxMemoryDim)))
-      : Math.max(3, Math.min(7, Math.floor(wellInnerW / Math.max(1, this.piece.dimensions.width))));
+      : Math.max(
+          3,
+          Math.min(maxMultiScale, Math.floor(wellInnerW / Math.max(1, this.piece.dimensions.width))),
+        );
     const baseScale = isMemory ? fitScale : this.zoomed ? Math.round(fitScale * 1.65) : fitScale;
     const dispW = this.piece.dimensions.width * baseScale;
     const dispH = this.piece.dimensions.height * baseScale;
 
+    const isBwToColor = this.piece.revealStyle === 'bw_to_color';
+    const showBwToColorProgressive =
+      isBwToColor &&
+      !this.ctx.session.preferPixelArt &&
+      (!isCompleted || this.timelapseCount !== null);
     const useCompletedArt = Boolean(
       this.piece.completedArt &&
-        isCompleted &&
-        this.timelapseCount === null &&
-        !this.ctx.session.preferPixelArt,
+        ((isCompleted && this.timelapseCount === null && !this.ctx.session.preferPixelArt) ||
+          showBwToColorProgressive),
     );
     const artImg =
       useCompletedArt && this.piece.completedArt
@@ -297,12 +330,98 @@ export class PieceScreen implements ScreenView {
         ctx.clearRect(0, 0, targetW, targetH);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(artImg, 0, 0, targetW, targetH);
+
+        const { tileCols, tileRows } = this.piece.dimensions;
+        const cellW = targetW / Math.max(1, tileCols);
+        const cellH = targetH / Math.max(1, tileRows);
+
+        if (showBwToColorProgressive) {
+          // Vintage black-and-white TV base with solved quadrants blooming seamlessly into full 90s color
+          const monoCanvas = this.getCompletedArtMono(artImg, targetW, targetH);
+          ctx.drawImage(monoCanvas, 0, 0, targetW, targetH);
+
+          for (const tile of this.piece.tiles) {
+            if (!solvedSet.has(tile.index)) continue;
+            const q = computeTileQuadrantRect(tile.index, tileCols, tileRows, 0, 0, targetW, targetH);
+            if (!q) continue;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(q.x, q.y, q.w, q.h);
+            ctx.clip();
+            ctx.drawImage(artImg, 0, 0, targetW, targetH);
+            ctx.restore();
+          }
+
+          // Subtle stitched quadrant seams around unsolved tiles
+          ctx.strokeStyle = 'rgba(116, 92, 68, 0.28)';
+          ctx.lineWidth = Math.max(1, Math.round(dpr));
+          for (let ty = 0; ty < tileRows; ty++) {
+            for (let tx = 0; tx < tileCols; tx++) {
+              const idx = ty * tileCols + tx;
+              const thisSolved = solvedSet.has(idx);
+              if (tx + 1 < tileCols && (!thisSolved || !solvedSet.has(ty * tileCols + tx + 1))) {
+                const sx = Math.round((tx + 1) * cellW) - 0.5;
+                ctx.beginPath();
+                ctx.moveTo(sx, ty * cellH);
+                ctx.lineTo(sx, (ty + 1) * cellH);
+                ctx.stroke();
+              }
+              if (ty + 1 < tileRows && (!thisSolved || !solvedSet.has((ty + 1) * tileCols + tx))) {
+                const sy = Math.round((ty + 1) * cellH) - 0.5;
+                ctx.beginPath();
+                ctx.moveTo(tx * cellW, sy);
+                ctx.lineTo((tx + 1) * cellW, sy);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Draft markers on unsolved quadrants (suppressed during rinse timelapse)
+          if (this.timelapseCount === null) {
+            for (const tile of this.piece.tiles) {
+              if (solvedSet.has(tile.index) || !draftSet.has(tile.index)) continue;
+              const px = tile.tx * cellW;
+              const py = tile.ty * cellH;
+              const dot = Math.max(6, Math.round(7 * dpr));
+              const pad = Math.max(5, Math.round(6 * dpr));
+              ctx.fillStyle = '#283d4f';
+              ctx.fillRect(px + cellW - dot - pad, py + pad, dot, dot);
+            }
+          }
+
+          // Gentle corner frame on recommended next unsolved quadrant
+          if (recommendedTile !== null && !solvedSet.has(recommendedTile)) {
+            const recTile = this.piece.tiles[recommendedTile];
+            if (recTile) {
+              const px = recTile.tx * cellW;
+              const py = recTile.ty * cellH;
+              const leg = Math.max(10, Math.round(Math.min(cellW, cellH) * 0.22));
+              const pad = Math.max(3, Math.round(3 * dpr));
+              ctx.fillStyle = 'rgba(212, 158, 70, 0.12)';
+              ctx.fillRect(px + pad, py + pad, cellW - pad * 2, cellH - pad * 2);
+              ctx.strokeStyle = 'rgba(168, 60, 44, 0.72)';
+              ctx.lineWidth = Math.max(2, Math.round(2 * dpr));
+              ctx.beginPath();
+              ctx.moveTo(px + pad, py + pad + leg);
+              ctx.lineTo(px + pad, py + pad);
+              ctx.lineTo(px + pad + leg, py + pad);
+              ctx.moveTo(px + cellW - pad - leg, py + pad);
+              ctx.lineTo(px + cellW - pad, py + pad);
+              ctx.lineTo(px + cellW - pad, py + pad + leg);
+              ctx.moveTo(px + pad, py + cellH - pad - leg);
+              ctx.lineTo(px + pad, py + cellH - pad);
+              ctx.lineTo(px + pad + leg, py + cellH - pad);
+              ctx.moveTo(px + cellW - pad - leg, py + cellH - pad);
+              ctx.lineTo(px + cellW - pad, py + cellH - pad);
+              ctx.lineTo(px + cellW - pad, py + cellH - pad - leg);
+              ctx.stroke();
+            }
+          }
+        } else {
+          ctx.drawImage(artImg, 0, 0, targetW, targetH);
+        }
 
         if (highlightedSet.size > 0) {
-          const { tileCols, tileRows } = this.piece.dimensions;
-          const cellW = targetW / Math.max(1, tileCols);
-          const cellH = targetH / Math.max(1, tileRows);
           for (const tile of this.piece.tiles) {
             if (!highlightedSet.has(tile.index)) continue;
             const px = tile.tx * cellW;
@@ -326,6 +445,7 @@ export class PieceScreen implements ScreenView {
         recommendedTile,
         forceFullColor: false,
         seamlessIfComplete: true,
+        transparentCutout: this.piece.kind === 'secret',
       });
     }
     canvas.style.width = `${dispW}px`;

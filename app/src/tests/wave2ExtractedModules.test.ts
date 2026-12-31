@@ -11,9 +11,13 @@ import { RooftopCarouselPhysics, SLOT_SPACING } from '../render/rooftopCarouselP
 import { createDefaultSaveState } from '../state/persistence';
 import type { ManifestData } from '../types/portfolio';
 import {
+  computeSecretRevealScale,
+  computeTimelapseStepMs,
   resolveAppBackRoute,
   resolvePostRinseBackRoute,
   resolveSolveBackRoute,
+  shouldShowPieceHang,
+  shouldShowStoryDiscovery,
 } from '../ui/navigation';
 import { computeBoardLayout, isMajorSeparatorIndex } from '../ui/solveLayout';
 
@@ -170,6 +174,39 @@ describe('navigation back-route resolution (SC-08)', () => {
 
     const secretRoute = resolveSolveBackRoute(manifest, save, 'secret-01', false);
     expect(secretRoute).toEqual({ screen: 'home', focusSlotX: 0.5 });
+
+    // Multi-tile finale secret routes solve -> PieceScreen -> Home(focusSlotX: 27.8)
+    expect(resolveSolveBackRoute(manifest, save, 'secret-10', false)).toEqual({
+      screen: 'piece',
+      pieceId: 'secret-10',
+    });
+    expect(resolvePostRinseBackRoute(manifest, 'secret-10', false)).toEqual({
+      screen: 'piece',
+      pieceId: 'secret-10',
+    });
+    expect(
+      resolveAppBackRoute({ screen: 'piece', pieceId: 'secret-10' }, manifest, save),
+    ).toEqual({ screen: 'home', focusSlotX: 27.8 });
+
+    // Multi-tile secret completion ceremony & reveal-stage scaling guards (Review Focus #1 & #4)
+    expect(shouldShowStoryDiscovery({ kind: 'secret', tileCount: 4 }, [0])).toBe(true);
+    expect(shouldShowStoryDiscovery({ kind: 'secret', tileCount: 1 }, [0])).toBe(false);
+    expect(shouldShowStoryDiscovery({ kind: 'memory', tileCount: 1 }, [0])).toBe(false);
+    expect(shouldShowStoryDiscovery({ kind: 'secret', tileCount: 4 }, [])).toBe(false);
+
+    expect(shouldShowPieceHang({ kind: 'secret', tileCount: 4 }, false, false)).toBe(false);
+    expect(shouldShowPieceHang({ kind: 'secret', tileCount: 4 }, true, false)).toBe(true);
+    expect(shouldShowPieceHang({ kind: 'secret', tileCount: 1 }, false, false)).toBe(true);
+    expect(shouldShowPieceHang({ kind: 'secret', tileCount: 1 }, false, true)).toBe(false);
+    expect(shouldShowPieceHang({ kind: 'giant_textile', tileCount: 24 }, false, false)).toBe(false);
+    expect(shouldShowPieceHang({ kind: 'giant_textile', tileCount: 24 }, true, false)).toBe(true);
+
+    expect(computeSecretRevealScale(15)).toBe(7); // 15 * 7 = 105px
+    expect(computeSecretRevealScale(30)).toBe(3); // 30 * 3 = 90px (never 180px blowout)
+
+    expect(computeTimelapseStepMs(4)).toBe(380);
+    expect(computeTimelapseStepMs(8)).toBe(380);
+    expect(computeTimelapseStepMs(24)).toBe(85);
 
     const unsolvedMemRoute = resolveSolveBackRoute(manifest, save, 'mem-10', false);
     expect(unsolvedMemRoute).toEqual({ screen: 'home', focusPieceId: 'mem-10' });

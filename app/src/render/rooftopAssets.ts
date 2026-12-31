@@ -1,6 +1,7 @@
 import type { PieceAccessState } from '../engine/progression';
 import type { ManifestPieceEntry, PaletteData, PieceData } from '../types/portfolio';
 import type { SaveStateV1 } from '../types/save';
+import { createMonochromeSpriteCanvas } from './monochromeSprite';
 import { renderTextileCanvas } from './textileCanvas';
 
 export type PoleStyle =
@@ -274,6 +275,7 @@ export class RooftopAssetStore {
   private readonly poleSprites = new Map<PoleStyle, HTMLImageElement>();
   private readonly secretSprites = new Map<string, HTMLImageElement>();
   private readonly secretSilhouettes = new Map<string, HTMLCanvasElement>();
+  private readonly secretMonochromes = new Map<string, HTMLCanvasElement>();
   private readonly completedArtSprites = new Map<string, HTMLImageElement>();
   private readonly completedArtPending = new Set<string>();
   private readonly completedArtCanvases = new Map<string, HTMLCanvasElement>();
@@ -333,6 +335,7 @@ export class RooftopAssetStore {
       this.loadImage(`${this.theme.secretArtDir}/${secret.id}.png`, (img) => {
         this.secretSprites.set(secret.id, img);
         this.secretSilhouettes.delete(secret.id);
+        this.secretMonochromes.delete(secret.id);
       });
     }
   }
@@ -373,6 +376,14 @@ export class RooftopAssetStore {
       g.fillRect(0, 0, 160, 160);
     }
     this.secretSilhouettes.set(secretId, off);
+    return off;
+  }
+
+  getSecretMonochromeCanvas(secretId: string, sprite: HTMLImageElement): HTMLCanvasElement {
+    const cached = this.secretMonochromes.get(secretId);
+    if (cached) return cached;
+    const off = createMonochromeSpriteCanvas(sprite, 220, 220);
+    this.secretMonochromes.set(secretId, off);
     return off;
   }
 
@@ -552,6 +563,7 @@ export class RooftopAssetStore {
     this.poleSprites.clear();
     this.secretSprites.clear();
     this.secretSilhouettes.clear();
+    this.secretMonochromes.clear();
     this.completedArtSprites.clear();
     this.completedArtPending.clear();
     this.completedArtCanvases.clear();
