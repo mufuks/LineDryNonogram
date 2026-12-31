@@ -76,7 +76,7 @@ describe('pure rooftop whisper planner & quiet evening anchor', () => {
     }
   });
 
-  it('returns an empty plan once all 28 Season 1 pieces and all 9 Balcony Secrets are complete', () => {
+  it('returns an empty plan once all 28 Season 1 pieces and all 10 Balcony Secrets are complete', () => {
     const save = createDefaultSaveState('tr');
     completeAllSeasonPieces(save);
     completeAllSecrets(save);

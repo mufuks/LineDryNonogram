@@ -1286,7 +1286,9 @@ export class SolveScreen implements ScreenView {
         ? t(lang, 'btnBackToRooftop')
         : this.piece.kind === 'memory'
           ? t(lang, 'btnInspect')
-          : t(lang, 'btnBackToTextile');
+          : this.piece.kind === 'secret'
+            ? t(lang, 'btnBack')
+            : t(lang, 'btnBackToTextile');
 
     toolbar.innerHTML = `
       <div class="post-rinse-bar">
@@ -1451,7 +1453,9 @@ export class SolveScreen implements ScreenView {
     const backAria =
       resolvePostRinseBackRoute(this.ctx.manifest, piece.id, this.isReplay).screen === 'home'
         ? t(lang, 'btnBackToRooftop')
-        : t(lang, 'btnBackToTextile');
+        : piece.kind === 'secret'
+          ? t(lang, 'btnBack')
+          : t(lang, 'btnBackToTextile');
 
     this.root.innerHTML = `
       <img class="workbench-bg-img" src="./art/backgrounds/workbench-bg.webp" alt="" aria-hidden="true" />

@@ -84,15 +84,19 @@ export class PieceScreen implements ScreenView {
     return img.naturalWidth > 0 ? img : null;
   }
 
-  private getCompletedArtMono(img: HTMLImageElement, targetW: number, targetH: number): HTMLCanvasElement {
-    if (
-      this.completedArtMono &&
-      this.completedArtMono.width === targetW &&
-      this.completedArtMono.height === targetH
-    ) {
+  private getCompletedArtMono(img: HTMLImageElement): HTMLCanvasElement {
+    if (this.completedArtMono) {
       return this.completedArtMono;
     }
-    this.completedArtMono = createMonochromeSpriteCanvas(img, targetW, targetH);
+    const maxDim = 512;
+    const natW = Math.max(1, img.naturalWidth || maxDim);
+    const natH = Math.max(1, img.naturalHeight || maxDim);
+    const scale = Math.min(1, maxDim / Math.max(natW, natH));
+    this.completedArtMono = createMonochromeSpriteCanvas(
+      img,
+      Math.max(1, Math.round(natW * scale)),
+      Math.max(1, Math.round(natH * scale)),
+    );
     return this.completedArtMono;
   }
 
@@ -337,7 +341,7 @@ export class PieceScreen implements ScreenView {
 
         if (showBwToColorProgressive) {
           // Vintage black-and-white TV base with solved quadrants blooming seamlessly into full 90s color
-          const monoCanvas = this.getCompletedArtMono(artImg, targetW, targetH);
+          const monoCanvas = this.getCompletedArtMono(artImg);
           ctx.drawImage(monoCanvas, 0, 0, targetW, targetH);
 
           for (const tile of this.piece.tiles) {
